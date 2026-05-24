@@ -218,15 +218,17 @@ export default function MasterPage() {
       <section className="border-t border-line">
         <div className="mx-auto max-w-[1280px] px-6 md:px-12 py-28 md:py-36 grid grid-cols-1 md:grid-cols-12 gap-12 md:gap-16">
           <div className="md:col-span-5">
-            <div className="relative aspect-[3/4] border border-line overflow-hidden">
+            <div className="relative aspect-[3/4] border border-line overflow-hidden bg-anthracite">
               <Image
-                src="/master/past-mk-02.jpeg"
+                src="/master/past-mk-12.jpeg"
                 alt="Арслан Айнакулов"
                 fill
-                className="object-cover object-center grayscale-[30%] contrast-[1.05] brightness-[0.95]"
+                quality={95}
+                priority
+                className="object-cover object-[center_30%] [filter:contrast(1.08)_saturate(0.92)_brightness(0.98)]"
                 sizes="(min-width: 768px) 40vw, 100vw"
               />
-              <div className="absolute inset-0 bg-ink/30 mix-blend-multiply" />
+              <div className="absolute inset-0 pointer-events-none bg-gradient-to-t from-ink/40 via-transparent to-transparent" />
             </div>
           </div>
 
