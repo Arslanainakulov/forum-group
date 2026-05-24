@@ -47,7 +47,7 @@ const GALLERY = [
   "past-mk-01",
   "past-mk-04",
   "past-mk-05",
-  "past-mk-02",
+  "past-mk-09",
   "past-mk-08",
   "past-mk-11",
   "past-mk-13",
@@ -220,10 +220,10 @@ export default function MasterPage() {
           <div className="md:col-span-5">
             <div className="relative aspect-[3/4] border border-line overflow-hidden">
               <Image
-                src="/master/past-mk-01.jpeg"
+                src="/master/past-mk-02.jpeg"
                 alt="Арслан Айнакулов"
                 fill
-                className="object-cover grayscale-[40%] contrast-[1.05] brightness-[0.9]"
+                className="object-cover object-center grayscale-[30%] contrast-[1.05] brightness-[0.95]"
                 sizes="(min-width: 768px) 40vw, 100vw"
               />
               <div className="absolute inset-0 bg-ink/30 mix-blend-multiply" />
