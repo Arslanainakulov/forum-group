@@ -47,9 +47,12 @@ const GALLERY = [
   "past-mk-11",
   "past-mk-04",
   "past-mk-09",
+  "past-mk-08",
   "past-mk-01",
   "past-mk-05",
+  "past-mk-06",
   "past-mk-07",
+  "past-mk-10",
 ];
 
 export default function MasterPage() {
