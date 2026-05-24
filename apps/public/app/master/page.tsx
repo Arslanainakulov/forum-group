@@ -44,14 +44,12 @@ function Rule() {
 }
 
 const GALLERY = [
-  "past-mk-01",
-  "past-mk-04",
-  "past-mk-05",
-  "past-mk-09",
-  "past-mk-08",
   "past-mk-11",
-  "past-mk-13",
-  "past-mk-14",
+  "past-mk-04",
+  "past-mk-09",
+  "past-mk-01",
+  "past-mk-05",
+  "past-mk-07",
 ];
 
 export default function MasterPage() {
@@ -385,7 +383,7 @@ export default function MasterPage() {
             Тот же зал. <span className="italic text-brass">Та же работа</span>.
           </h2>
 
-          <div className="mt-14 grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+          <div className="mt-14 grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
             {GALLERY.map((name) => (
               <div
                 key={name}
@@ -393,10 +391,11 @@ export default function MasterPage() {
               >
                 <Image
                   src={`/master/${name}.jpeg`}
-                  alt="Мастер-класс · прошлый поток"
+                  alt="Мастер-класс · прошлый поток · участники"
                   fill
-                  sizes="(min-width: 768px) 25vw, 50vw"
-                  className="object-cover grayscale-[50%] contrast-[1.05] brightness-[0.85]"
+                  quality={90}
+                  sizes="(min-width: 768px) 33vw, 50vw"
+                  className="object-cover [filter:contrast(1.06)_saturate(0.9)_brightness(0.95)]"
                 />
                 <div className="absolute inset-0 bg-ink/25 mix-blend-multiply" />
               </div>
