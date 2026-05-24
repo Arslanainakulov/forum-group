@@ -404,8 +404,17 @@ export default function MasterPage() {
       </section>
 
       {/* ── 09 · УСЛОВИЯ ───────────────────── */}
-      <section className="border-t border-line">
-        <div className="mx-auto max-w-[1100px] px-6 md:px-12 py-32 md:py-44 text-center">
+      <section className="relative border-t border-line overflow-hidden">
+        <Image
+          src="/master/past-mk-06.jpeg"
+          alt=""
+          fill
+          priority={false}
+          sizes="100vw"
+          className="object-cover grayscale-[60%] contrast-[1.05] brightness-[0.4]"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-ink via-ink/70 to-ink" />
+        <div className="relative mx-auto max-w-[1100px] px-6 md:px-12 py-32 md:py-44 text-center">
           <p className="font-mono text-caption tracking-caption uppercase text-mute">
             Стоимость участия
           </p>
