@@ -98,9 +98,20 @@ export default function MasterPage() {
             <span className="italic text-brass">заканчиваются</span>.
           </h1>
 
-          <p className="mt-10 max-w-[680px] font-serif italic text-[22px] md:text-[28px] leading-[1.45] text-mute">
-            И остаётся правда: что ты обещал, что сделал, где врёшь себе — и
-            какой следующий шаг берёшь.
+          <p className="mt-10 max-w-[820px] font-serif text-[26px] md:text-[36px] leading-[1.35] text-paper">
+            И происходит{" "}
+            <span className="italic text-brass">
+              лобовое столкновение с правдой
+            </span>
+            .
+          </p>
+
+          <p className="mt-10 max-w-[760px] font-sans text-[16px] md:text-[18px] leading-[1.65] text-paper/75">
+            Через практические упражнения и рабочую тетрадь: увидеть
+            реальность, разобраться в потребностях, переключиться на опору,
+            распознать механизмы прерывания циклов контакта{" "}
+            <span className="text-mute">(по Перлзу)</span> и наконец
+            встретиться с тенью <span className="text-mute">(по Юнгу)</span>.
           </p>
 
           <div className="mt-14">
