@@ -25,7 +25,7 @@ export function Principles() {
     <section className="py-28 md:py-40 border-t border-line/50">
       <div className="mx-auto max-w-[1240px] px-6 md:px-12">
         <div className="max-w-3xl">
-          <SectionLabel index="03" name="Принципы" />
+          <SectionLabel index="04" name="Принципы" />
           <h2 className="mt-10 font-serif text-[44px] md:text-[80px] leading-[0.95] tracking-[-0.01em]">
             Четыре опоры <span className="italic text-brass">формата.</span>
           </h2>

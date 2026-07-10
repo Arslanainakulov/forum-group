@@ -19,7 +19,7 @@ export function Expectations() {
 
       <div className="relative mx-auto max-w-[1240px] px-6 md:px-12 grid md:grid-cols-12 gap-y-16 md:gap-x-16">
         <div className="md:col-span-5">
-          <SectionLabel index="05" name="Ожидания" />
+          <SectionLabel index="06" name="Ожидания" />
           <h2 className="mt-10 font-serif text-[44px] md:text-[72px] leading-[1] tracking-[-0.01em]">
             Правила, которые <span className="italic text-brass">держат уровень.</span>
           </h2>

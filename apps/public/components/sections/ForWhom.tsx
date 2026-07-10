@@ -23,7 +23,7 @@ export function ForWhom() {
     >
       <div className="mx-auto max-w-[1240px] px-6 md:px-12 grid md:grid-cols-12 gap-y-16 md:gap-x-16">
         <div className="md:col-span-5">
-          <SectionLabel index="01" name="Для кого" />
+          <SectionLabel index="02" name="Для кого" />
           <h2 className="mt-10 font-serif text-[44px] md:text-[80px] leading-[0.95] tracking-[-0.01em]">
             Не для всех.
             <br />

@@ -23,7 +23,7 @@ export function HowItWorks() {
     <section className="relative py-28 md:py-40 bg-anthracite/60 border-t border-line/50">
       <div className="mx-auto max-w-[1240px] px-6 md:px-12 grid md:grid-cols-12 gap-y-16 md:gap-x-16">
         <div className="md:col-span-5">
-          <SectionLabel index="04" name="Как устроено" />
+          <SectionLabel index="05" name="Как устроено" />
           <h2 className="mt-10 font-serif text-[44px] md:text-[80px] leading-[0.95] tracking-[-0.01em]">
             Простая <span className="italic text-brass">дисциплина</span>
             <br />
@@ -33,9 +33,15 @@ export function HowItWorks() {
             Без масок и драмы. Только цель, действия, запрос, разбор и
             ответственность.
           </p>
-          <div className="mt-12 inline-flex items-center gap-3 font-mono text-caption tracking-caption uppercase text-paper">
-            <span className="size-1 rounded-full bg-brass" />
-            Цикл 2 + 10 недель
+          <div className="mt-12 flex flex-col gap-3 font-mono text-caption tracking-caption uppercase text-paper">
+            <span className="inline-flex items-center gap-3">
+              <span className="size-1 rounded-full bg-brass" />
+              12 недель · Четверг 17:00–21:00
+            </span>
+            <span className="inline-flex items-center gap-3 text-mute">
+              <span className="size-1 rounded-full bg-brass" />
+              Ценность ×3–10 · Мест меньше, чем желающих
+            </span>
           </div>
         </div>
 

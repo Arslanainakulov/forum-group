@@ -63,7 +63,7 @@ export function Hero() {
         {/* Числа — типографически, через линии, без коробок */}
         <div className="mt-24 grid grid-cols-2 md:grid-cols-4 border-t border-line">
           <Stat value="8–12" label="участников" />
-          <Stat value="2 + 10" label="недель цикл" />
+          <Stat value="12" label="недель" />
           <Stat value="1×" label="в неделю" />
           <Stat value="NDA" label="конфиденциально" />
         </div>

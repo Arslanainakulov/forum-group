@@ -14,7 +14,7 @@ export function FAQ() {
     <section id="faq" className="py-28 md:py-40 border-t border-line/50">
       <div className="mx-auto max-w-[1240px] px-6 md:px-12">
         <div className="text-center max-w-2xl mx-auto">
-          <SectionLabel index="06" name="Сомнения" />
+          <SectionLabel index="07" name="Сомнения" />
           <h2 className="mt-10 font-serif text-[44px] md:text-[80px] leading-[0.95] tracking-[-0.01em]">
             Часто <span className="italic text-brass">спрашивают.</span>
           </h2>

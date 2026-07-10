@@ -38,7 +38,7 @@ export function Tools() {
       <div className="relative mx-auto max-w-[1240px] px-6 md:px-12">
         <div className="grid md:grid-cols-12 gap-12">
           <div className="md:col-span-7">
-            <SectionLabel index="02" name="Инструменты" />
+            <SectionLabel index="03" name="Инструменты" />
             <h2 className="mt-10 font-serif text-[44px] md:text-[80px] leading-[0.95] tracking-[-0.01em]">
               Три инструмента —<br />
               <span className="italic text-brass">один формат.</span>

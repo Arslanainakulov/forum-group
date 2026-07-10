@@ -17,7 +17,7 @@ export function Organizer() {
 
       <div className="relative mx-auto max-w-[1240px] px-6 md:px-12 grid md:grid-cols-12 gap-y-16 md:gap-x-16">
         <div className="md:col-span-6">
-          <SectionLabel index="07" name="Организатор" />
+          <SectionLabel index="08" name="Организатор" />
           <h2 className="mt-10 font-serif text-[44px] md:text-[80px] leading-[0.95] tracking-[-0.01em]">
             Арслан <br />
             <span className="italic text-brass">Айнакулов</span>
@@ -35,15 +35,15 @@ export function Organizer() {
         <aside className="md:col-span-6 md:col-start-7">
           <div className="relative pt-10 pl-0 md:pl-12 border-t md:border-t-0 md:border-l border-brass/40">
             <p className="font-mono text-caption tracking-caption uppercase text-brass">
-              — Отбор по заявке
+              — Отбор в 2 этапа
             </p>
             <h3 className="mt-8 font-serif text-[36px] md:text-[48px] leading-[1.05] text-paper">
               Связаться <span className="italic">лично.</span>
             </h3>
             <p className="mt-6 font-sans text-[17px] leading-[1.7] text-sand max-w-md">
-              15 минут онлайн-созвон, чтобы понять: подходим ли мы друг другу
-              по уровню, ценностям, готовность к конфиденциальности,
-              дисциплине и честной работе в кругу.
+              Первый этап отбора провожу лично я — 15 минут онлайн-созвон, чтобы
+              понять: совпадаем ли мы по уровню, ценностям и готовности к честной
+              работе. Второй этап — сами участники группы.
             </p>
 
             <div className="mt-10 flex flex-wrap gap-4">

@@ -18,6 +18,12 @@ export function Header() {
         </a>
         <nav className="hidden md:flex items-center gap-10">
           <a
+            href="#vision"
+            className="font-mono text-caption tracking-caption uppercase text-mute hover:text-paper transition"
+          >
+            Взгляд 3D
+          </a>
+          <a
             href="#format"
             className="font-mono text-caption tracking-caption uppercase text-mute hover:text-paper transition"
           >
