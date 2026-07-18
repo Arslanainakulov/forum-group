@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://www.forumgroups.kz"),
   title: "Конфликт без разрушения · 14 августа · Астана · СРЕДА · ОПОРА",
   description:
-    "Открытый день СРЕДА · ОПОРА. 14 августа 2026, Астана. Как проявлять границы, говорить прямо и сохранять отношения. Живой день в группе — практика, а не лекция.",
+    "Открытый день СРЕДА · ОПОРА. 14 августа 2026, Астана. Как проявлять агрессию, защищать границы, говорить прямо и при этом сохранять отношения. Живой день в группе — практика, а не лекция.",
   alternates: { canonical: "/sreda" },
   robots: { index: true, follow: true },
   openGraph: {
@@ -193,7 +193,8 @@ export default function SredaPage() {
           </h1>
 
           <p className={`${SERIF} italic mt-8 text-[22px] md:text-[30px] leading-[1.3] max-w-[820px]`}>
-            как проявлять границы, говорить прямо и сохранять отношения
+            как проявлять агрессию, защищать границы, говорить прямо и при этом
+            сохранять отношения
           </p>
 
           <p className="mt-8 max-w-[640px] font-sans text-[16px] md:text-[18px] leading-[1.6] text-[#16181A]/80">
