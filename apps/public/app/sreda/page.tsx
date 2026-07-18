@@ -214,13 +214,19 @@ export default function SredaPage() {
             <span>50 000 ₸</span>
           </div>
 
-          <div className="mt-12">
+          <div className="mt-12 flex flex-col sm:flex-row gap-4">
             <a
               href="#apply"
               className={`${HEAD} inline-flex items-center justify-center bg-[#16181A] px-10 py-4 font-bold text-[15px] tracking-[0.08em] uppercase text-[#EFEBE2] hover:bg-[#BC4B2B] transition-colors duration-200`}
             >
               Записаться на 14 августа
             </a>
+            <Link
+              href="/sreda/quiz"
+              className={`${HEAD} inline-flex items-center justify-center border border-[#16181A] px-10 py-4 font-bold text-[15px] tracking-[0.08em] uppercase text-[#16181A] hover:bg-[#16181A] hover:text-[#EFEBE2] transition-colors duration-200`}
+            >
+              Пройти тест
+            </Link>
           </div>
         </div>
       </section>
@@ -339,19 +345,16 @@ export default function SredaPage() {
             <br />в конфликте?
           </h2>
           <p className={`${SERIF} italic mt-6 text-[19px] md:text-[22px] text-[#16181A]/80 max-w-[560px] mx-auto`}>
-            Короткий тест из 6 вопросов. В конце — честное описание вашего
-            сценария и PDF «как ставить границы».
+            Короткий тест из 7 вопросов. В конце — честное описание вашего
+            привычного сценария в конфликте. Не диагноз, а зеркало.
           </p>
           <div className="mt-10">
-            <a
-              href="#apply"
+            <Link
+              href="/sreda/quiz"
               className={`${HEAD} inline-flex items-center justify-center border border-[#16181A] px-9 py-4 font-bold text-[14px] tracking-[0.08em] uppercase text-[#16181A] hover:bg-[#16181A] hover:text-[#EFEBE2] transition-colors duration-200`}
             >
               Пройти тест
-            </a>
-            <p className={`${MONO} mt-4 text-[10px] tracking-[0.18em] uppercase text-[#5A5C5E]`}>
-              Скоро · сейчас — запись на событие ниже
-            </p>
+            </Link>
           </div>
         </div>
       </section>
