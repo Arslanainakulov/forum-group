@@ -147,7 +147,7 @@ export default function HomePage() {
         <div
           className={`${MONO} max-w-[920px] mx-auto px-[clamp(22px,5vw,40px)] py-[20px] flex flex-wrap items-center justify-between gap-4 text-[11px] tracking-[0.14em] uppercase text-[#6A665D]`}
         >
-          <span>Forum Group · Астана · 2026</span>
+          <span>Forum Group · Арслан Айнакулов · Астана · 2026</span>
           <a
             href="https://wa.me/77019796928"
             target="_blank"
