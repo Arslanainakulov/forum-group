@@ -441,6 +441,27 @@ export default function SredaPage() {
         </div>
       </section>
 
+      {/* ── КРОСС-НАВИГАЦИЯ ────────────────── */}
+      <nav
+        className="border-t border-[#16181A]/15"
+        aria-label="Переходы по сайту"
+      >
+        <div className="mx-auto max-w-[1280px] px-6 md:px-12 py-16 flex flex-col sm:flex-row items-center justify-center gap-4">
+          <Link
+            href="/"
+            className={`${HEAD} inline-flex items-center justify-center border border-[#16181A] px-9 py-4 font-bold text-[14px] tracking-[0.08em] uppercase text-[#16181A] hover:bg-[#16181A] hover:text-[#EFEBE2] transition-colors duration-200`}
+          >
+            ← На главную
+          </Link>
+          <Link
+            href="/fg"
+            className={`${HEAD} inline-flex items-center justify-center bg-[#16181A] px-9 py-4 font-bold text-[14px] tracking-[0.08em] uppercase text-[#EFEBE2] hover:bg-[#BC4B2B] transition-colors duration-200`}
+          >
+            Другой формат · Форум-группа →
+          </Link>
+        </div>
+      </nav>
+
       {/* ── FOOTER ─────────────────────────── */}
       <footer className="bg-[#16181A] text-[#EFEBE2]">
         <div className="mx-auto max-w-[1280px] px-6 md:px-12 py-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
