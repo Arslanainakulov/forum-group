@@ -1,29 +1,29 @@
-import { Montserrat, Lora, JetBrains_Mono } from "next/font/google";
+import { Inter, Lora, JetBrains_Mono } from "next/font/google";
 
-// Lato (бренд СРЕДА) не поддерживает кириллицу в Google Fonts.
-// Montserrat 900 — ближайший тяжёлый гротеск с кириллицей для заголовков.
-export const sredaHead = Montserrat({
+// ===== Дизайн «Агрессия как ресурс» (новый /sreda) =====
+// Lora — заголовки/цитаты (serif, 400/600 + italic). Кириллица поддерживается.
+export const aggSerif = Lora({
   subsets: ["latin", "cyrillic"],
-  weight: ["700", "900"],
-  variable: "--font-sreda-head",
+  weight: ["400", "500", "600"],
+  style: ["normal", "italic"],
+  variable: "--font-u-serif",
   display: "swap",
 });
 
-// Lora Italic — акцент/цитата (кириллица поддерживается).
-export const sredaSerif = Lora({
+// Inter — основной текст/кнопки (sans).
+export const aggSans = Inter({
+  subsets: ["latin", "cyrillic"],
+  weight: ["400", "500", "600"],
+  variable: "--font-u-sans",
+  display: "swap",
+});
+
+// JetBrains Mono — метки/даты/реквизиты (mono).
+export const aggMono = JetBrains_Mono({
   subsets: ["latin", "cyrillic"],
   weight: ["400", "500"],
-  style: ["italic", "normal"],
-  variable: "--font-sreda-serif",
+  variable: "--font-u-mono",
   display: "swap",
 });
 
-// JetBrains Mono — метки/даты/реквизиты.
-export const sredaMono = JetBrains_Mono({
-  subsets: ["latin", "cyrillic"],
-  weight: ["400", "500"],
-  variable: "--font-sreda-mono",
-  display: "swap",
-});
-
-export const sredaFontVars = `${sredaHead.variable} ${sredaSerif.variable} ${sredaMono.variable}`;
+export const aggFontVars = `${aggSerif.variable} ${aggSans.variable} ${aggMono.variable}`;

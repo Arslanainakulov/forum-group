@@ -1,491 +1,429 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import Script from "next/script";
-import { sredaFontVars } from "./fonts";
-import { ApplyForm } from "./ApplyForm";
+import { aggFontVars } from "./fonts";
+import HeroLead from "./HeroLead";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.forumgroups.kz"),
-  title: "Конфликт без разрушения · 14 августа · Астана · СРЕДА · ОПОРА",
+  title: "SREDA — Агрессия как ресурс · 14 августа",
   description:
-    "Открытый день СРЕДА · ОПОРА. 14 августа 2026, Астана. Как проявлять агрессию, защищать границы, говорить прямо и при этом сохранять отношения. Живой день в группе — практика, а не лекция.",
+    "Один живой день о том, как превращать агрессию в силу: защищать границы, говорить прямо и не разрушать отношения. Астана, 14 августа.",
   alternates: { canonical: "/sreda" },
   robots: { index: true, follow: true },
-  openGraph: {
-    title: "Конфликт без разрушения · 14 августа · Астана",
-    description:
-      "Живой день в группе: увидеть свой сценарий в конфликте — и попробовать иначе.",
-    url: "/sreda",
-    siteName: "СРЕДА · ОПОРА",
-    locale: "ru_RU",
-    type: "website",
-  },
 };
 
-const HEAD = "font-[family-name:var(--font-sreda-head)]";
-const SERIF = "font-[family-name:var(--font-sreda-serif)]";
-const MONO = "font-[family-name:var(--font-sreda-mono)]";
+const CSS = `
+  .agg{
+    --bg:#1C1E22;--bg-2:#16181A;--paper:#EFEBE2;--accent:#BC4B2B;
+    --grey:#8A8681;--line:rgba(239,235,226,.12);--good:#7FA07A;
+    background:var(--bg);color:var(--paper);
+    font-family:var(--font-u-sans),sans-serif;line-height:1.6;
+    -webkit-font-smoothing:antialiased;min-height:100vh;padding-bottom:76px;
+  }
+  .agg *{box-sizing:border-box}
+  .agg .wrap{max-width:920px;margin:0 auto;padding:0 24px}
+  .agg .mono{font-family:var(--font-u-mono),monospace;text-transform:uppercase;letter-spacing:.22em;font-size:12px;color:var(--grey)}
+  .agg .serif{font-family:var(--font-u-serif),serif}
+  .agg section{padding:72px 0;border-bottom:1px solid var(--line)}
+  .agg h1{font-family:var(--font-u-serif),serif;font-weight:600;font-size:clamp(40px,8vw,76px);line-height:1.02;letter-spacing:-.01em;margin:18px 0}
+  .agg h2{font-family:var(--font-u-serif),serif;font-weight:600;font-size:clamp(26px,4vw,36px);line-height:1.1;margin-bottom:28px}
+  .agg p{font-size:17px;color:#D9D4C9}
+  .agg .accent{color:var(--accent)}
 
-// Эмблема «контакт и граница»: круг, разрезанный терракотовой вертикалью.
-function Mark({
-  size = 160,
-  fill = "#16181A",
-}: {
-  size?: number;
-  fill?: string;
-}) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 240 240" fill="none" aria-hidden>
-      <path d="M112 20 A100 100 0 0 0 112 220 Z" fill={fill} />
-      <path
-        d="M128 20 A100 100 0 0 1 128 220 Z"
-        fill="none"
-        stroke={fill}
-        strokeWidth="2.5"
-      />
-      <line x1="120" y1="6" x2="120" y2="234" stroke="#BC4B2B" strokeWidth="2.5" />
-    </svg>
-  );
-}
+  .agg .btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;font-family:var(--font-u-sans),sans-serif;font-weight:600;font-size:16px;padding:16px 26px;border-radius:2px;text-decoration:none;cursor:pointer;border:1.5px solid transparent;transition:transform .18s ease,box-shadow .18s ease,background .18s ease,border-color .18s ease}
+  .agg .btn .arw{display:inline-block;transition:transform .18s ease}
+  .agg .btn:hover .arw{transform:translateX(5px)}
+  .agg .btn-primary{background:var(--accent);color:#fff;box-shadow:0 6px 20px rgba(188,75,43,.28);animation:aggPulseGlow 2.6s ease-in-out infinite}
+  .agg .btn-primary:hover{background:#a53f22;transform:translateY(-2px);box-shadow:0 12px 30px rgba(188,75,43,.5);animation:none}
+  @keyframes aggPulseGlow{0%,100%{box-shadow:0 6px 20px rgba(188,75,43,.25)}50%{box-shadow:0 8px 30px rgba(188,75,43,.5)}}
+  .agg .btn-ghost{background:rgba(239,235,226,.03);color:var(--paper);border-color:var(--accent)}
+  .agg .btn-ghost:hover{background:rgba(188,75,43,.12);border-color:var(--accent);transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.35)}
+  .agg .btn-row{display:flex;flex-wrap:wrap;gap:14px;margin-top:32px}
+  @media(prefers-reduced-motion:reduce){.agg .btn-primary{animation:none}}
 
-function Label({ children }: { children: React.ReactNode }) {
-  return (
-    <p className={`${MONO} text-[11px] tracking-[0.22em] uppercase text-[#5A5C5E]`}>
-      {children}
-    </p>
-  );
-}
+  .agg .cta-cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:34px}
+  .agg .cta-card{border:1px solid var(--line);padding:22px;display:flex;flex-direction:column;gap:14px}
+  .agg .cta-card .btn{width:100%}
+  .agg .cta-cap{font-family:var(--font-u-serif),serif;font-size:18px;line-height:1.3;color:var(--paper)}
+  .agg .cta-cap.accent-cap{color:#F0C9A8}
+  .agg .cta-sub{font-family:var(--font-u-mono),monospace;font-size:11px;letter-spacing:.08em;color:var(--grey);text-transform:uppercase}
+  .agg .seats-cap{color:var(--paper)}
+  .agg .seats-cap b{color:var(--accent)}
+  @media(max-width:620px){.agg .cta-cards{grid-template-columns:1fr}}
 
-// Место под рекламные пиксели (Meta / TikTok / Google).
-// ID подставляются через env — без правки логики.
-function PixelSlot() {
-  const meta = process.env.NEXT_PUBLIC_META_PIXEL_ID;
-  const gtag = process.env.NEXT_PUBLIC_GA_ID;
-  return (
-    <>
-      {meta && (
-        <Script id="sreda-meta-pixel" strategy="afterInteractive">
-          {`!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${meta}');fbq('track','PageView');`}
-        </Script>
-      )}
-      {gtag && (
-        <>
-          <Script
-            src={`https://www.googletagmanager.com/gtag/js?id=${gtag}`}
-            strategy="afterInteractive"
-          />
-          <Script id="sreda-ga" strategy="afterInteractive">
-            {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${gtag}');`}
-          </Script>
-        </>
-      )}
-    </>
-  );
-}
+  .agg .hero{padding-top:64px}
+  .agg .facts{font-family:var(--font-u-mono),monospace;font-size:13px;letter-spacing:.08em;color:var(--paper);margin-top:26px;padding-top:20px;border-top:1px solid var(--line);display:inline-block}
+  .agg .lead{font-size:clamp(18px,2.4vw,21px);color:#D9D4C9;max-width:640px;margin-top:6px}
 
-const FOR_WHOM = [
-  {
-    n: "01",
-    t: "Конфликт в команде",
-    b: "Напряжение с ключевым сотрудником, которое вы обходите месяцами вместо прямого разговора.",
-  },
-  {
-    n: "02",
-    t: "Партнёрский спор",
-    b: "Разошлись во взглядах с партнёром, но боитесь, что честность разрушит и бизнес, и отношения.",
-  },
-  {
-    n: "03",
-    t: "Границы с близкими",
-    b: "Дома соглашаетесь на то, чего не хотите, чтобы не портить отношения — а потом копится.",
-  },
-  {
-    n: "04",
-    t: "«Взрываюсь или молчу»",
-    b: "Два режима: терпеть до последнего или снести всё в моменте. Середины будто нет.",
-  },
-];
+  .agg .marks{display:flex;gap:10px;align-items:center}
+  .agg .mk{width:16px;height:16px}
 
-const WHAT = [
-  {
-    n: "01",
-    t: "Ваш реальный сценарий — на столе",
-    b: "Не абстракции про «коммуникацию», а то, как именно вы ведёте себя в конфликте на самом деле.",
-  },
-  {
-    n: "02",
-    t: "Живая практика в группе",
-    b: "Не лекция и не теория. Работа в контакте с другими людьми — там, где обычно и происходит конфликт.",
-  },
-  {
-    n: "03",
-    t: "Обратная связь и новая попытка",
-    b: "Увидеть свой привычный ход со стороны — и в безопасной обстановке попробовать иначе.",
-  },
-];
+  .agg .quote{padding:96px 0}
+  .agg .quote blockquote{font-family:var(--font-u-serif),serif;font-style:italic;font-weight:400;font-size:clamp(24px,4.2vw,38px);line-height:1.3;max-width:760px}
+  .agg .quote .sig{margin-top:22px;font-family:var(--font-u-mono),monospace;font-size:12px;letter-spacing:.18em;color:var(--grey);text-transform:uppercase}
 
-const FAQ = [
-  {
-    q: "Это терапия?",
-    a: "Нет. Это групповая практика для предпринимателей и руководителей. Не лечение и не бизнес-тренинг — пространство, где можно увидеть свой сценарий в конфликте и попробовать иначе.",
-  },
-  {
-    q: "Обязательно ли говорить вслух?",
-    a: "Нет. У каждого есть право на молчание. Вы включаетесь ровно настолько, насколько готовы. Наблюдать со стороны — тоже работа.",
-  },
-  {
-    q: "Безопасно ли это?",
-    a: "Да. Всё, что происходит в зале, остаётся в зале. Ведущие держат рамку и тайминг, без оценок и ярлыков. Никто не давит и не «вскрывает».",
-  },
-  {
-    q: "Что если я интроверт?",
-    a: "Формат это учитывает. Не нужно быть громким или открытым — достаточно быть честным с собой. Тишина и наблюдение здесь так же уместны, как и разговор.",
-  },
-  {
-    q: "Вернут ли деньги, если не подойдёт?",
-    a: "Если после начала дня поймёте, что это не ваше — обсудим индивидуально. Пишите в WhatsApp до события, все условия проговорим заранее.",
-  },
-];
+  .agg .qi{padding:72px 0;background:var(--bg-2)}
+  .agg .qi-card{display:grid;grid-template-columns:0.9fr 1.3fr;align-items:center;gap:20px}
+  .agg .qi-visual{display:flex;align-items:center;justify-content:center;min-height:240px;padding:28px}
+  .agg .qi-text{padding:20px 8px}
+  .agg .qi-text .k{font-family:var(--font-u-mono),monospace;font-size:12px;letter-spacing:.16em;color:var(--accent);text-transform:uppercase;margin-bottom:16px}
+  .agg .qi-title{font-family:var(--font-u-serif),serif;font-weight:600;font-size:clamp(24px,3.6vw,36px);line-height:1.1;letter-spacing:-.01em;text-transform:uppercase;margin-bottom:18px}
+  .agg .qi-title .accent{color:var(--accent)}
+  .agg .qi-text blockquote{font-family:var(--font-u-serif),serif;font-style:italic;font-weight:400;font-size:clamp(18px,2.4vw,24px);line-height:1.4;color:#C9C4B9;padding-left:18px;border-left:2px solid var(--accent)}
+  @media(max-width:620px){.agg .qi-card{grid-template-columns:1fr}.agg .qi-visual{min-height:160px}}
 
-const DETAILS = [
-  ["Дата", "14 августа 2026"],
-  ["Формат", "6–8 часов · практика"],
-  ["Место", "Астана · [ адрес уточняется ]"],
-  ["Группа", "40–50 человек"],
-  ["Цена", "50 000 ₸"],
-  ["Ведут", "Арслан · Танат"],
-];
+  .agg .cmp .intro{max-width:680px;margin-bottom:38px;font-size:18px}
+  .agg .cmp-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch}
+  .agg .cmp-col{padding:30px;border:1px solid var(--line);display:flex;flex-direction:column}
+  .agg .cmp-col.bad{background:rgba(188,75,43,.06);border-color:rgba(188,75,43,.28)}
+  .agg .cmp-col.good{background:rgba(127,160,122,.06);border-color:rgba(127,160,122,.30)}
+  .agg .cmp-col h3{font-family:var(--font-u-serif),serif;font-weight:600;font-size:20px;line-height:1.25;margin-bottom:20px}
+  .agg .cmp-col.bad h3{color:#D96A46}
+  .agg .cmp-col.good h3{color:#93B98C}
+  .agg .cmp-col ul{list-style:none;display:grid;gap:13px;margin-bottom:26px}
+  .agg .cmp-col .btn{width:100%;margin-top:auto}
+  .agg .btn-good{background:#7FA07A;color:#16181A;box-shadow:0 6px 20px rgba(127,160,122,.28);animation:aggPulseGood 2.6s ease-in-out infinite}
+  .agg .btn-good:hover{background:#8fb089;transform:translateY(-2px);box-shadow:0 12px 30px rgba(127,160,122,.5);animation:none}
+  @keyframes aggPulseGood{0%,100%{box-shadow:0 6px 20px rgba(127,160,122,.25)}50%{box-shadow:0 8px 30px rgba(127,160,122,.5)}}
+  .agg .btn-dead{background:rgba(138,134,129,.08);color:var(--grey);border-color:var(--line);cursor:not-allowed;box-shadow:none;opacity:.7}
+  .agg .cmp-col li{position:relative;padding-left:26px;font-size:15.5px;line-height:1.45;color:#E4DFD3}
+  .agg .cmp-col li::before{position:absolute;left:0;top:0;font-family:var(--font-u-mono),monospace;font-weight:500;font-size:16px}
+  .agg .cmp-col.bad li::before{content:"–";color:#D96A46}
+  .agg .cmp-col.good li::before{content:"+";color:#93B98C}
+  @media(max-width:640px){.agg .cmp-cols{grid-template-columns:1fr}.agg .cmp-col{padding:24px}}
+
+  .agg .hosts{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .agg .host{border:1px solid var(--line);padding:26px}
+  .agg .host .ph{aspect-ratio:1/1;border:1.5px dashed var(--accent);border-radius:2px;display:flex;align-items:center;justify-content:center;color:var(--grey);font-family:var(--font-u-mono),monospace;font-size:11px;letter-spacing:.12em;text-align:center;margin-bottom:20px}
+  .agg .host h3{font-family:var(--font-u-serif),serif;font-size:24px;font-weight:600}
+  .agg .host .role{color:var(--accent);font-size:14px;margin:4px 0 14px}
+  .agg .host ul{padding-left:18px}
+  .agg .host li{font-size:15px;color:#D9D4C9;margin-bottom:6px}
+
+  .agg .terms{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);margin-top:8px}
+  .agg .terms .t{background:var(--bg);padding:24px}
+  .agg .terms .k{font-family:var(--font-u-mono),monospace;font-size:11px;letter-spacing:.14em;color:var(--grey);text-transform:uppercase}
+  .agg .terms .v{font-family:var(--font-u-serif),serif;font-size:22px;margin-top:8px}
+  .agg .price-note{font-size:14px;color:var(--grey);margin-top:6px}
+  .agg .placeholder{border:1.5px dashed var(--accent);padding:2px 8px;border-radius:2px;color:var(--grey);font-size:13px;font-family:var(--font-u-mono),monospace}
+  .agg .seats{margin-top:22px;font-family:var(--font-u-mono),monospace;font-size:13px;letter-spacing:.06em;color:var(--paper)}
+  .agg .seats b{color:var(--accent)}
+
+  .agg .faq-wrap{max-width:760px}
+  .agg .faq details{border-top:1px solid var(--line)}
+  .agg .faq details:last-child{border-bottom:1px solid var(--line)}
+  .agg .faq summary{list-style:none;cursor:pointer;padding:16px 0;display:flex;justify-content:space-between;align-items:baseline;gap:16px;font-family:var(--font-u-serif),serif;font-size:17px;color:var(--paper)}
+  .agg .faq summary::-webkit-details-marker{display:none}
+  .agg .faq summary::after{content:"+";color:var(--accent);font-family:var(--font-u-mono),monospace;font-size:20px;line-height:1}
+  .agg .faq details[open] summary::after{content:"–"}
+  .agg .faq details p{padding:0 0 18px;margin:0;font-size:15px;line-height:1.5;color:#C9C4B9;max-width:640px}
+
+  .agg .final{text-align:center;padding:96px 0}
+  .agg .final h2{margin-bottom:14px}
+  .agg .manager{margin-top:26px}
+  .agg .manager a{color:var(--paper);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--accent)}
+
+  .agg footer{padding:40px 0;text-align:center;color:var(--grey);font-family:var(--font-u-mono),monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+
+  .agg section.paper{background:var(--paper);color:#1C1E22;border-bottom-color:rgba(28,30,34,.12)}
+  .agg .paper .mono{color:#6E6A64}
+  .agg .paper p{color:#3E4247}
+  .agg .paper h2,.agg .paper h3{color:#1C1E22}
+  .agg .paper.qi{background:var(--paper)}
+  .agg .paper .qi-text .k{color:var(--accent)}
+  .agg .paper .qi-title{color:#1C1E22}
+  .agg .paper .qi-title .accent{color:var(--accent)}
+  .agg .paper .qi-text blockquote{color:#4A4D52;border-left-color:var(--accent)}
+  .agg .paper .qi-text blockquote .accent{color:var(--accent)}
+  .agg .paper .qi-visual svg > path:first-of-type{fill:#1C1E22}
+  .agg .paper .qi-visual svg > path:nth-of-type(2){stroke:#1C1E22}
+  .agg .paper .host{border-color:rgba(28,30,34,.14)}
+  .agg .paper .host .ph{border-color:var(--accent);color:#6E6A64}
+  .agg .paper .host .role{color:var(--accent)}
+  .agg .paper .host li{color:#3E4247}
+  .agg .paper .faq details{border-top-color:rgba(28,30,34,.14)}
+  .agg .paper .faq details:last-child{border-bottom-color:rgba(28,30,34,.14)}
+  .agg .paper .faq summary{color:#1C1E22}
+  .agg .paper .faq summary::after{color:var(--accent)}
+  .agg .paper .faq details p{color:#4A4D52}
+
+  .agg .sticky{position:fixed;left:0;right:0;bottom:0;background:var(--bg-2);border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:10px;z-index:50}
+  .agg .sticky .btn{flex:1;padding:14px}
+  @media(min-width:760px){.agg .sticky{display:none}.agg{padding-bottom:0}}
+  @media(max-width:620px){
+    .agg .hosts,.agg .terms{grid-template-columns:1fr}
+    .agg section{padding:56px 0}
+  }
+`;
+
+const WA = "https://wa.me/77019796928";
 
 export default function SredaPage() {
   return (
-    <div className={`${sredaFontVars} bg-[#EFEBE2] text-[#16181A] min-h-screen`}>
-      <PixelSlot />
+    <div className={`agg ${aggFontVars}`}>
+      <style dangerouslySetInnerHTML={{ __html: CSS }} />
 
-      {/* ── HEADER ─────────────────────────── */}
-      <header className="absolute top-0 inset-x-0 z-40">
-        <div className="mx-auto max-w-[1280px] px-6 md:px-12 h-20 flex items-center justify-between border-b border-[#16181A]/15">
-          <Link href="/" className="flex items-center gap-3">
-            <Mark size={26} />
-            <span className={`${HEAD} font-black text-[20px] tracking-[0.14em]`}>
-              СРЕДА
-            </span>
-          </Link>
-          <span className={`${MONO} hidden md:inline text-[11px] tracking-[0.2em] uppercase text-[#5A5C5E]`}>
-            Открытый день · 14 августа · Астана
-          </span>
-        </div>
-      </header>
-
-      {/* ── 01 · HERO ──────────────────────── */}
-      <section className="relative overflow-hidden pt-32 md:pt-40 pb-24 md:pb-32">
-        <div className="pointer-events-none absolute -right-40 -top-16 hidden md:block opacity-[0.06]">
-          <Mark size={620} />
-        </div>
-        <div className="relative mx-auto max-w-[1240px] px-6 md:px-12">
-          <Label>Открытый день · Астана · 2026</Label>
-
-          <h1
-            className={`${HEAD} font-black uppercase mt-8 leading-[0.92] text-[38px] sm:text-[64px] md:text-[104px] tracking-[-0.01em]`}
-          >
-            Конфликт <span className="text-[#BC4B2B]">без</span>
+      {/* HERO */}
+      <section className="hero">
+        <div className="wrap">
+          <div className="marks" style={{ marginBottom: 18 }}>
+            <svg className="mk" viewBox="0 0 16 16">
+              <circle cx="8" cy="8" r="7" fill="none" stroke="#EFEBE2" strokeWidth="1.5" />
+              <path d="M8 1 a7 7 0 0 1 0 14 z" fill="#BC4B2B" />
+            </svg>
+            <span className="mono">SREDA · Астана · 14 августа</span>
+          </div>
+          <h1>
+            Агрессия
             <br />
-            разрушения
+            как ресурс
           </h1>
-
-          <p className={`${SERIF} italic mt-8 text-[22px] md:text-[30px] leading-[1.3] max-w-[820px]`}>
-            как проявлять агрессию, защищать границы, говорить прямо и при этом
-            сохранять отношения
-          </p>
-
-          <p className="mt-8 max-w-[640px] font-sans text-[16px] md:text-[18px] leading-[1.6] text-[#16181A]/80">
-            Живой день в группе: вы увидите свой реальный сценарий в конфликте —
-            и попробуете вести себя иначе. Не лекция — практика, контакт,
-            обратная связь.
-          </p>
-
-          <div className="mt-12 h-px w-full max-w-[820px] bg-[#16181A]/20" />
-
-          <div className={`${MONO} mt-8 flex flex-wrap gap-x-8 gap-y-3 text-[13px] tracking-[0.14em] uppercase text-[#5A5C5E]`}>
-            <span>14 августа 2026</span>
-            <span className="text-[#16181A]/30">·</span>
-            <span>Астана</span>
-            <span className="text-[#16181A]/30">·</span>
-            <span>6–8 часов</span>
-            <span className="text-[#16181A]/30">·</span>
-            <span>50 000 ₸</span>
-          </div>
-
-          <div className="mt-12 flex flex-col sm:flex-row gap-4">
-            <a
-              href="#apply"
-              className={`${HEAD} inline-flex items-center justify-center bg-[#16181A] px-10 py-4 font-bold text-[15px] tracking-[0.08em] uppercase text-[#EFEBE2] hover:bg-[#BC4B2B] transition-colors duration-200`}
-            >
-              Записаться на 14 августа
-            </a>
-            <Link
-              href="/sreda/quiz"
-              className={`${HEAD} inline-flex items-center justify-center border border-[#16181A] px-10 py-4 font-bold text-[15px] tracking-[0.08em] uppercase text-[#16181A] hover:bg-[#16181A] hover:text-[#EFEBE2] transition-colors duration-200`}
-            >
-              Пройти тест
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* ── 02 · ДЛЯ КОГО ──────────────────── */}
-      <section className="border-t border-[#16181A]/15">
-        <div className="mx-auto max-w-[1280px] px-6 md:px-12 py-24 md:py-32">
-          <Label>Для кого это</Label>
-          <h2 className={`${HEAD} font-black uppercase mt-6 text-[36px] md:text-[60px] leading-[0.98]`}>
-            Если узнали себя
-          </h2>
-
-          <div className="mt-14 grid grid-cols-1 md:grid-cols-2 border-t border-[#16181A]/15">
-            {FOR_WHOM.map((b, i) => (
-              <div
-                key={b.n}
-                className={`py-10 md:py-12 md:px-10 md:first:pl-0 border-b border-[#16181A]/15 ${
-                  i % 2 === 0 ? "md:border-r" : ""
-                }`}
-              >
-                <div className={`${MONO} text-[13px] text-[#BC4B2B]`}>{b.n}</div>
-                <h3 className={`${HEAD} font-bold mt-5 text-[24px] md:text-[28px] leading-[1.1]`}>
-                  {b.t}
-                </h3>
-                <p className="mt-4 font-sans text-[15px] leading-[1.6] text-[#16181A]/80 max-w-[440px]">
-                  {b.b}
-                </p>
+          <HeroLead />
+          <div className="facts">АСТАНА · 14 АВГУСТА · 20% ТЕОРИИ / 80% ПРАКТИКИ</div>
+          <div className="cta-cards">
+            <div className="cta-card">
+              <div className="cta-cap">Ещё не уверены, что это про вас?</div>
+              <a className="btn btn-ghost" href="/sreda/quiz">
+                Пройти тест <span className="arw">→</span>
+              </a>
+              <div className="cta-sub">Бесплатно · 2 минуты</div>
+            </div>
+            <div className="cta-card">
+              <div className="cta-cap accent-cap">Научитесь превращать агрессию в силу</div>
+              <a className="btn btn-primary" href={WA}>
+                Занять место <span className="arw">→</span>
+              </a>
+              <div className="cta-sub">Участие 50 000 ₸ · предоплата 25 000 ₸ закрепляет место</div>
+              <div className="cta-sub seats-cap">
+                Осталось <b>14 из 30</b> мест
               </div>
-            ))}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ── 03 · ЧТО ПРОИЗОЙДЁТ ─────────────── */}
-      <section className="border-t border-[#16181A]/15 bg-[#16181A] text-[#EFEBE2]">
-        <div className="mx-auto max-w-[1280px] px-6 md:px-12 py-24 md:py-32">
-          <p className={`${MONO} text-[11px] tracking-[0.22em] uppercase text-[#EFEBE2]/50`}>
-            Что произойдёт в этот день
+      {/* QUOTE + IMAGE */}
+      <section className="qi paper">
+        <div className="wrap">
+          <div className="qi-card">
+            <div className="qi-visual">
+              <svg width="170" height="170" viewBox="0 0 150 150" fill="none" role="img" aria-label="SREDA">
+                <path d="M69 13 A62 62 0 0 0 69 137 Z" fill="#EFEBE2" />
+                <path d="M81 13 A62 62 0 0 1 81 137" fill="none" stroke="#EFEBE2" strokeWidth="5" />
+                <rect x="72" y="2" width="6" height="146" fill="#BC4B2B" />
+              </svg>
+            </div>
+            <div className="qi-text">
+              <h3 className="qi-title">
+                Агрессия — это <span className="accent">не про разрушение</span>
+              </h3>
+              <blockquote>
+                Это энергия, которая защищает ваши границы, даёт силу говорить прямо и двигает вас к
+                тому, что важно. <span className="accent">Подавленная агрессия</span> найдёт выход
+                через разрушение отношений, бизнеса и себя. Присвоенная станет вашей{" "}
+                <span className="accent">опорой</span>.
+              </blockquote>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* COMPARISON */}
+      <section className="cmp">
+        <div className="wrap">
+          <h2>Две версии одной жизни</h2>
+          <p className="intro">
+            Когда агрессия подавляется, она превращается в тревогу, прокрастинацию, самокритику и
+            хроническую усталость. Один день, чтобы вернуть ей естественное место.
           </p>
-          <h2 className={`${HEAD} font-black uppercase mt-6 text-[36px] md:text-[60px] leading-[0.98]`}>
-            Не про теорию.
+
+          <div className="cmp-cols">
+            <div className="cmp-col bad">
+              <h3>Пока агрессия подавлена, вы:</h3>
+              <ul>
+                <li>откладываете сложные разговоры и решения</li>
+                <li>думаете вместо того, чтобы действовать</li>
+                <li>соглашаетесь, когда хотите отказаться</li>
+                <li>боитесь поднять цену и часто недозарабатываете</li>
+                <li>копите обиды вместо того, чтобы говорить прямо</li>
+                <li>незаметно теряете деньги, энергию и уважение к себе</li>
+                <li>срываетесь на близких, а не на причине</li>
+              </ul>
+              <span className="btn btn-dead" aria-disabled="true">
+                Оставить как есть
+              </span>
+            </div>
+            <div className="cmp-col good">
+              <h3>Когда агрессия становится вашей силой, вы:</h3>
+              <ul>
+                <li>инициируете сложные разговоры и требуете ясности</li>
+                <li>защищаете свои интересы без чувства вины</li>
+                <li>прямо просите то, что вам действительно нужно</li>
+                <li>выдерживаете конфликт, не разрушая отношения</li>
+                <li>принимаете решения вовремя и доводите начатое до конца</li>
+                <li>направляете энергию в действия, бизнес и отношения, а не против себя</li>
+              </ul>
+              <a className="btn btn-good" href={WA}>
+                Получить силу <span className="arw">→</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* HOSTS */}
+      <section className="paper">
+        <div className="wrap">
+          <h2>Кто ведёт</h2>
+          <div className="hosts">
+            <div className="host">
+              <div className="ph">
+                ФОТО
+                <br />
+                ТАНАТ
+              </div>
+              <h3>Танат</h3>
+              <div className="role">Методология, групповая терапия</div>
+              <ul>
+                <li>заглушка: регалия / опыт</li>
+                <li>заглушка: направление, годы практики</li>
+                <li>заглушка: чем известен</li>
+              </ul>
+            </div>
+            <div className="host">
+              <div className="ph">
+                ФОТО
+                <br />
+                АРСЛАН
+              </div>
+              <h3>Арслан</h3>
+              <div className="role">Форум-группы, работа с предпринимателями</div>
+              <ul>
+                <li>заглушка: регалия / опыт</li>
+                <li>заглушка: сколько групп провёл</li>
+                <li>заглушка: чем известен</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* TERMS */}
+      <section>
+        <div className="wrap">
+          <h2>Формат и условия</h2>
+          <div className="terms">
+            <div className="t">
+              <div className="k">Дата и время</div>
+              <div className="v">14 августа · 10:00–21:00</div>
+            </div>
+            <div className="t">
+              <div className="k">Место</div>
+              <div className="v">
+                <span className="placeholder">адрес уточняется</span>
+              </div>
+            </div>
+            <div className="t">
+              <div className="k">Формат</div>
+              <div className="v">80% практики, 20% теории</div>
+            </div>
+            <div className="t">
+              <div className="k">Участники</div>
+              <div className="v">Мужчины и женщины старше 25 лет</div>
+            </div>
+            <div className="t">
+              <div className="k">Стоимость</div>
+              <div className="v">50 000 ₸</div>
+              <div className="price-note">
+                предоплата 25 000 ₸ фиксирует место · 25 000 ₸ в день тренинга
+              </div>
+            </div>
+          </div>
+          <div className="seats">
+            Осталось <b>14 из 30</b> мест
+          </div>
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section className="faq paper">
+        <div className="wrap faq-wrap">
+          <h2>Вопросы и ответы</h2>
+          <details>
+            <summary>Нужна ли подготовка или опыт?</summary>
+            <p>
+              Нет. Ничего не нужно читать или готовить заранее — приходите как есть. Всё, что важно,
+              происходит в этот день, в группе.
+            </p>
+          </details>
+          <details>
+            <summary>Это терапия? Меня будут «разбирать» при всех?</summary>
+            <p>
+              Нет. Это живой практический день, а не лечение. Вы участвуете ровно настолько, насколько
+              готовы — никого не заставляют и не выставляют напоказ.
+            </p>
+          </details>
+          <details>
+            <summary>Насколько это безопасно и конфиденциально?</summary>
+            <p>
+              Группа закрытая, всё сказанное остаётся внутри. Ведут двое: за безопасностью и этикой
+              следит психотерапевт.
+            </p>
+          </details>
+          <details>
+            <summary>Как оплатить и что с предоплатой?</summary>
+            <p>
+              Участие 50 000 ₸: предоплата 25 000 ₸ закрепляет за вами место, остаток 25 000 ₸ — в
+              день тренинга. Оплата и все вопросы — через WhatsApp.
+            </p>
+          </details>
+          <details>
+            <summary>Сколько человек в группе?</summary>
+            <p>
+              До 30 участников. Мест немного намеренно — чтобы каждый успел поработать и был услышан.
+            </p>
+          </details>
+          <details>
+            <summary>Что взять с собой?</summary>
+            <p>Только удобную одежду и готовность включиться. Всё остальное — наша забота.</p>
+          </details>
+        </div>
+      </section>
+
+      {/* FINAL */}
+      <section className="final">
+        <div className="wrap">
+          <h2>
+            14 августа вы либо снова сдержитесь —
             <br />
-            <span className="text-[#BC4B2B]">Про вас.</span>
+            либо попробуете иначе
           </h2>
-
-          <div className="mt-14 grid grid-cols-1 md:grid-cols-3 border-t border-[#EFEBE2]/20">
-            {WHAT.map((b) => (
-              <div
-                key={b.n}
-                className="py-10 md:py-12 md:px-10 md:first:pl-0 border-b md:border-b-0 md:border-r last:md:border-r-0 border-[#EFEBE2]/20"
-              >
-                <div className={`${MONO} text-[13px] text-[#BC4B2B]`}>{b.n}</div>
-                <h3 className={`${HEAD} font-bold mt-5 text-[22px] md:text-[26px] leading-[1.15]`}>
-                  {b.t}
-                </h3>
-                <p className="mt-4 font-sans text-[15px] leading-[1.6] text-[#EFEBE2]/80">
-                  {b.b}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          <p className={`${MONO} mt-12 text-[11px] tracking-[0.16em] uppercase text-[#EFEBE2]/50`}>
-            6–8 часов · 40–50 человек · маленькая группа
-          </p>
-        </div>
-      </section>
-
-      {/* ── 04 · ВЕДУЩИЕ ───────────────────── */}
-      <section className="border-t border-[#16181A]/15">
-        <div className="mx-auto max-w-[1280px] px-6 md:px-12 py-24 md:py-32">
-          <Label>Ведущие</Label>
-          <div className="mt-14 grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-16">
-            {[
-              {
-                name: "Арслан",
-                role: "Стратегия · комьюнити",
-                b: "Предприниматель, стратег. Держит пространство и отвечает за формат встречи.",
-              },
-              {
-                name: "Танат",
-                role: "Методология · терапия",
-                b: "Отвечает за методологию, этику и безопасность процесса. Без ярлыков и диагнозов.",
-              },
-            ].map((p) => (
-              <div key={p.name}>
-                <div className="relative aspect-[4/3] border border-[#16181A]/20 bg-[#d9d4c8] flex items-center justify-center overflow-hidden">
-                  <div className="opacity-25">
-                    <Mark size={140} />
-                  </div>
-                  <span className={`${MONO} absolute bottom-4 left-4 text-[10px] tracking-[0.2em] uppercase text-[#5A5C5E]`}>
-                    [ фото ]
-                  </span>
-                </div>
-                <h3 className={`${HEAD} font-black uppercase mt-6 text-[28px] md:text-[36px]`}>
-                  {p.name}
-                </h3>
-                <p className={`${MONO} mt-2 text-[11px] tracking-[0.18em] uppercase text-[#BC4B2B]`}>
-                  {p.role}
-                </p>
-                <p className="mt-4 font-sans text-[15px] leading-[1.6] text-[#16181A]/80 max-w-[440px]">
-                  {p.b}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── 05 · КВИЗ ──────────────────────── */}
-      <section className="border-t border-[#16181A]/15 bg-[#d9d4c8]">
-        <div className="mx-auto max-w-[1100px] px-6 md:px-12 py-24 md:py-28 text-center">
-          <Label>Не уверены, что это про вас?</Label>
-          <h2 className={`${HEAD} font-black uppercase mt-6 text-[32px] md:text-[52px] leading-[1]`}>
-            Какой у вас сценарий
-            <br />в конфликте?
-          </h2>
-          <p className={`${SERIF} italic mt-6 text-[19px] md:text-[22px] text-[#16181A]/80 max-w-[560px] mx-auto`}>
-            Короткий тест из 7 вопросов. В конце — честное описание вашего
-            привычного сценария в конфликте. Не диагноз, а зеркало.
-          </p>
-          <div className="mt-10">
-            <Link
-              href="/sreda/quiz"
-              className={`${HEAD} inline-flex items-center justify-center border border-[#16181A] px-9 py-4 font-bold text-[14px] tracking-[0.08em] uppercase text-[#16181A] hover:bg-[#16181A] hover:text-[#EFEBE2] transition-colors duration-200`}
-            >
-              Пройти тест
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* ── 06 · ЦИТАТА ────────────────────── */}
-      <section className="border-t border-[#16181A]/15 bg-[#16181A] text-[#EFEBE2]">
-        <div className="mx-auto max-w-[1000px] px-6 md:px-12 py-28 md:py-40 text-center">
-          <p className={`${SERIF} italic text-[26px] md:text-[40px] leading-[1.32]`}>
-            «Понимание само по себе редко меняет человека. Изменения происходят
-            через опыт, контакт, действие и обратную связь.»
-          </p>
-          <div className="mt-12 flex items-center justify-center gap-4">
-            <Mark size={30} fill="#EFEBE2" />
-            <span className={`${MONO} text-[11px] tracking-[0.18em] uppercase text-[#EFEBE2]/60`}>
-              СРЕДА · ПРАКТИКА
-            </span>
-          </div>
-        </div>
-      </section>
-
-      {/* ── 07 · ФОРМАТ И ДЕТАЛИ ───────────── */}
-      <section className="border-t border-[#16181A]/15">
-        <div className="mx-auto max-w-[1280px] px-6 md:px-12 py-24 md:py-32">
-          <Label>Формат и детали</Label>
-          <div className="mt-12 grid grid-cols-2 md:grid-cols-3 border-t border-l border-[#16181A]/15">
-            {DETAILS.map(([k, v]) => (
-              <div key={k} className="border-b border-r border-[#16181A]/15 p-6 md:p-8">
-                <div className={`${MONO} text-[10px] tracking-[0.2em] uppercase text-[#BC4B2B]`}>
-                  {k}
-                </div>
-                <div className={`${HEAD} font-bold mt-3 text-[18px] md:text-[22px]`}>
-                  {v}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── 08 · FAQ ───────────────────────── */}
-      <section className="border-t border-[#16181A]/15">
-        <div className="mx-auto max-w-[1000px] px-6 md:px-12 py-24 md:py-32">
-          <Label>Частые вопросы</Label>
-          <div className="mt-12 border-t border-[#16181A]/15">
-            {FAQ.map((item) => (
-              <details
-                key={item.q}
-                className="group border-b border-[#16181A]/15 py-6"
-              >
-                <summary className={`${HEAD} font-bold cursor-pointer list-none flex items-center justify-between gap-6 text-[19px] md:text-[24px] leading-[1.25]`}>
-                  {item.q}
-                  <span className="text-[#BC4B2B] text-[26px] leading-none transition-transform group-open:rotate-45">
-                    +
-                  </span>
-                </summary>
-                <p className="mt-4 font-sans text-[15px] md:text-[16px] leading-[1.65] text-[#16181A]/80 max-w-[760px]">
-                  {item.a}
-                </p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── 09 · ФИНАЛЬНЫЙ CTA + ФОРМА ─────── */}
-      <section id="apply" className="border-t border-[#16181A]/15 bg-[#BC4B2B] text-[#EFEBE2]">
-        <div className="mx-auto max-w-[900px] px-6 md:px-12 py-24 md:py-32">
-          <p className={`${MONO} text-[11px] tracking-[0.22em] uppercase text-[#EFEBE2]/70`}>
-            Запись на 14 августа
-          </p>
-          <h2 className={`${HEAD} font-black uppercase mt-6 text-[38px] md:text-[64px] leading-[0.95]`}>
-            Прийти
-            <br />в среду
-          </h2>
-          <p className={`${SERIF} italic mt-6 text-[20px] md:text-[24px] text-[#EFEBE2]/90 max-w-[560px]`}>
-            Оставьте контакт — подтвердим бронь и место в переписке. Группа
-            маленькая, так и задумано.
-          </p>
-
-          <div className="mt-14 bg-[#EFEBE2] text-[#16181A] p-6 md:p-10">
-            <ApplyForm />
-          </div>
-        </div>
-      </section>
-
-      {/* ── КРОСС-НАВИГАЦИЯ ────────────────── */}
-      <nav
-        className="border-t border-[#16181A]/15"
-        aria-label="Переходы по сайту"
-      >
-        <div className="mx-auto max-w-[1280px] px-6 md:px-12 py-16 flex flex-col sm:flex-row items-center justify-center gap-4">
-          <Link
-            href="/"
-            className={`${HEAD} inline-flex items-center justify-center border border-[#16181A] px-9 py-4 font-bold text-[14px] tracking-[0.08em] uppercase text-[#16181A] hover:bg-[#16181A] hover:text-[#EFEBE2] transition-colors duration-200`}
-          >
-            ← На главную
-          </Link>
-          <Link
-            href="/fg"
-            className={`${HEAD} inline-flex items-center justify-center bg-[#16181A] px-9 py-4 font-bold text-[14px] tracking-[0.08em] uppercase text-[#EFEBE2] hover:bg-[#BC4B2B] transition-colors duration-200`}
-          >
-            Другой формат · Форум-группа →
-          </Link>
-        </div>
-      </nav>
-
-      {/* ── FOOTER ─────────────────────────── */}
-      <footer className="bg-[#16181A] text-[#EFEBE2]">
-        <div className="mx-auto max-w-[1280px] px-6 md:px-12 py-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div className="flex items-center gap-3">
-            <Mark size={24} fill="#EFEBE2" />
-            <span className={`${HEAD} font-black text-[18px] tracking-[0.14em]`}>
-              СРЕДА · ОПОРА
-            </span>
-          </div>
-          <div className={`${MONO} flex flex-wrap gap-x-8 gap-y-2 text-[11px] tracking-[0.18em] uppercase text-[#EFEBE2]/60`}>
-            <a
-              href="https://instagram.com/sreda_opora"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-[#BC4B2B] transition-colors"
-            >
-              @sreda_opora
+          <p>Мест ограничено. Предоплата фиксирует ваше.</p>
+          <div className="btn-row" style={{ justifyContent: "center" }}>
+            <a className="btn btn-primary" href={WA}>
+              Оплатить участие
             </a>
-            <Link href="/" className="hover:text-[#BC4B2B] transition-colors">
-              forumgroups.kz
-            </Link>
+            <a className="btn btn-ghost" href="/sreda/quiz">
+              Сначала пройти квиз
+            </a>
+          </div>
+          <div className="manager">
+            <span className="mono">Остались вопросы?</span> &nbsp;{" "}
+            <a href={WA}>Написать менеджеру в WhatsApp</a>
           </div>
         </div>
-      </footer>
+      </section>
+
+      <footer>SREDA · Forum Group · Астана · 2026</footer>
+
+      {/* STICKY MOBILE CTA */}
+      <div className="sticky">
+        <a className="btn btn-ghost" href="/sreda/quiz">
+          Пройти тест
+        </a>
+        <a className="btn btn-primary" href={WA}>
+          Занять место
+        </a>
+      </div>
     </div>
   );
 }
