@@ -140,11 +140,11 @@ const CSS = `
   .agg .paper .host .ph{border-color:var(--accent);color:#6E6A64}
   .agg .paper .host .role{color:var(--accent)}
   .agg .paper .host li{color:#3E4247}
-  .agg .paper .faq details{border-top-color:rgba(28,30,34,.14)}
-  .agg .paper .faq details:last-child{border-bottom-color:rgba(28,30,34,.14)}
-  .agg .paper .faq summary{color:#1C1E22}
-  .agg .paper .faq summary::after{color:var(--accent)}
-  .agg .paper .faq details p{color:#4A4D52}
+  .agg .paper.faq details{border-top-color:rgba(28,30,34,.14)}
+  .agg .paper.faq details:last-child{border-bottom-color:rgba(28,30,34,.14)}
+  .agg .paper.faq summary{color:#1C1E22}
+  .agg .paper.faq summary::after{color:var(--accent)}
+  .agg .paper.faq details p{color:#4A4D52}
 
   .agg .sticky{position:fixed;left:0;right:0;bottom:0;background:var(--bg-2);border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:10px;z-index:50}
   .agg .sticky .btn{flex:1;padding:14px}
