@@ -93,7 +93,9 @@ const CSS = `
 
   .agg .hosts{display:grid;grid-template-columns:1fr 1fr;gap:24px}
   .agg .host{border:1px solid var(--line);padding:26px}
-  .agg .host .ph{aspect-ratio:1/1;border:1.5px dashed var(--accent);border-radius:2px;display:flex;align-items:center;justify-content:center;color:var(--grey);font-family:var(--font-u-mono),monospace;font-size:11px;letter-spacing:.12em;text-align:center;margin-bottom:20px}
+  .agg .host .ph{aspect-ratio:1/1;border:1.5px dashed var(--accent);border-radius:2px;display:flex;align-items:center;justify-content:center;color:var(--grey);font-family:var(--font-u-mono),monospace;font-size:11px;letter-spacing:.12em;text-align:center;margin-bottom:20px;overflow:hidden}
+  .agg .host .ph.ph--photo{border:none;padding:0}
+  .agg .host .ph img{width:100%;height:100%;object-fit:cover;object-position:54% 42%;display:block}
   .agg .host h3{font-family:var(--font-u-serif),serif;font-size:24px;font-weight:600}
   .agg .host .role{color:var(--accent);font-size:14px;margin:4px 0 14px}
   .agg .host ul{padding-left:18px}
@@ -276,10 +278,9 @@ export default function SredaPage() {
           <h2>Кто ведёт</h2>
           <div className="hosts">
             <div className="host">
-              <div className="ph">
-                ФОТО
-                <br />
-                ТАНАТ
+              <div className="ph ph--photo">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/tanat.jpg" alt="Танат — методология, групповая терапия" />
               </div>
               <h3>Танат</h3>
               <div className="role">Методология, групповая терапия</div>
