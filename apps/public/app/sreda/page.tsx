@@ -49,7 +49,9 @@ const CSS = `
   .agg .seats-cap b{color:var(--accent)}
   @media(max-width:620px){.agg .cta-cards{grid-template-columns:1fr}}
 
-  .agg .hero{padding-top:64px}
+  .agg .hero{padding-top:clamp(90px,15vh,168px)}
+  .agg .hero h1{margin-top:26px}
+  .agg .hero .lead{margin-top:24px}
   .agg .facts{font-family:var(--font-u-mono),monospace;font-size:13px;letter-spacing:.08em;color:var(--paper);margin-top:26px;padding-top:20px;border-top:1px solid var(--line);display:inline-block}
   .agg .lead{font-size:clamp(18px,2.4vw,21px);color:#D9D4C9;max-width:640px;margin-top:6px}
 
@@ -210,7 +212,6 @@ export default function SredaPage() {
             Мы не продаём мотивацию и не обещаем «волшебную таблетку». За один живой день мы даём
             среду, в которой ваша агрессия становится энергией вместо взрыва или паралича.
           </p>
-          <div className="facts">АСТАНА · 14 АВГУСТА · 20% ТЕОРИИ / 80% ПРАКТИКИ</div>
           <div className="cta-cards">
             <div className="cta-card">
               <div className="cta-cap">Ещё не уверены, что это про вас?</div>
