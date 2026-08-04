@@ -328,12 +328,12 @@ export default function SredaPage() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/tanat.jpg" alt="Танат — методология, групповая терапия" />
               </div>
-              <h3>Танат</h3>
+              <h3>Танат Сарс</h3>
               <div className="role">Методология, групповая терапия</div>
               <ul>
-                <li>заглушка: регалия / опыт</li>
-                <li>заглушка: направление, годы практики</li>
-                <li>заглушка: чем известен</li>
+                <li>Агрессия — моя специализация</li>
+                <li>Психолог, гештальт-терапевт МГИ, групповой терапевт</li>
+                <li>CEPMLP, University of Dundee</li>
               </ul>
             </div>
             <div className="host">
