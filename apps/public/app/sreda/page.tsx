@@ -23,8 +23,8 @@ const CSS = `
   .agg .mono{font-family:var(--font-u-mono),monospace;text-transform:uppercase;letter-spacing:.22em;font-size:12px;color:var(--grey)}
   .agg .serif{font-family:var(--font-u-serif),serif}
   .agg section{padding:72px 0;border-bottom:1px solid var(--line)}
-  .agg h1{font-family:var(--font-u-serif),serif;font-weight:600;font-size:clamp(40px,8vw,76px);line-height:1.02;letter-spacing:-.01em;margin:18px 0}
-  .agg h2{font-family:var(--font-u-serif),serif;font-weight:600;font-size:clamp(26px,4vw,36px);line-height:1.1;margin-bottom:28px}
+  .agg h1{font-family:var(--font-u-sans),sans-serif;font-weight:800;font-size:clamp(42px,8.6vw,84px);line-height:.95;letter-spacing:-.025em;text-transform:uppercase;margin:18px 0}
+  .agg h2{font-family:var(--font-u-sans),sans-serif;font-weight:800;font-size:clamp(28px,4.6vw,46px);line-height:1;letter-spacing:-.02em;text-transform:uppercase;margin-bottom:28px}
   .agg p{font-size:17px;color:#D9D4C9}
   .agg .accent{color:var(--accent)}
 
@@ -65,7 +65,7 @@ const CSS = `
   .agg .qi-visual{display:flex;align-items:center;justify-content:center;min-height:240px;padding:28px}
   .agg .qi-text{padding:20px 8px}
   .agg .qi-text .k{font-family:var(--font-u-mono),monospace;font-size:12px;letter-spacing:.16em;color:var(--accent);text-transform:uppercase;margin-bottom:16px}
-  .agg .qi-title{font-family:var(--font-u-serif),serif;font-weight:600;font-size:clamp(24px,3.6vw,36px);line-height:1.1;letter-spacing:-.01em;text-transform:uppercase;margin-bottom:18px}
+  .agg .qi-title{font-family:var(--font-u-sans),sans-serif;font-weight:800;font-size:clamp(24px,3.8vw,38px);line-height:1;letter-spacing:-.02em;text-transform:uppercase;margin-bottom:18px}
   .agg .qi-title .accent{color:var(--accent)}
   .agg .qi-text blockquote{font-family:var(--font-u-serif),serif;font-style:italic;font-weight:400;font-size:clamp(18px,2.4vw,24px);line-height:1.4;color:#C9C4B9;padding-left:18px;border-left:2px solid var(--accent)}
   @media(max-width:620px){.agg .qi-card{grid-template-columns:1fr}.agg .qi-visual{min-height:160px}}
@@ -204,13 +204,11 @@ export default function SredaPage() {
           <h1>
             Агрессия
             <br />
-            как ресурс
+            как <span className="accent">ресурс</span>
           </h1>
           <p className="lead">
-            Мы не продаём мотивацию и не обещаем «волшебную таблетку». За один живой день 14 августа
-            мы даём среду и процесс, в котором ваша агрессия становится энергией вместо взрыва или
-            паралича, разговор — прямым, без разрушения отношений, а вас самих становится труднее
-            выбить из седла.
+            Мы не продаём мотивацию и не обещаем «волшебную таблетку». За один живой день мы даём
+            среду, в которой ваша агрессия становится энергией вместо взрыва или паралича.
           </p>
           <div className="facts">АСТАНА · 14 АВГУСТА · 20% ТЕОРИИ / 80% ПРАКТИКИ</div>
           <div className="cta-cards">
@@ -264,7 +262,7 @@ export default function SredaPage() {
       {/* COMPARISON */}
       <section className="cmp">
         <div className="wrap">
-          <h2>Две версии одной жизни</h2>
+          <h2>Две версии одной <span className="accent">жизни</span></h2>
           <p className="intro">
             Когда агрессия подавляется, она превращается в тревогу, прокрастинацию, самокритику и
             хроническую усталость. Один день, чтобы вернуть ей естественное место.
@@ -308,7 +306,9 @@ export default function SredaPage() {
       <section className="testcta paper">
         <div className="wrap">
           <div className="tc-kicker">Бесплатный тест · 2 минуты</div>
-          <h2>Какой у вас уровень агрессии и потери энергии сейчас?</h2>
+          <h2>
+            Какой у вас уровень <span className="accent">агрессии</span> и потери энергии сейчас?
+          </h2>
           <p className="tc-lead">
             8 бытовых ситуаций — и вы увидите, куда сейчас уходит ваша злость: в молчание, во взрыв,
             в уход от разговора или в силу, которая вас защищает. Это не диагноз, а зеркало.
@@ -325,19 +325,22 @@ export default function SredaPage() {
       {/* HOSTS */}
       <section className="hosts-sec">
         <div className="wrap">
-          <h2>Кто ведёт</h2>
+          <h2>
+            Кто <span className="accent">ведёт</span>
+          </h2>
           <div className="hosts">
             <div className="host">
               <div className="ph ph--photo">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/tanat.jpg" alt="Танат — методология, групповая терапия" />
               </div>
-              <h3>Танат Сарс</h3>
+              <h3>Танат Сарсенов</h3>
               <div className="role">Методология, групповая терапия</div>
               <ul>
                 <li>Агрессия — моя специализация</li>
                 <li>Психолог, гештальт-терапевт МГИ, групповой терапевт</li>
                 <li>CEPMLP, University of Dundee</li>
+                <li>Учредитель производственной компании Metako</li>
               </ul>
             </div>
             <div className="host">
@@ -345,12 +348,12 @@ export default function SredaPage() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/arslan.jpg" alt="Арслан — форум-группы, работа с предпринимателями" />
               </div>
-              <h3>Арслан</h3>
+              <h3>Арслан Айнакулов</h3>
               <div className="role">Форум-группы, работа с предпринимателями</div>
               <ul>
-                <li>заглушка: регалия / опыт</li>
-                <li>заглушка: сколько групп провёл</li>
-                <li>заглушка: чем известен</li>
+                <li>Серийный предприниматель</li>
+                <li>Основатель Forum Group</li>
+                <li>Ведёт группы для предпринимателей</li>
               </ul>
             </div>
           </div>
@@ -361,7 +364,9 @@ export default function SredaPage() {
       <section className="outcome paper">
         <div className="wrap">
           <div className="o-kicker">Итог</div>
-          <h2>Куда вы приходите и что забираете</h2>
+          <h2>
+            Куда вы приходите и что <span className="accent">забираете</span>
+          </h2>
           <p className="o-intro">
             Неизбежный процесс запустится после тренинга. Не потому что понято головой, а потому что
             прожито через личный опыт.
@@ -387,7 +392,9 @@ export default function SredaPage() {
       {/* TERMS */}
       <section>
         <div className="wrap">
-          <h2>Формат и условия</h2>
+          <h2>
+            Формат и <span className="accent">условия</span>
+          </h2>
           <div className="terms">
             <div className="t">
               <div className="k">Дата и время</div>
@@ -424,7 +431,9 @@ export default function SredaPage() {
       {/* FAQ */}
       <section className="faq paper">
         <div className="wrap faq-wrap">
-          <h2>Вопросы и ответы</h2>
+          <h2>
+            Вопросы и <span className="accent">ответы</span>
+          </h2>
           <details>
             <summary>Нужна ли подготовка или опыт?</summary>
             <p>
@@ -472,7 +481,7 @@ export default function SredaPage() {
           <h2>
             14 августа вы либо снова сдержитесь —
             <br />
-            либо попробуете иначе
+            либо попробуете <span className="accent">иначе</span>
           </h2>
           <p>Мест ограничено. Предоплата фиксирует ваше.</p>
           <div className="btn-row" style={{ justifyContent: "center" }}>

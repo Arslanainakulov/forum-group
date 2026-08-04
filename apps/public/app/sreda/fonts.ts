@@ -10,10 +10,10 @@ export const aggSerif = Lora({
   display: "swap",
 });
 
-// Inter — основной текст/кнопки (sans).
+// Inter — основной текст/кнопки (sans) + тяжёлые начертания для постерных заголовков.
 export const aggSans = Inter({
   subsets: ["latin", "cyrillic"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700", "800", "900"],
   variable: "--font-u-sans",
   display: "swap",
 });
