@@ -101,6 +101,28 @@ const CSS = `
   .agg .host ul{padding-left:18px}
   .agg .host li{font-size:15px;color:#D9D4C9;margin-bottom:6px}
 
+  .agg .hosts-sec{background:var(--bg-2)}
+
+  .agg .testcta{text-align:center}
+  .agg .testcta .tc-kicker{font-family:var(--font-u-mono),monospace;font-size:12px;letter-spacing:.18em;color:var(--accent);text-transform:uppercase;margin-bottom:16px}
+  .agg .testcta h2{max-width:720px;margin:0 auto 18px}
+  .agg .testcta .tc-lead{font-size:17px;max-width:600px;margin:0 auto}
+  .agg .testcta .btn-row{justify-content:center;margin-top:28px}
+  .agg .testcta .tc-sub{font-family:var(--font-u-mono),monospace;font-size:11px;letter-spacing:.1em;color:var(--grey);text-transform:uppercase;margin-top:16px}
+
+  .agg .outcome .o-kicker{font-family:var(--font-u-mono),monospace;font-size:12px;letter-spacing:.18em;color:var(--accent);text-transform:uppercase;margin-bottom:16px}
+  .agg .outcome .o-intro{max-width:680px;margin-bottom:34px;font-size:17px}
+  .agg .outcome .o-rows{display:grid}
+  .agg .outcome .o-row{display:grid;grid-template-columns:1fr 40px 1fr;align-items:center;gap:16px;padding:20px 0;border-top:1px solid rgba(28,30,34,.12)}
+  .agg .outcome .o-row:last-child{border-bottom:1px solid rgba(28,30,34,.12)}
+  .agg .outcome .o-was{color:var(--grey);font-size:16px;line-height:1.4}
+  .agg .outcome .o-arrow{color:var(--accent);text-align:center;font-family:var(--font-u-mono),monospace;font-size:20px}
+  .agg .outcome .o-now{color:var(--accent);font-weight:600;font-size:16px;line-height:1.4}
+  @media(max-width:640px){
+    .agg .outcome .o-row{grid-template-columns:1fr;gap:6px;padding:16px 0}
+    .agg .outcome .o-arrow{text-align:left;transform:rotate(90deg);width:20px}
+  }
+
   .agg .terms{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);margin-top:8px}
   .agg .terms .t{background:var(--bg);padding:24px}
   .agg .terms .k{font-family:var(--font-u-mono),monospace;font-size:11px;letter-spacing:.14em;color:var(--grey);text-transform:uppercase}
@@ -273,7 +295,7 @@ export default function SredaPage() {
       </section>
 
       {/* HOSTS */}
-      <section className="paper">
+      <section className="hosts-sec">
         <div className="wrap">
           <h2>Кто ведёт</h2>
           <div className="hosts">
@@ -291,10 +313,9 @@ export default function SredaPage() {
               </ul>
             </div>
             <div className="host">
-              <div className="ph">
-                ФОТО
-                <br />
-                АРСЛАН
+              <div className="ph ph--photo">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/arslan.jpg" alt="Арслан — форум-группы, работа с предпринимателями" />
               </div>
               <h3>Арслан</h3>
               <div className="role">Форум-группы, работа с предпринимателями</div>
@@ -304,6 +325,51 @@ export default function SredaPage() {
                 <li>заглушка: чем известен</li>
               </ul>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* TEST CTA */}
+      <section className="testcta paper">
+        <div className="wrap">
+          <div className="tc-kicker">Бесплатный тест · 2 минуты</div>
+          <h2>Какой у вас уровень агрессии и потери энергии сейчас?</h2>
+          <p className="tc-lead">
+            8 бытовых ситуаций — и вы увидите, куда сейчас уходит ваша злость: в молчание, во взрыв,
+            в уход от разговора или в силу, которая вас защищает. Это не диагноз, а зеркало.
+          </p>
+          <div className="btn-row">
+            <a className="btn btn-primary" href="/sreda/quiz">
+              Пройти тест <span className="arw">→</span>
+            </a>
+          </div>
+          <div className="tc-sub">Анонимно · Без правильных ответов</div>
+        </div>
+      </section>
+
+      {/* OUTCOME — было → стало */}
+      <section className="outcome paper">
+        <div className="wrap">
+          <div className="o-kicker">Итог</div>
+          <h2>Куда вы приходите и что забираете</h2>
+          <p className="o-intro">
+            Неизбежный процесс запустится после тренинга. Не потому что понято головой, а потому что
+            прожито через личный опыт.
+          </p>
+          <div className="o-rows">
+            {[
+              ["Копите раздражение и срываетесь", "Агрессия стала энергией и опорой"],
+              ["Молчите, чтобы не спорить", "Говорите прямо, не разрушая отношений"],
+              ["Не понимаете, чего хотите", "Ясно чувствуете свои желания и границы"],
+              ["Держитесь на силе воли", "Живучесть, которую не выбить из седла"],
+              ["Один на один со всем", "За спиной группа, которая знает вас настоящим"],
+            ].map(([was, now], i) => (
+              <div className="o-row" key={i}>
+                <div className="o-was">{was}</div>
+                <div className="o-arrow">→</div>
+                <div className="o-now">{now}</div>
+              </div>
+            ))}
           </div>
         </div>
       </section>
