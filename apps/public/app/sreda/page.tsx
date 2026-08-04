@@ -179,7 +179,13 @@ const CSS = `
   }
 `;
 
-const WA = "https://wa.me/77019796928";
+// Все заявки идут в WhatsApp. В каждую ссылку подставляем текст с меткой источника,
+// чтобы по сообщению было видно, кто и с какой кнопки/блока написал.
+const WA_PHONE = "77019796928";
+function wa(from: string, intent = "Здравствуйте! Хочу занять место на SREDA — 14 августа.") {
+  const text = encodeURIComponent(`${intent}\n\n— Откуда: ${from}`);
+  return `https://wa.me/${WA_PHONE}?text=${text}`;
+}
 
 export default function SredaPage() {
   return (
@@ -213,7 +219,7 @@ export default function SredaPage() {
             </div>
             <div className="cta-card">
               <div className="cta-cap accent-cap">Научитесь превращать агрессию в силу</div>
-              <a className="btn btn-primary" href={WA}>
+              <a className="btn btn-primary" href={wa("сайт · верхний блок (Занять место)")}>
                 Занять место <span className="arw">→</span>
               </a>
               <div className="cta-sub">Участие 50 000 ₸ · предоплата 25 000 ₸ закрепляет место</div>
@@ -286,7 +292,7 @@ export default function SredaPage() {
                 <li>принимаете решения вовремя и доводите начатое до конца</li>
                 <li>направляете энергию в действия, бизнес и отношения, а не против себя</li>
               </ul>
-              <a className="btn btn-good" href={WA}>
+              <a className="btn btn-good" href={wa("сайт · блок «Опора» (Получить силу)")}>
                 Получить силу <span className="arw">→</span>
               </a>
             </div>
@@ -466,7 +472,7 @@ export default function SredaPage() {
           </h2>
           <p>Мест ограничено. Предоплата фиксирует ваше.</p>
           <div className="btn-row" style={{ justifyContent: "center" }}>
-            <a className="btn btn-primary" href={WA}>
+            <a className="btn btn-primary" href={wa("сайт · финальный блок (Оплатить участие)")}>
               Оплатить участие
             </a>
             <a className="btn btn-ghost" href="/sreda/quiz">
@@ -475,7 +481,9 @@ export default function SredaPage() {
           </div>
           <div className="manager">
             <span className="mono">Остались вопросы?</span> &nbsp;{" "}
-            <a href={WA}>Написать менеджеру в WhatsApp</a>
+            <a href={wa("сайт · вопрос менеджеру", "Здравствуйте! Остались вопросы по SREDA — 14 августа.")}>
+              Написать менеджеру в WhatsApp
+            </a>
           </div>
         </div>
       </section>
@@ -487,7 +495,7 @@ export default function SredaPage() {
         <a className="btn btn-ghost" href="/sreda/quiz">
           Пройти тест
         </a>
-        <a className="btn btn-primary" href={WA}>
+        <a className="btn btn-primary" href={wa("сайт · мобильная кнопка (Занять место)")}>
           Занять место
         </a>
       </div>

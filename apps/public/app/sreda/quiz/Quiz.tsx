@@ -278,7 +278,9 @@ export function Quiz() {
           <div className="res-cta">
             <a
               className="btn btn-primary"
-              href={WA}
+              href={`${WA}?text=${encodeURIComponent(
+                `Здравствуйте! Прошёл тест SREDA, мой профиль — «${PROFILES[result.win].name}». Хочу занять место на 14 августа.\n\n— Откуда: квиз (результат)`
+              )}`}
               onClick={() => track("pay_click", { source: "quiz_result", profile: result.win })}
             >
               Занять место на 14 августа <span className="arw">→</span>
