@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { aggFontVars } from "./fonts";
-import HeroLead from "./HeroLead";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.forumgroups.kz"),
@@ -207,7 +206,12 @@ export default function SredaPage() {
             <br />
             как ресурс
           </h1>
-          <HeroLead />
+          <p className="lead">
+            Мы не продаём мотивацию и не обещаем «волшебную таблетку». За один живой день 14 августа
+            мы даём среду и процесс, в котором ваша агрессия становится энергией вместо взрыва или
+            паралича, разговор — прямым, без разрушения отношений, а вас самих становится труднее
+            выбить из седла.
+          </p>
           <div className="facts">АСТАНА · 14 АВГУСТА · 20% ТЕОРИИ / 80% ПРАКТИКИ</div>
           <div className="cta-cards">
             <div className="cta-card">
