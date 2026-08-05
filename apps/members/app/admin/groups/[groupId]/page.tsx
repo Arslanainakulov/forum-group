@@ -225,16 +225,24 @@ export default async function AdminGroupPage({ params }: { params: { groupId: st
                     <p className="text-xs text-mute">{ASSIGNMENT_STATUS_LABELS[status]}</p>
                   </div>
                   <div className="flex gap-2">
-                    <form action={setAssignmentAvailabilityFormAction.bind(null, a.assignmentId, "open", group.id)}>
-                      <button type="submit" className="px-2 py-1 rounded border border-line text-xs text-sand">
-                        Открыть
-                      </button>
-                    </form>
-                    <form action={setAssignmentAvailabilityFormAction.bind(null, a.assignmentId, "close", group.id)}>
-                      <button type="submit" className="px-2 py-1 rounded border border-line text-xs text-sand">
-                        Закрыть
-                      </button>
-                    </form>
+                    {/* Only the button that would actually change something is shown — both
+                        always showing meant clicking "Открыть" on an already-open assignment
+                        (the common case once goals/point_a open automatically) produced zero
+                        visible change, which read as "the button doesn't work". */}
+                    {(status === "unavailable" || status === "overdue") && (
+                      <form action={setAssignmentAvailabilityFormAction.bind(null, a.assignmentId, "open", group.id)}>
+                        <button type="submit" className="px-2 py-1 rounded border border-line text-xs text-sand">
+                          Открыть
+                        </button>
+                      </form>
+                    )}
+                    {(status === "available" || status === "draft" || status === "completed") && (
+                      <form action={setAssignmentAvailabilityFormAction.bind(null, a.assignmentId, "close", group.id)}>
+                        <button type="submit" className="px-2 py-1 rounded border border-line text-xs text-sand">
+                          Закрыть
+                        </button>
+                      </form>
+                    )}
                   </div>
                 </div>
               );
