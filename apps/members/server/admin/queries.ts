@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { db } from "../db/client";
 import {
   groups,
@@ -9,6 +9,7 @@ import {
   paymentRecords,
   formAssignments,
   formAssignmentOverrides,
+  formSubmissions,
   formVersions,
   formTemplates,
   meetings,
@@ -131,4 +132,51 @@ export async function getActiveCycleForGroup(groupId: string) {
     .where(and(eq(cycles.groupId, groupId), eq(cycles.status, "active")))
     .limit(1);
   return cycle ?? null;
+}
+
+/**
+ * Re-derives the group (and its organization) that owns this enrollment and requires the actor
+ * to admin that organization — the guard every admin-facing participant-detail route must call
+ * before returning data. Mirrors server/facilitator/queries.ts's requireManagedEnrollment, but
+ * org-admin-scoped instead of facilitator-of-group-scoped.
+ */
+export async function requireManagedEnrollmentForAdmin(actor: Actor, enrollmentId: string) {
+  const [row] = await db
+    .select({
+      enrollmentId: cycleEnrollments.id,
+      cycleId: cycleEnrollments.cycleId,
+      groupId: cycles.groupId,
+      profileId: profiles.id,
+      fullName: profiles.fullName,
+      email: profiles.email,
+      accessStatus: profiles.accessStatus,
+    })
+    .from(cycleEnrollments)
+    .innerJoin(cycles, eq(cycleEnrollments.cycleId, cycles.id))
+    .innerJoin(groupMemberships, eq(cycleEnrollments.groupMembershipId, groupMemberships.id))
+    .innerJoin(profiles, eq(groupMemberships.profileId, profiles.id))
+    .where(eq(cycleEnrollments.id, enrollmentId))
+    .limit(1);
+  if (!row) throw new ForbiddenError("Enrollment not found");
+
+  await requireManagedGroup(actor, row.groupId);
+  return row;
+}
+
+export async function getSubmissionsForEnrollment(enrollmentId: string) {
+  return db
+    .select({
+      submissionId: formSubmissions.id,
+      status: formSubmissions.status,
+      submittedAt: formSubmissions.submittedAt,
+      updatedAt: formSubmissions.updatedAt,
+      formType: formTemplates.type,
+      formName: formTemplates.name,
+    })
+    .from(formSubmissions)
+    .innerJoin(formAssignments, eq(formSubmissions.assignmentId, formAssignments.id))
+    .innerJoin(formVersions, eq(formAssignments.versionId, formVersions.id))
+    .innerJoin(formTemplates, eq(formVersions.templateId, formTemplates.id))
+    .where(eq(formSubmissions.enrollmentId, enrollmentId))
+    .orderBy(desc(formSubmissions.updatedAt));
 }

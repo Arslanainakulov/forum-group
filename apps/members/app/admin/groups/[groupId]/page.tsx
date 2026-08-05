@@ -176,8 +176,13 @@ export default async function AdminGroupPage({ params }: { params: { groupId: st
                       </form>
                     ))}
               </div>
-              <div className="mt-2">
+              <div className="mt-2 flex items-center gap-3">
                 <IssuePasswordButton membershipId={p.membershipId} fullName={p.fullName} />
+                {p.enrollmentId !== null && (
+                  <a href={`/admin/groups/${group.id}/participants/${p.enrollmentId}`} className="text-xs text-brass underline">
+                    Смотреть анкеты
+                  </a>
+                )}
               </div>
               {p.enrollmentId !== null && assignments.length > 0 && (
                 <ParticipantPacing
