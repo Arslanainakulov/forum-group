@@ -29,6 +29,13 @@ export function formatAnswerForDisplay(value: unknown, type: string): string {
     if (!v.what) return "—";
     return `${v.what}${v.dueOn ? ` · до ${v.dueOn}` : ""}${v.verifiableResult ? ` · результат: ${v.verifiableResult}` : ""}`;
   }
+  if (type === "referral_contact") {
+    const v = value as { name?: string; companyRole?: string; reason?: string; hasConsent?: boolean; contact?: string };
+    if (!v.name) return "—";
+    const contact = v.hasConsent && v.contact ? `, контакт: ${v.contact}` : ", без согласия на контакт";
+    return `${v.name}${v.companyRole ? ` (${v.companyRole})` : ""}${v.reason ? ` — ${v.reason}` : ""}${contact}`;
+  }
+  if (type === "read_only_text") return "—"; // informational, never actually answered
   if (typeof value === "object") {
     const entries = Object.entries(value as Record<string, unknown>).filter(([, v]) => v !== "" && v !== null && v !== undefined);
     if (entries.length === 0) return "—";

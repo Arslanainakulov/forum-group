@@ -315,6 +315,53 @@ export function FieldRenderer({ question, value, onChange, commitmentOptions, me
       );
     }
 
+    case "read_only_text": {
+      // Informational only — never editable, never required (see NON_INTERACTIVE_TYPES and
+      // server/forms/actions.ts's matching skip). No live prefill from other answers yet
+      // (matches the project's existing, documented simplification for system_field); config.hint
+      // carries the static explanation of what would normally appear here.
+      const hint = typeof config.hint === "string" ? config.hint : null;
+      return <p className="text-mute text-sm italic">{hint ?? "Будет показано автоматически."}</p>;
+    }
+
+    case "referral_contact": {
+      const v = (value as { name?: string; companyRole?: string; reason?: string; hasConsent?: boolean; contact?: string }) ?? {};
+      return (
+        <div className="flex flex-col gap-2">
+          <input className={inputClass} placeholder="Имя" value={v.name ?? ""} onChange={(e) => onChange({ ...v, name: e.target.value })} />
+          <input
+            className={inputClass}
+            placeholder="Компания / роль"
+            value={v.companyRole ?? ""}
+            onChange={(e) => onChange({ ...v, companyRole: e.target.value })}
+          />
+          <textarea
+            className={inputClass}
+            rows={2}
+            placeholder="Почему формат может быть полезен"
+            value={v.reason ?? ""}
+            onChange={(e) => onChange({ ...v, reason: e.target.value })}
+          />
+          <label className="flex items-center gap-2 text-sand text-sm">
+            <input
+              type="checkbox"
+              checked={v.hasConsent === true}
+              onChange={(e) => onChange({ ...v, hasConsent: e.target.checked, contact: e.target.checked ? v.contact : undefined })}
+            />
+            Есть согласие на передачу контакта
+          </label>
+          {v.hasConsent === true && (
+            <input
+              className={inputClass}
+              placeholder="Телефон или Telegram"
+              value={v.contact ?? ""}
+              onChange={(e) => onChange({ ...v, contact: e.target.value })}
+            />
+          )}
+        </div>
+      );
+    }
+
     case "dynamic_metric_inputs": {
       const v = (value as Record<string, string>) ?? {};
       if (metricOptions.length === 0) {

@@ -9,6 +9,7 @@ import { pointAQuestions } from "./content/point-a";
 import { goalsQuestions } from "./content/goals";
 import { weeklyQuestions } from "./content/weekly";
 import { postMeetingQuestions } from "./content/post-meeting";
+import { finalQuestions } from "./content/final";
 import type { QuestionSpec } from "./content/types";
 import { hashPassword } from "../auth/password";
 
@@ -297,6 +298,7 @@ async function main() {
     "Итог разбора и план действий",
     postMeetingQuestions
   );
+  const { version: finalVersion } = await insertFormTemplate(org.id, "final", "Итоги цикла и NPS", finalQuestions);
   // ---- Assignments for group #3's cycle ----------------------------------
   // Точка А: fills before meeting 1; the doc's own rule is "editable until the cycle starts,
   // then hold as a snapshot" — so it closes right at meeting 1, no late edits after that.
@@ -363,6 +365,24 @@ async function main() {
       }))
     )
     .returning();
+
+  // Final/NPS: one cycle-level assignment tied to the last meeting. openAt is meeting 12's date
+  // (weeks away on a freshly seeded cycle) so it correctly shows "Недоступен" until then; admin
+  // can still open it early any time via the group page's Открыть button, same override every
+  // other assignment already supports. closeAt is left open-ended — admin closes it manually.
+  const [finalAssignment] = await db
+    .insert(schema.formAssignments)
+    .values({
+      versionId: finalVersion.id,
+      cycleId: cycle3.id,
+      meetingId: meetings3[11].id,
+      openAt: meetings3[11].scheduledAt,
+      closeAt: null,
+      required: true,
+      latePolicy: "allowed_marked_late",
+    })
+    .returning();
+  void finalAssignment;
 
   // ---- Sample submissions: prove the pipeline end-to-end with fake data --
   // Alice: submitted goals form -> projects into a canonical `goals` row.

@@ -26,6 +26,10 @@ export function isAnswerEmpty(value: unknown, questionType: string): boolean {
     const v = value as { what?: string };
     return !v.what || v.what.trim() === "";
   }
+  if (questionType === "referral_contact") {
+    const v = value as { name?: string };
+    return !v.name || v.name.trim() === "";
+  }
 
   if (typeof value === "string") return value.trim().length === 0;
   if (Array.isArray(value)) return value.length === 0;
