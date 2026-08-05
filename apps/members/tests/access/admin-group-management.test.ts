@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { eq, inArray } from "drizzle-orm";
 import { db } from "../../server/db/client";
-import { groups, cycles, meetings, cycleEnrollments, groupMemberships, profiles } from "../../server/db/schema";
+import { groups, cycles, meetings, cycleEnrollments, groupMemberships, profiles, formAssignments, formVersions, formTemplates } from "../../server/db/schema";
 import { createSession, destroySession } from "../../server/auth/session";
 import { SESSION_COOKIE_NAME } from "../../server/auth/cookies";
 import { actorByEmail } from "../helpers/fixtures";
@@ -50,6 +50,10 @@ describe("admin group management (create group / create cycle / add participant)
       const cycleIds = cycleRows.map((c) => c.id);
       if (cycleIds.length > 0) {
         await db.delete(cycleEnrollments).where(inArray(cycleEnrollments.cycleId, cycleIds));
+        // createCycleAction now also wires up assignments against the org's real (seeded) form
+        // versions — those versions/templates/questions are shared fixtures and must NOT be
+        // deleted, only the assignment rows this test's own temp cycles created.
+        await db.delete(formAssignments).where(inArray(formAssignments.cycleId, cycleIds));
         await db.delete(meetings).where(inArray(meetings.cycleId, cycleIds));
         await db.delete(cycles).where(inArray(cycles.id, cycleIds));
       }
@@ -100,6 +104,22 @@ describe("admin group management (create group / create cycle / add participant)
     expect(meetingRows[11].number).toBe(12);
     const daysBetween = (meetingRows[1].scheduledAt.getTime() - meetingRows[0].scheduledAt.getTime()) / (1000 * 60 * 60 * 24);
     expect(daysBetween).toBe(7);
+
+    // The org's 5 real form types (seeded) must all get wired up automatically — otherwise the
+    // group page's "Анкеты цикла" list would be empty and admin would have nothing to open/close.
+    const assignmentRows = await db
+      .select({ id: formAssignments.id, meetingId: formAssignments.meetingId, type: formTemplates.type })
+      .from(formAssignments)
+      .innerJoin(formVersions, eq(formAssignments.versionId, formVersions.id))
+      .innerJoin(formTemplates, eq(formVersions.templateId, formTemplates.id))
+      .where(eq(formAssignments.cycleId, result.cycleId));
+    const countByType = new Map<string, number>();
+    for (const a of assignmentRows) countByType.set(a.type, (countByType.get(a.type) ?? 0) + 1);
+    expect(countByType.get("point_a")).toBe(1);
+    expect(countByType.get("goals")).toBe(1);
+    expect(countByType.get("weekly")).toBe(10); // meetings 3-12
+    expect(countByType.get("post_meeting")).toBe(11); // meetings 2-12
+    expect(countByType.get("final")).toBe(1);
 
     const second = await createCycleAction(groupId, 2, "2026-09-08");
     expect(second).toEqual({ ok: false, error: "active_cycle_exists" });

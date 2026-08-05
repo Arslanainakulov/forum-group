@@ -13,6 +13,8 @@ import {
   profiles,
   formAssignments,
   formAssignmentOverrides,
+  formTemplates,
+  formVersions,
   auditEvents,
 } from "../db/schema";
 import { requireAuthenticated } from "../auth/current-actor";
@@ -375,11 +377,85 @@ export async function createGroupFormAction(formData: FormData): Promise<void> {
   if (result.ok) revalidatePath(`/admin/groups/${result.groupId}`);
 }
 
+type MeetingRow = typeof meetings.$inferSelect;
+
+/**
+ * Wires up every one of the organization's real form types (point_a, goals, weekly,
+ * post_meeting, final — whichever actually have a published version; a type with none yet is
+ * skipped, not an error) into this new cycle, mirroring server/db/seed.ts's synthetic pattern
+ * but reading the org's already-authored real content instead of creating any:
+ * - point_a: one cycle-level assignment (no meeting), available immediately.
+ * - goals: one cycle-level assignment, available from meeting 1's date.
+ * - weekly: one per meeting 3-12, available from the prior meeting's date.
+ * - post_meeting: one per meeting 2-12, available from that meeting's date.
+ * - final: one assignment on meeting 12, available from meeting 12's date.
+ * Every assignment's closeAt is left null (never auto-expires) — admin has full manual open/close
+ * control via the group page's buttons at any time; nothing here ever auto-blocks a participant.
+ */
+async function wireUpAssignmentsForCycle(organizationId: string, cycleId: string, meetingRows: MeetingRow[]): Promise<void> {
+  const templates = await db.select().from(formTemplates).where(eq(formTemplates.organizationId, organizationId));
+  const versionByType = new Map<string, string>();
+  for (const template of templates) {
+    const [version] = await db
+      .select({ id: formVersions.id })
+      .from(formVersions)
+      .where(and(eq(formVersions.templateId, template.id), eq(formVersions.status, "published")))
+      .limit(1);
+    if (version) versionByType.set(template.type, version.id);
+  }
+
+  const rows: (typeof formAssignments.$inferInsert)[] = [];
+
+  const pointAVersionId = versionByType.get("point_a");
+  if (pointAVersionId) {
+    rows.push({ versionId: pointAVersionId, cycleId, meetingId: null, openAt: new Date(), closeAt: null, required: true, latePolicy: "allowed_marked_late" });
+  }
+
+  const goalsVersionId = versionByType.get("goals");
+  if (goalsVersionId && meetingRows[0]) {
+    rows.push({ versionId: goalsVersionId, cycleId, meetingId: null, openAt: meetingRows[0].scheduledAt, closeAt: null, required: true, latePolicy: "allowed_marked_late" });
+  }
+
+  const weeklyVersionId = versionByType.get("weekly");
+  if (weeklyVersionId) {
+    for (const meeting of meetingRows.slice(2)) {
+      const priorMeeting = meetingRows[meeting.number - 2];
+      rows.push({
+        versionId: weeklyVersionId,
+        cycleId,
+        meetingId: meeting.id,
+        openAt: priorMeeting?.scheduledAt ?? meeting.scheduledAt,
+        closeAt: null,
+        required: true,
+        latePolicy: "allowed_marked_late",
+      });
+    }
+  }
+
+  const postMeetingVersionId = versionByType.get("post_meeting");
+  if (postMeetingVersionId) {
+    for (const meeting of meetingRows.slice(1)) {
+      rows.push({ versionId: postMeetingVersionId, cycleId, meetingId: meeting.id, openAt: meeting.scheduledAt, closeAt: null, required: true, latePolicy: "allowed_marked_late" });
+    }
+  }
+
+  const finalVersionId = versionByType.get("final");
+  const lastMeeting = meetingRows[meetingRows.length - 1];
+  if (finalVersionId && lastMeeting) {
+    rows.push({ versionId: finalVersionId, cycleId, meetingId: lastMeeting.id, openAt: lastMeeting.scheduledAt, closeAt: null, required: true, latePolicy: "allowed_marked_late" });
+  }
+
+  if (rows.length > 0) await db.insert(formAssignments).values(rows);
+}
+
 export type CreateCycleResult = { ok: true; cycleId: string } | { ok: false; error: string };
 
 /** Creates a cycle and its 12 weekly meetings, every 7 days from startOn at the same time of day
  * confirmed by the real participant agreement (17:00 Asia/Almaty, Tuesdays by convention — but
  * this doesn't hard-require Tuesday specifically, it just repeats whatever weekday startOn is).
+ * Also wires up every real form type the organization has authored (see
+ * wireUpAssignmentsForCycle) so the group page's "Анкеты цикла" list is populated immediately —
+ * without this, the cycle would exist but there would be nothing for admin to open/close at all.
  * A group can have at most one *active* cycle at a time in the current UI/queries, so this
  * refuses to create a second one instead of silently allowing an ambiguous state. */
 export async function createCycleAction(groupId: string, number: number, startOn: string): Promise<CreateCycleResult> {
@@ -416,13 +492,19 @@ export async function createCycleAction(groupId: string, number: number, startOn
       .returning();
 
     const first = new Date(`${startOn}T12:00:00.000Z`); // 17:00 Asia/Almaty (UTC+5) = 12:00 UTC
-    await db.insert(meetings).values(
-      Array.from({ length: 12 }, (_, i) => {
-        const scheduledAt = new Date(first);
-        scheduledAt.setUTCDate(scheduledAt.getUTCDate() + i * 7);
-        return { cycleId: cycle.id, number: i + 1, scheduledAt, status: "scheduled" as const };
-      })
-    );
+    const meetingRows = await db
+      .insert(meetings)
+      .values(
+        Array.from({ length: 12 }, (_, i) => {
+          const scheduledAt = new Date(first);
+          scheduledAt.setUTCDate(scheduledAt.getUTCDate() + i * 7);
+          return { cycleId: cycle.id, number: i + 1, scheduledAt, status: "scheduled" as const };
+        })
+      )
+      .returning();
+    meetingRows.sort((a, b) => a.number - b.number);
+
+    await wireUpAssignmentsForCycle(group.organizationId, cycle.id, meetingRows);
 
     await logAudit(group.organizationId, actor.profileId, "create_cycle", "cycle", cycle.id);
     return { ok: true, cycleId: cycle.id };
