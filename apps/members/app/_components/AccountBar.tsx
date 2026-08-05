@@ -14,6 +14,9 @@ export async function AccountBar() {
   // An admin-issued password must be changed before anything else is usable. This page
   // renders on every protected route, so gating here enforces it everywhere at once.
   if (actor.mustChangePassword) redirect("/account/change-password");
+  // Same reasoning: full name/company confirmation + terms acceptance happens once, right
+  // after the forced password change, before anything else is reachable.
+  if (!actor.termsAcceptedAt) redirect("/onboarding");
 
   const roles = await getActorRoles(actor);
 

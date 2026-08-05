@@ -2,11 +2,13 @@ import { redirect } from "next/navigation";
 import { getCurrentActor } from "../../server/auth/current-actor";
 import { getActorRoles } from "../../server/auth/authorize";
 import { logoutAction } from "../../server/auth/actions";
+import { EditProfileForm } from "./EditProfileForm";
 
 export default async function AccountPage() {
   const actor = await getCurrentActor();
   if (!actor) redirect("/login");
   if (actor.mustChangePassword) redirect("/account/change-password");
+  if (!actor.termsAcceptedAt) redirect("/onboarding");
 
   const roles = await getActorRoles(actor);
 
@@ -63,6 +65,11 @@ export default async function AccountPage() {
             Админка
           </a>
         )}
+      </section>
+
+      <section className="mb-8">
+        <h2 className="text-sm uppercase tracking-wide text-mute mb-2">Мои данные</h2>
+        <EditProfileForm initialFullName={actor.fullName} initialCompany={actor.company ?? ""} />
       </section>
 
       <div className="flex gap-3">

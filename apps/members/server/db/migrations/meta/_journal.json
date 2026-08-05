@@ -50,6 +50,13 @@
       "when": 1785930976240,
       "tag": "0006_sticky_young_avengers",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1785938304636,
+      "tag": "0007_ancient_gladiator",
+      "breakpoints": true
     }
   ]
 }

@@ -14,6 +14,8 @@ export async function actorByEmail(email: string): Promise<Actor> {
     email: row.email,
     phone: row.phone,
     mustChangePassword: row.mustChangePassword,
+    company: row.company,
+    termsAcceptedAt: row.termsAcceptedAt,
   };
 }
 

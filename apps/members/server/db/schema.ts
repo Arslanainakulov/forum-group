@@ -35,6 +35,14 @@ export const profiles = pgTable("profiles", {
   // True after an admin issues/resets a password — forces a change before anything else
   // is usable. Never left true for a self-chosen password.
   mustChangePassword: boolean("must_change_password").notNull().default(true),
+  // Self-reported, editable by the profile's own owner or an admin at any time — set during
+  // onboarding (after the forced password change) so real answers/history are attributable to a
+  // person and company, not just whatever name an admin typed when creating the account.
+  company: text("company"),
+  // Set once, the moment onboarding's "Согласиться с условиями использования" is submitted —
+  // never cleared or backdated. Null means onboarding (name confirmation + company + consent)
+  // is still outstanding; gated centrally in app/_components/AccountBar.tsx.
+  termsAcceptedAt: timestamp("terms_accepted_at", { withTimezone: true }),
   // 'active' | 'deactivated'
   accessStatus: text("access_status").notNull().default("active"),
   lastLoginAt: timestamp("last_login_at", { withTimezone: true }),

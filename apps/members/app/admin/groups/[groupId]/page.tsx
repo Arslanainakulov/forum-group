@@ -21,6 +21,7 @@ import { AccountBar } from "../../../_components/AccountBar";
 import { IssuePasswordButton } from "./IssuePasswordButton";
 import { AddParticipantForm } from "./AddParticipantForm";
 import { CreateCycleForm } from "./CreateCycleForm";
+import { AdminEditParticipantForm } from "./AdminEditParticipantForm";
 
 type AssignmentRow = Awaited<ReturnType<typeof getAssignmentsForCycle>>[number];
 type OverrideRow = Awaited<ReturnType<typeof getAssignmentOverridesForCycle>> extends Map<string, infer V> ? V : never;
@@ -140,7 +141,9 @@ export default async function AdminGroupPage({ params }: { params: { groupId: st
               <div className="flex items-center justify-between mb-2">
                 <div>
                   <p className="font-serif text-base">{p.fullName}</p>
-                  <p className="text-xs text-mute">{p.email}</p>
+                  <p className="text-xs text-mute">
+                    {p.phone ?? p.email} · {p.company ?? "компания не указана"}
+                  </p>
                 </div>
                 <span className="text-xs text-sand">
                   {p.accessStatus === "active" ? "активен" : "деактивирован"}
@@ -183,6 +186,9 @@ export default async function AdminGroupPage({ params }: { params: { groupId: st
                     Смотреть анкеты
                   </a>
                 )}
+              </div>
+              <div className="mt-1">
+                <AdminEditParticipantForm membershipId={p.membershipId} fullName={p.fullName} company={p.company ?? ""} />
               </div>
               {p.enrollmentId !== null && assignments.length > 0 && (
                 <ParticipantPacing

@@ -30,6 +30,8 @@ export type Actor = {
   email: string;
   phone: string | null;
   mustChangePassword: boolean;
+  company: string | null;
+  termsAcceptedAt: Date | null;
 };
 
 /**
@@ -48,6 +50,8 @@ export async function getActorByToken(token: string | undefined | null): Promise
       phone: profiles.phone,
       mustChangePassword: profiles.mustChangePassword,
       accessStatus: profiles.accessStatus,
+      company: profiles.company,
+      termsAcceptedAt: profiles.termsAcceptedAt,
       expiresAt: sessions.expiresAt,
     })
     .from(sessions)
@@ -66,5 +70,7 @@ export async function getActorByToken(token: string | undefined | null): Promise
     email: row.email,
     phone: row.phone,
     mustChangePassword: row.mustChangePassword,
+    company: row.company,
+    termsAcceptedAt: row.termsAcceptedAt,
   };
 }

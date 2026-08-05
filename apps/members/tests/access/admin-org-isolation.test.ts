@@ -49,6 +49,8 @@ describe("admin organization isolation", () => {
       email: "other.admin@example.test",
       phone: null,
       mustChangePassword: false,
+      company: null,
+      termsAcceptedAt: null,
     };
     const result = await requireAdminOrg(otherAdminActor, orgB.id);
     expect(result.organizationId).toBe(orgB.id);

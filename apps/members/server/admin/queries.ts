@@ -47,6 +47,8 @@ export async function getAdminRosterForGroup(groupId: string, cycleId: string | 
       profileId: profiles.id,
       fullName: profiles.fullName,
       email: profiles.email,
+      phone: profiles.phone,
+      company: profiles.company,
       accessStatus: profiles.accessStatus,
     })
     .from(groupMemberships)
