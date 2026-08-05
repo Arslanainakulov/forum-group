@@ -13,3 +13,4 @@ build
 source-materials
 .pnpm-store
 .env*
+*.tsbuildinfo

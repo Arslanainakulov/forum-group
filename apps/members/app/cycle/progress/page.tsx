@@ -1,10 +1,14 @@
 import { redirect } from "next/navigation";
-import { eq, and } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { getCurrentActor } from "../../../server/auth/current-actor";
 import { getActorRoles, requireParticipantEnrollment } from "../../../server/auth/authorize";
 import { db } from "../../../server/db/client";
-import { cycleEnrollments, cycles, goals } from "../../../server/db/schema";
-import { getSubmissionHistoryForEnrollment, getCommitmentsForEnrollment } from "../../../server/domain/queries";
+import { goals } from "../../../server/db/schema";
+import {
+  getSubmissionHistoryForEnrollment,
+  getCommitmentsForEnrollment,
+  getEnrollmentsForMembership,
+} from "../../../server/domain/queries";
 import { formatShortDate } from "../../../server/format/date";
 import { COMMITMENT_STATUS_LABELS } from "../../../server/format/labels";
 import { AccountBar } from "../../_components/AccountBar";
@@ -14,6 +18,124 @@ const FORM_STATE_LABEL: Record<string, string> = {
   draft: "черновик",
   reopened: "переоткрыто",
 };
+
+const CYCLE_STATUS_LABEL: Record<string, string> = {
+  active: "текущий",
+  completed: "завершён",
+  cancelled: "отменён",
+  draft: "черновик",
+};
+
+async function CycleSection({
+  enrollmentId,
+  timezone,
+  heading,
+}: {
+  enrollmentId: string;
+  timezone: string;
+  heading: string;
+}) {
+  const [goalRows, commitmentRows] = await Promise.all([
+    db.select().from(goals).where(eq(goals.enrollmentId, enrollmentId)),
+    getCommitmentsForEnrollment(enrollmentId),
+  ]);
+  return (
+    <section className="mb-10">
+      <h2 className="font-serif text-base mb-3">{heading}</h2>
+      <div className="mb-4">
+        <h3 className="text-xs uppercase tracking-wide text-mute mb-2">Цели</h3>
+        {goalRows.length === 0 ? (
+          <p className="text-sand text-sm">Пока не поставлены.</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {goalRows.map((g) => (
+              <li key={g.id} className="rounded border border-line bg-anthracite px-4 py-3">
+                <p className="text-[11px] uppercase tracking-wide text-mute mb-1">
+                  {g.kind === "primary" ? "Главная цель" : "Второстепенная цель"}
+                </p>
+                <p className="text-sand text-sm">{g.text}</p>
+                {g.successCriteria && <p className="text-xs text-mute mt-1">Критерий: {g.successCriteria}</p>}
+                {g.targetDate && (
+                  <p className="text-xs text-mute">До {formatShortDate(new Date(g.targetDate), timezone)}</p>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div>
+        <h3 className="text-xs uppercase tracking-wide text-mute mb-2">
+          Обещания {commitmentRows.length > 0 && `(${commitmentRows.length})`}
+        </h3>
+        {commitmentRows.length === 0 ? (
+          <p className="text-sand text-sm">Пока нет зафиксированных обещаний.</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {commitmentRows.map((c) => (
+              <li key={c.id} className="rounded border border-line bg-anthracite px-4 py-3 text-sm">
+                <span className="text-sand">{c.action}</span>
+                <span className="block text-xs text-mute mt-1">
+                  Встреча {c.meetingNumber}
+                  {c.dueOn && ` · до ${formatShortDate(new Date(c.dueOn), timezone)}`}
+                  {` · ${COMMITMENT_STATUS_LABELS[c.status] ?? c.status}`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}
+
+async function FormsSection({
+  cycleId,
+  enrollmentId,
+  timezone,
+}: {
+  cycleId: string;
+  enrollmentId: string;
+  timezone: string;
+}) {
+  const history = await getSubmissionHistoryForEnrollment(cycleId, enrollmentId);
+  return (
+    <section className="mb-6">
+      <h3 className="text-xs uppercase tracking-wide text-mute mb-2">Анкеты</h3>
+      <ul className="flex flex-col gap-2">
+        {history.map((h) => {
+          const isViewable = h.submissionStatus === "submitted";
+          const stateLabel = h.submissionStatus ? FORM_STATE_LABEL[h.submissionStatus] ?? h.submissionStatus : "не начато";
+          return (
+            <li
+              key={h.assignmentId}
+              className="rounded border border-line bg-anthracite px-4 py-3 flex items-center justify-between"
+            >
+              <div>
+                <p className="text-sm text-sand">
+                  {h.formName}
+                  {h.meetingNumber ? ` · встреча ${h.meetingNumber}` : ""}
+                </p>
+                <p className="text-xs text-mute">
+                  {stateLabel}
+                  {h.submittedAt ? ` · ${formatShortDate(h.submittedAt, timezone)}` : ""}
+                </p>
+              </div>
+              {isViewable ? (
+                <a href={`/cycle/progress/${h.assignmentId}`} className="text-xs text-brass underline whitespace-nowrap">
+                  Смотреть ответы
+                </a>
+              ) : h.submissionStatus === "draft" || h.submissionStatus === "reopened" ? (
+                <a href={`/cycle/forms/${h.assignmentId}`} className="text-xs text-mute underline whitespace-nowrap">
+                  Продолжить
+                </a>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
 
 export default async function ProgressPage() {
   const actor = await getCurrentActor();
@@ -30,12 +152,8 @@ export default async function ProgressPage() {
     );
   }
 
-  const [cycle] = await db
-    .select()
-    .from(cycles)
-    .where(and(eq(cycles.groupId, membership.groupId), eq(cycles.status, "active")))
-    .limit(1);
-  if (!cycle) {
+  const enrollments = await getEnrollmentsForMembership(membership.membershipId);
+  if (enrollments.length === 0) {
     return (
       <main className="min-h-screen p-8 max-w-[560px] mx-auto">
         <AccountBar />
@@ -44,27 +162,12 @@ export default async function ProgressPage() {
     );
   }
 
-  const [enrollment] = await db
-    .select({ id: cycleEnrollments.id })
-    .from(cycleEnrollments)
-    .where(and(eq(cycleEnrollments.cycleId, cycle.id), eq(cycleEnrollments.groupMembershipId, membership.membershipId)))
-    .limit(1);
-  if (!enrollment) {
-    return (
-      <main className="min-h-screen p-8 max-w-[560px] mx-auto">
-        <AccountBar />
-        <p className="text-sand">Цикл ещё не назначен.</p>
-      </main>
-    );
+  // Re-derives access for every enrollment shown, including past/completed cycles — never trust
+  // that "belongs to this membership" alone is enough without the same authorization check used
+  // everywhere else (deactivated accounts, cross-account ids, etc. all still get rejected here).
+  for (const e of enrollments) {
+    await requireParticipantEnrollment(actor!, e.enrollmentId);
   }
-
-  await requireParticipantEnrollment(actor!, enrollment.id);
-
-  const [history, goalRows, commitmentRows] = await Promise.all([
-    getSubmissionHistoryForEnrollment(cycle.id, enrollment.id),
-    db.select().from(goals).where(eq(goals.enrollmentId, enrollment.id)),
-    getCommitmentsForEnrollment(enrollment.id),
-  ]);
 
   return (
     <main className="min-h-screen p-6 sm:p-8 max-w-[640px] mx-auto pb-16">
@@ -74,85 +177,21 @@ export default async function ProgressPage() {
       </a>
       <h1 className="font-serif text-h3 mt-2 mb-8">Мой прогресс</h1>
 
-      <section className="mb-10">
-        <h2 className="text-xs uppercase tracking-wide text-mute mb-3">Анкеты</h2>
-        <ul className="flex flex-col gap-2">
-          {history.map((h) => {
-            const isViewable = h.submissionStatus === "submitted";
-            const stateLabel = h.submissionStatus ? FORM_STATE_LABEL[h.submissionStatus] ?? h.submissionStatus : "не начато";
-            return (
-              <li
-                key={h.assignmentId}
-                className="rounded border border-line bg-anthracite px-4 py-3 flex items-center justify-between"
-              >
-                <div>
-                  <p className="text-sm text-sand">
-                    {h.formName}
-                    {h.meetingNumber ? ` · встреча ${h.meetingNumber}` : ""}
-                  </p>
-                  <p className="text-xs text-mute">
-                    {stateLabel}
-                    {h.submittedAt ? ` · ${formatShortDate(h.submittedAt, cycle.timezone)}` : ""}
-                  </p>
-                </div>
-                {isViewable ? (
-                  <a href={`/cycle/progress/${h.assignmentId}`} className="text-xs text-brass underline whitespace-nowrap">
-                    Смотреть ответы
-                  </a>
-                ) : h.submissionStatus === "draft" || h.submissionStatus === "reopened" ? (
-                  <a href={`/cycle/forms/${h.assignmentId}`} className="text-xs text-mute underline whitespace-nowrap">
-                    Продолжить
-                  </a>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-
-      <section className="mb-10">
-        <h2 className="text-xs uppercase tracking-wide text-mute mb-3">Цели</h2>
-        {goalRows.length === 0 ? (
-          <p className="text-sand text-sm">Пока не поставлены.</p>
-        ) : (
-          <ul className="flex flex-col gap-3">
-            {goalRows.map((g) => (
-              <li key={g.id} className="rounded border border-line bg-anthracite px-4 py-3">
-                <p className="text-[11px] uppercase tracking-wide text-mute mb-1">
-                  {g.kind === "primary" ? "Главная цель" : "Второстепенная цель"}
-                </p>
-                <p className="text-sand text-sm">{g.text}</p>
-                {g.successCriteria && <p className="text-xs text-mute mt-1">Критерий: {g.successCriteria}</p>}
-                {g.targetDate && (
-                  <p className="text-xs text-mute">До {formatShortDate(new Date(g.targetDate), cycle.timezone)}</p>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section>
-        <h2 className="text-xs uppercase tracking-wide text-mute mb-3">
-          Обещания {commitmentRows.length > 0 && `(${commitmentRows.length})`}
-        </h2>
-        {commitmentRows.length === 0 ? (
-          <p className="text-sand text-sm">Пока нет зафиксированных обещаний.</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {commitmentRows.map((c) => (
-              <li key={c.id} className="rounded border border-line bg-anthracite px-4 py-3 text-sm">
-                <span className="text-sand">{c.action}</span>
-                <span className="block text-xs text-mute mt-1">
-                  Встреча {c.meetingNumber}
-                  {c.dueOn && ` · до ${formatShortDate(new Date(c.dueOn), cycle.timezone)}`}
-                  {` · ${COMMITMENT_STATUS_LABELS[c.status] ?? c.status}`}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      {enrollments.map((e) => {
+        const isActive = e.cycleStatus === "active";
+        const heading = isActive
+          ? `Текущий цикл №${e.cycleNumber}`
+          : `Цикл №${e.cycleNumber} (${CYCLE_STATUS_LABEL[e.cycleStatus] ?? e.cycleStatus})`;
+        return (
+          <div key={e.enrollmentId}>
+            {isActive && <FormsSection cycleId={e.cycleId} enrollmentId={e.enrollmentId} timezone={e.cycleTimezone} />}
+            <CycleSection enrollmentId={e.enrollmentId} timezone={e.cycleTimezone} heading={heading} />
+            {!isActive && (
+              <FormsSection cycleId={e.cycleId} enrollmentId={e.enrollmentId} timezone={e.cycleTimezone} />
+            )}
+          </div>
+        );
+      })}
     </main>
   );
 }

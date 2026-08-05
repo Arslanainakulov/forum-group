@@ -11,6 +11,7 @@
     "db:migrate": "tsx server/db/migrate.ts",
     "db:seed": "tsx server/db/seed.ts",
     "import:participants": "tsx scripts/import-participants/run.ts",
+    "import:progress": "tsx scripts/import-progress/run.ts",
     "test": "vitest run"
   },
   "dependencies": {

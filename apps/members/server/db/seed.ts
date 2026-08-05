@@ -458,6 +458,81 @@ async function main() {
 
   void weeklyAssignments; // seeded for the pilot cycle; no sample weekly submissions yet (meetings 3-12 are in the future)
 
+  // ---- Historical (completed) cycle for Alice — synthetic stand-in for an imported past cycle,
+  // proving the "Мой прогресс" past-cycles section and the provenance columns (source_*) work
+  // end-to-end. Cycle number 0 marks it as clearly synthetic/before the current numbered cycle;
+  // a real historical-progress import uses its own real cycle number instead. ----
+  const [historicalCycle] = await db
+    .insert(schema.cycles)
+    .values({
+      groupId: group3.id,
+      number: 0,
+      startOn: "2026-02-03",
+      endOn: "2026-04-21",
+      timezone: ALMATY_TZ,
+      status: "completed",
+    })
+    .returning();
+  const [aliceHistoricalEnrollment] = await db
+    .insert(schema.cycleEnrollments)
+    .values({ cycleId: historicalCycle.id, groupMembershipId: alice_membership.id, status: "active" })
+    .returning();
+  const [historicalMeeting2] = await db
+    .insert(schema.meetings)
+    .values({
+      cycleId: historicalCycle.id,
+      number: 2,
+      scheduledAt: new Date("2026-02-17T12:00:00.000Z"),
+      topic: "Защита целей (импортировано из архива)",
+      status: "completed",
+    })
+    .returning();
+  const [historicalGoalsAssignment] = await db
+    .insert(schema.formAssignments)
+    .values({
+      versionId: goalsVersion.id,
+      cycleId: historicalCycle.id,
+      openAt: new Date("2026-02-10T12:00:00.000Z"),
+      closeAt: new Date("2026-02-17T12:00:00.000Z"),
+      required: true,
+      latePolicy: "allowed_marked_late",
+    })
+    .returning();
+  const [aliceHistoricalSubmission] = await db
+    .insert(schema.formSubmissions)
+    .values({
+      assignmentId: historicalGoalsAssignment.id,
+      enrollmentId: aliceHistoricalEnrollment.id,
+      status: "submitted",
+      currentStep: goalsQuestions.length,
+      submittedAt: new Date("2026-02-17T10:00:00.000Z"),
+      sourceSubmissionId: "synthetic-import-alice-cycle0-goals",
+    })
+    .returning();
+  await db.insert(schema.formAnswers).values([
+    {
+      submissionId: aliceHistoricalSubmission.id,
+      questionId: goalsByKey.get("goal_one_sentence")!.id,
+      value: "Пример из прошлого цикла (синтетические данные, импортировано).",
+    },
+  ]);
+  await db.insert(schema.goals).values({
+    enrollmentId: aliceHistoricalEnrollment.id,
+    kind: "primary",
+    text: "Пример из прошлого цикла (синтетические данные, импортировано).",
+    status: "achieved",
+    sourceSubmissionId: aliceHistoricalSubmission.id,
+    sourceGoalId: "synthetic-import-alice-cycle0-goal",
+  });
+  await db.insert(schema.commitments).values({
+    enrollmentId: aliceHistoricalEnrollment.id,
+    meetingId: historicalMeeting2.id,
+    action: "Пример обещания из прошлого цикла (синтетические данные, импортировано).",
+    status: "completed",
+    sourceSubmissionId: aliceHistoricalSubmission.id,
+    sourceCommitmentId: "synthetic-import-alice-cycle0-commitment",
+  });
+
   console.log("Seed complete:");
   console.log(`  organization: ${org.id}`);
   console.log(`  group #3 (pilot): ${group3.id} — facilitator A, Alice, Bob`);

@@ -1,7 +1,7 @@
 // Cross-role reads (used by both the participant's own /cycle page and the facilitator's
 // participant card) — kept separate from server/facilitator/queries.ts, which is specifically
 // the facilitator-authorization-guarded composite views.
-import { and, eq, isNull, or } from "drizzle-orm";
+import { and, desc, eq, isNull, or } from "drizzle-orm";
 import { db } from "../db/client";
 import {
   commitments,
@@ -12,6 +12,8 @@ import {
   formVersions,
   formTemplates,
   formSubmissions,
+  cycleEnrollments,
+  cycles,
 } from "../db/schema";
 
 export async function getCommitmentsForEnrollment(enrollmentId: string) {
@@ -43,6 +45,33 @@ export async function getDocumentsForCycle(cycleId: string, enrollmentId: string
     .select()
     .from(documents)
     .where(and(eq(documents.cycleId, cycleId), or(isNull(documents.enrollmentId), eq(documents.enrollmentId, enrollmentId))));
+}
+
+/** Every cycle this group membership has ever been enrolled in — the active one first (if any),
+ * then completed/cancelled ones newest-first. Drives "Мой прогресс"'s past-cycles section so a
+ * participant can see imported history from a cycle that predates the current system, not just
+ * their one active cycle. A membership normally has one enrollment per cycle (unique constraint),
+ * so this is at most one row per cycle. */
+export async function getEnrollmentsForMembership(groupMembershipId: string) {
+  const rows = await db
+    .select({
+      enrollmentId: cycleEnrollments.id,
+      enrollmentStatus: cycleEnrollments.status,
+      cycleId: cycles.id,
+      cycleNumber: cycles.number,
+      cycleStatus: cycles.status,
+      cycleTimezone: cycles.timezone,
+      cycleStartOn: cycles.startOn,
+      cycleEndOn: cycles.endOn,
+    })
+    .from(cycleEnrollments)
+    .innerJoin(cycles, eq(cycleEnrollments.cycleId, cycles.id))
+    .where(eq(cycleEnrollments.groupMembershipId, groupMembershipId))
+    .orderBy(desc(cycles.startOn));
+
+  const active = rows.filter((r) => r.cycleStatus === "active");
+  const rest = rows.filter((r) => r.cycleStatus !== "active");
+  return [...active, ...rest];
 }
 
 /** Every assignment in the cycle with this participant's own submission state, if any —

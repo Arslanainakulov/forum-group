@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { and, eq, like, or, sql as sqlExpression } from "drizzle-orm";
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
@@ -24,8 +25,8 @@ Options:
   --allow-synthetic-target      Permit writes to a demo target; local databases only
   --help                        Show this help`;
 
-type Database = PostgresJsDatabase<typeof schema>;
-type DatabaseExecutor = Pick<Database, "select" | "insert" | "update">;
+export type Database = PostgresJsDatabase<typeof schema>;
+export type DatabaseExecutor = Pick<Database, "select" | "insert" | "update">;
 type Profile = typeof schema.profiles.$inferSelect;
 type Group = typeof schema.groups.$inferSelect;
 type Cycle = typeof schema.cycles.$inferSelect;
@@ -33,7 +34,7 @@ type Membership = typeof schema.groupMemberships.$inferSelect;
 type Enrollment = typeof schema.cycleEnrollments.$inferSelect;
 type Payment = typeof schema.paymentRecords.$inferSelect;
 
-interface OrganizationTarget {
+export interface OrganizationTarget {
   id: string;
   name: string;
 }
@@ -64,7 +65,7 @@ function safeRowError(rowNumber: number, message: string): SafeImportError {
   return new SafeImportError(`Database preflight failed at CSV row ${rowNumber}: ${message}`);
 }
 
-async function resolveOrganization(executor: DatabaseExecutor, selector: string): Promise<OrganizationTarget> {
+export async function resolveOrganization(executor: DatabaseExecutor, selector: string): Promise<OrganizationTarget> {
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(selector);
   const matches = isUuid
     ? await executor.select().from(schema.organizations).where(eq(schema.organizations.id, selector)).limit(2)
@@ -75,7 +76,7 @@ async function resolveOrganization(executor: DatabaseExecutor, selector: string)
   return matches[0];
 }
 
-async function isSyntheticTarget(executor: DatabaseExecutor, organization: OrganizationTarget): Promise<boolean> {
+export async function isSyntheticTarget(executor: DatabaseExecutor, organization: OrganizationTarget): Promise<boolean> {
   if (/\b(dev|demo|synthetic)\b/i.test(organization.name)) return true;
 
   const groups = await executor
@@ -386,12 +387,19 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((error: unknown) => {
-  if (error instanceof CsvValidationError || error instanceof SafeImportError) {
-    console.error(error.message);
-  } else {
-    const code = typeof error === "object" && error && "code" in error ? String(error.code) : "unknown";
-    console.error(`Import failed due to an unexpected filesystem or database error (code: ${code}). No participant values were logged.`);
-  }
-  process.exitCode = 1;
-});
+// Only run the CLI when this file is executed directly (`tsx scripts/import-participants/run.ts`
+// or `pnpm import:participants ...`) — not when another module (e.g. a test) imports it for its
+// exported helpers. Without this guard, importing this file for testing would also fire off
+// main() itself, printing "A positional CSV path is required" and setting a stray exit code.
+const isMainModule = process.argv[1] === fileURLToPath(import.meta.url);
+if (isMainModule) {
+  main().catch((error: unknown) => {
+    if (error instanceof CsvValidationError || error instanceof SafeImportError) {
+      console.error(error.message);
+    } else {
+      const code = typeof error === "object" && error && "code" in error ? String(error.code) : "unknown";
+      console.error(`Import failed due to an unexpected filesystem or database error (code: ${code}). No participant values were logged.`);
+    }
+    process.exitCode = 1;
+  });
+}

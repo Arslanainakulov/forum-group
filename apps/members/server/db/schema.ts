@@ -23,6 +23,10 @@ export const organizations = pgTable("organizations", {
 export const profiles = pgTable("profiles", {
   id: uuid("id").primaryKey().defaultRandom(),
   fullName: text("full_name").notNull(),
+  // Stable ID from a historical-progress import's identity map, e.g. a deterministic slug from
+  // the source archive. Never derived by fuzzy name matching — set once, by a reviewed import,
+  // when this profile is confirmed to be the same real person as an already-imported record.
+  sourceParticipantId: text("source_participant_id").unique(),
   email: text("email").notNull().unique(),
   // Login identifier (E.164-ish, e.g. "+77010000001"). Nullable only until an admin has
   // assigned one — a profile with no phone/password yet simply cannot log in.
@@ -269,6 +273,10 @@ export const formSubmissions = pgTable(
     currentStep: integer("current_step").notNull().default(0),
     revision: integer("revision").notNull().default(1),
     submittedAt: timestamp("submitted_at", { withTimezone: true }),
+    // Stable ID from a historical-progress import's source package — lets a re-run of the same
+    // import recognize "already loaded" and skip, rather than creating a duplicate submission.
+    // Null for every submission a real participant creates themselves through the quiz engine.
+    sourceSubmissionId: text("source_submission_id").unique(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -313,6 +321,10 @@ export const goals = pgTable("goals", {
   // 'active' | 'achieved' | 'partial' | 'dropped'
   status: text("status").notNull().default("active"),
   sourceSubmissionId: uuid("source_submission_id").references(() => formSubmissions.id),
+  // Stable ID from a historical-progress import — distinct from sourceSubmissionId (which
+  // points at the submission the goal was projected from): this identifies the goal record
+  // itself, so a re-run can recognize "already projected" instead of creating a duplicate.
+  sourceGoalId: text("source_goal_id").unique(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -331,6 +343,9 @@ export const commitments = pgTable("commitments", {
   // 'open' | 'completed' | 'overdue' | 'cancelled'
   status: text("status").notNull().default("open"),
   sourceSubmissionId: uuid("source_submission_id").references(() => formSubmissions.id),
+  // See goals.sourceGoalId above — same rationale, one commitment can't be told apart from
+  // another by (enrollment, meeting) alone since P0 already allows up to 3 per meeting.
+  sourceCommitmentId: text("source_commitment_id").unique(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
