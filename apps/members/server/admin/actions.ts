@@ -392,7 +392,13 @@ type MeetingRow = typeof meetings.$inferSelect;
  * Every assignment's closeAt is left null (never auto-expires) — admin has full manual open/close
  * control via the group page's buttons at any time; nothing here ever auto-blocks a participant.
  */
-async function wireUpAssignmentsForCycle(organizationId: string, cycleId: string, meetingRows: MeetingRow[]): Promise<void> {
+export async function wireUpAssignmentsForCycle(organizationId: string, cycleId: string, meetingRows: MeetingRow[]): Promise<void> {
+  // Idempotent: a cycle created before this function existed (or any other case where this ever
+  // runs twice for the same cycle) must not get duplicate assignments — skip entirely rather than
+  // partially re-wiring if anything is already there.
+  const [existing] = await db.select({ id: formAssignments.id }).from(formAssignments).where(eq(formAssignments.cycleId, cycleId)).limit(1);
+  if (existing) return;
+
   const templates = await db.select().from(formTemplates).where(eq(formTemplates.organizationId, organizationId));
   const versionByType = new Map<string, string>();
   for (const template of templates) {
