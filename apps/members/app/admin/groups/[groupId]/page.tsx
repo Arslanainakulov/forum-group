@@ -1,0 +1,233 @@
+import { redirect } from "next/navigation";
+import { getCurrentActor } from "../../../../server/auth/current-actor";
+import {
+  requireManagedGroup,
+  getAdminRosterForGroup,
+  getAssignmentsForCycle,
+  getActiveCycleForGroup,
+  getAssignmentOverridesForCycle,
+} from "../../../../server/admin/queries";
+import {
+  setPaymentStatusFormAction,
+  deactivateProfileFormAction,
+  reactivateProfileFormAction,
+  setAssignmentAvailabilityFormAction,
+  setAssignmentOverrideFormAction,
+} from "../../../../server/admin/actions";
+import { ASSIGNMENT_STATUS_LABELS, PAYMENT_STATUS_LABELS } from "../../../../server/format/labels";
+import { classifyAssignmentStatus } from "../../../../server/next-action/status";
+import { ForbiddenError } from "../../../../server/auth/errors";
+import { AccountBar } from "../../../_components/AccountBar";
+import { IssuePasswordButton } from "./IssuePasswordButton";
+
+type AssignmentRow = Awaited<ReturnType<typeof getAssignmentsForCycle>>[number];
+type OverrideRow = Awaited<ReturnType<typeof getAssignmentOverridesForCycle>> extends Map<string, infer V> ? V : never;
+
+/** Lets admin open/close one specific assignment for just this participant — the mechanism
+ * behind individually-paced progress instead of the whole group moving in lockstep. */
+function ParticipantPacing({
+  enrollmentId,
+  groupId,
+  assignments,
+  overrides,
+}: {
+  enrollmentId: string;
+  groupId: string;
+  assignments: AssignmentRow[];
+  overrides: OverrideRow;
+}) {
+  return (
+    <div className="mt-3 pt-3 border-t border-line">
+      <p className="text-[11px] uppercase tracking-wide text-mute mb-2">
+        Индивидуальный темп — открыть конкретную анкету только этому участнику
+      </p>
+      <form
+        action={setAssignmentOverrideFormAction.bind(null, enrollmentId, groupId)}
+        className="flex flex-wrap gap-2 items-center"
+      >
+        <select
+          name="assignmentId"
+          className="px-2 py-1 rounded bg-ink border border-line text-xs text-sand"
+          defaultValue=""
+          required
+        >
+          <option value="" disabled>
+            Выбрать анкету…
+          </option>
+          {assignments.map((a) => (
+            <option key={a.assignmentId} value={a.assignmentId}>
+              {a.formName}
+              {a.meetingNumber ? ` · встреча ${a.meetingNumber}` : ""}
+            </option>
+          ))}
+        </select>
+        <button name="mode" value="open" type="submit" className="px-2 py-1 rounded border border-line text-xs text-sand">
+          Открыть для участника
+        </button>
+        <button name="mode" value="close" type="submit" className="px-2 py-1 rounded border border-line text-xs text-sand">
+          Закрыть для участника
+        </button>
+      </form>
+      {overrides.length > 0 && (
+        <ul className="mt-2 flex flex-col gap-1">
+          {overrides.map((o) => (
+            <li key={o.assignmentId} className="flex items-center justify-between text-xs">
+              <span className="text-mute">
+                {o.forceAvailable ? "Индивидуально открыто" : "Индивидуально закрыто"}: {o.formName}
+                {o.meetingNumber ? ` · встреча ${o.meetingNumber}` : ""}
+              </span>
+              <form action={setAssignmentOverrideFormAction.bind(null, enrollmentId, groupId)}>
+                <input type="hidden" name="assignmentId" value={o.assignmentId} />
+                <button name="mode" value="clear" type="submit" className="text-mute underline hover:text-sand">
+                  Сбросить
+                </button>
+              </form>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export default async function AdminGroupPage({ params }: { params: { groupId: string } }) {
+  const actor = await getCurrentActor();
+  if (!actor) redirect("/login");
+
+  let group;
+  try {
+    group = await requireManagedGroup(actor!, params.groupId);
+  } catch (err) {
+    if (err instanceof ForbiddenError) {
+      return (
+        <main className="min-h-screen p-8 max-w-[560px] mx-auto">
+          <AccountBar />
+          <p className="text-sand">Группа не найдена или не относится к вашей организации.</p>
+        </main>
+      );
+    }
+    throw err;
+  }
+
+  const cycle = await getActiveCycleForGroup(group.id);
+  const [roster, assignments, overridesByEnrollment] = await Promise.all([
+    getAdminRosterForGroup(group.id, cycle?.id ?? null),
+    cycle ? getAssignmentsForCycle(cycle.id) : Promise.resolve([]),
+    cycle
+      ? getAssignmentOverridesForCycle(cycle.id)
+      : Promise.resolve(new Map<string, OverrideRow>()),
+  ]);
+
+  const now = new Date();
+
+  return (
+    <main className="min-h-screen p-6 sm:p-8 max-w-[720px] mx-auto pb-16">
+      <AccountBar />
+      <a href="/admin" className="text-xs text-mute underline">
+        ← Админка
+      </a>
+      <h1 className="font-serif text-h3 mt-2 mb-6">{group.name}</h1>
+
+      <section className="mb-8">
+        <h2 className="text-xs uppercase tracking-wide text-mute mb-3">Участники</h2>
+        <div className="flex flex-col gap-3">
+          {roster.map((p) => (
+            <div key={p.membershipId} className="rounded border border-line bg-anthracite p-4">
+              <div className="flex items-center justify-between mb-2">
+                <div>
+                  <p className="font-serif text-base">{p.fullName}</p>
+                  <p className="text-xs text-mute">{p.email}</p>
+                </div>
+                <span className="text-xs text-sand">
+                  {p.accessStatus === "active" ? "активен" : "деактивирован"}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2 items-center">
+                {p.accessStatus === "active" ? (
+                  <form action={deactivateProfileFormAction.bind(null, p.membershipId, group.id)}>
+                    <button type="submit" className="px-3 py-1 rounded border border-line text-xs text-bordeaux">
+                      Деактивировать
+                    </button>
+                  </form>
+                ) : (
+                  <form action={reactivateProfileFormAction.bind(null, p.membershipId, group.id)}>
+                    <button type="submit" className="px-3 py-1 rounded border border-line text-xs text-sand">
+                      Восстановить доступ
+                    </button>
+                  </form>
+                )}
+                {p.paymentId && (
+                  <span className="text-xs text-mute ml-2">
+                    Оплата: {p.paymentStatus ? PAYMENT_STATUS_LABELS[p.paymentStatus] ?? p.paymentStatus : "—"}
+                  </span>
+                )}
+                {p.paymentId &&
+                  (["paid", "pending", "overdue"] as const)
+                    .filter((s) => s !== p.paymentStatus)
+                    .map((s) => (
+                      <form key={s} action={setPaymentStatusFormAction.bind(null, p.paymentId!, s, group.id)}>
+                        <button type="submit" className="px-2 py-1 rounded border border-line text-xs text-sand">
+                          → {PAYMENT_STATUS_LABELS[s]}
+                        </button>
+                      </form>
+                    ))}
+              </div>
+              <div className="mt-2">
+                <IssuePasswordButton membershipId={p.membershipId} fullName={p.fullName} />
+              </div>
+              {p.enrollmentId !== null && assignments.length > 0 && (
+                <ParticipantPacing
+                  enrollmentId={p.enrollmentId}
+                  groupId={group.id}
+                  assignments={assignments}
+                  overrides={overridesByEnrollment.get(p.enrollmentId) ?? []}
+                />
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {cycle && (
+        <section>
+          <h2 className="text-xs uppercase tracking-wide text-mute mb-3">Анкеты цикла</h2>
+          <div className="flex flex-col gap-2">
+            {assignments.map((a) => {
+              const status = classifyAssignmentStatus({
+                openAt: a.openAt,
+                closeAt: a.closeAt,
+                submissionStatus: null,
+                now,
+              });
+              return (
+                <div key={a.assignmentId} className="rounded border border-line bg-anthracite p-3 flex items-center justify-between">
+                  <div>
+                    <p className="text-sand text-sm">
+                      {a.formName}
+                      {a.meetingNumber && ` · встреча ${a.meetingNumber}`}
+                    </p>
+                    <p className="text-xs text-mute">{ASSIGNMENT_STATUS_LABELS[status]}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <form action={setAssignmentAvailabilityFormAction.bind(null, a.assignmentId, "open", group.id)}>
+                      <button type="submit" className="px-2 py-1 rounded border border-line text-xs text-sand">
+                        Открыть
+                      </button>
+                    </form>
+                    <form action={setAssignmentAvailabilityFormAction.bind(null, a.assignmentId, "close", group.id)}>
+                      <button type="submit" className="px-2 py-1 rounded border border-line text-xs text-sand">
+                        Закрыть
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+    </main>
+  );
+}
+
+export const dynamic = "force-dynamic";

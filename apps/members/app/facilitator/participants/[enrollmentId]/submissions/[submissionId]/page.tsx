@@ -1,0 +1,94 @@
+import { redirect } from "next/navigation";
+import { and, eq } from "drizzle-orm";
+import { getCurrentActor } from "../../../../../../server/auth/current-actor";
+import { requireManagedEnrollment } from "../../../../../../server/facilitator/queries";
+import { db } from "../../../../../../server/db/client";
+import { formSubmissions, formAssignments, formVersions, formTemplates, formQuestions, formAnswers } from "../../../../../../server/db/schema";
+import { formatAnswerForDisplay } from "../../../../../../server/forms/displayAnswer";
+import { ForbiddenError } from "../../../../../../server/auth/errors";
+import { AccountBar } from "../../../../../_components/AccountBar";
+
+export default async function SubmissionViewerPage({
+  params,
+}: {
+  params: { enrollmentId: string; submissionId: string };
+}) {
+  const actor = await getCurrentActor();
+  if (!actor) redirect("/login");
+
+  try {
+    await requireManagedEnrollment(actor!, params.enrollmentId);
+  } catch (err) {
+    if (err instanceof ForbiddenError) {
+      return (
+        <main className="min-h-screen p-8 max-w-[560px] mx-auto">
+          <AccountBar />
+          <p className="text-sand">Не найдено.</p>
+        </main>
+      );
+    }
+    throw err;
+  }
+
+  // Scope the submission to this URL's own enrollment — never trust submissionId alone.
+  const [submission] = await db
+    .select({
+      id: formSubmissions.id,
+      status: formSubmissions.status,
+      versionId: formAssignments.versionId,
+      formName: formTemplates.name,
+    })
+    .from(formSubmissions)
+    .innerJoin(formAssignments, eq(formSubmissions.assignmentId, formAssignments.id))
+    .innerJoin(formVersions, eq(formAssignments.versionId, formVersions.id))
+    .innerJoin(formTemplates, eq(formVersions.templateId, formTemplates.id))
+    .where(and(eq(formSubmissions.id, params.submissionId), eq(formSubmissions.enrollmentId, params.enrollmentId)))
+    .limit(1);
+
+  if (!submission) {
+    return (
+      <main className="min-h-screen p-8 max-w-[560px] mx-auto">
+        <AccountBar />
+        <p className="text-sand">Не найдено.</p>
+      </main>
+    );
+  }
+
+  const questionRows = await db
+    .select()
+    .from(formQuestions)
+    .where(eq(formQuestions.versionId, submission.versionId))
+    .orderBy(formQuestions.order);
+  const answerRows = await db
+    .select({ questionId: formAnswers.questionId, value: formAnswers.value })
+    .from(formAnswers)
+    .where(eq(formAnswers.submissionId, submission.id));
+  const answersByQuestion = new Map(answerRows.map((a) => [a.questionId, a.value]));
+
+  return (
+    <main className="min-h-screen p-6 sm:p-8 max-w-[640px] mx-auto pb-16">
+      <AccountBar />
+      <a href={`/facilitator/participants/${params.enrollmentId}`} className="text-xs text-mute underline">
+        ← Карточка участника
+      </a>
+      <h1 className="font-serif text-h3 mt-2 mb-6">{submission.formName}</h1>
+
+      <div className="flex flex-col gap-4">
+        {/* facilitator_only-marked questions (e.g. Точка А · conflict-of-interest) are
+            intentionally included here — this view is exactly the facilitator's own. */}
+        {questionRows
+          .filter((q) => q.type !== "system_field")
+          .map((q) => (
+            <div key={q.id} className="border-b border-line pb-3">
+              <p className="text-xs text-mute mb-1">{q.text}</p>
+              <p className="text-sand text-sm">
+                {formatAnswerForDisplay(answersByQuestion.get(q.id), q.type)}
+              </p>
+            </div>
+          ))}
+      </div>
+    </main>
+  );
+}
+
+export const dynamic = "force-dynamic";

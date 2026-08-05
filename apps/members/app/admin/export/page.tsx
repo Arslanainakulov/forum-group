@@ -1,0 +1,55 @@
+import { redirect } from "next/navigation";
+import { eq } from "drizzle-orm";
+import { getCurrentActor } from "../../../server/auth/current-actor";
+import { getActorRoles, requireAdminOrg } from "../../../server/auth/authorize";
+import { db } from "../../../server/db/client";
+import { cycles, groups } from "../../../server/db/schema";
+import { AccountBar } from "../../_components/AccountBar";
+
+export default async function ExportPage() {
+  const actor = await getCurrentActor();
+  if (!actor) redirect("/login");
+
+  const roles = await getActorRoles(actor!);
+  const org = roles.adminOrganizations[0];
+  if (!org) {
+    return (
+      <main className="min-h-screen p-8 max-w-[560px] mx-auto">
+        <AccountBar />
+        <p className="text-sand">Этот аккаунт не является администратором ни одной организации.</p>
+      </main>
+    );
+  }
+  await requireAdminOrg(actor!, org.organizationId);
+
+  const orgCycles = await db
+    .select({ cycleId: cycles.id, number: cycles.number, status: cycles.status, groupName: groups.name, groupNumber: groups.number })
+    .from(cycles)
+    .innerJoin(groups, eq(cycles.groupId, groups.id))
+    .where(eq(groups.organizationId, org.organizationId));
+
+  return (
+    <main className="min-h-screen p-6 sm:p-8 max-w-[560px] mx-auto">
+      <AccountBar />
+      <a href="/admin" className="text-xs text-mute underline">
+        ← Админка
+      </a>
+      <h1 className="font-serif text-h3 mt-2 mb-6">Экспорт данных цикла</h1>
+      <ul className="flex flex-col gap-2">
+        {orgCycles.map((c) => (
+          <li key={c.cycleId}>
+            <a href={`/admin/export/${c.cycleId}`} className="text-sand text-sm underline">
+              {c.groupName} · цикл №{c.number} ({c.status}) — скачать JSON
+            </a>
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-mute mt-6">
+        Экспорт включает участников, цели, обещания, статусы оплат и статусы отправленных
+        анкет. Не включает содержимое отдельных ответов, пароли, токены или другие секреты.
+      </p>
+    </main>
+  );
+}
+
+export const dynamic = "force-dynamic";

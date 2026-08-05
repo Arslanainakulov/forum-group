@@ -1,0 +1,402 @@
+import {
+  pgTable,
+  uuid,
+  text,
+  integer,
+  boolean,
+  date,
+  timestamp,
+  jsonb,
+  unique,
+} from "drizzle-orm/pg-core";
+
+// ---------------------------------------------------------------------------
+// Identity & tenancy
+// ---------------------------------------------------------------------------
+
+export const organizations = pgTable("organizations", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const profiles = pgTable("profiles", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  fullName: text("full_name").notNull(),
+  email: text("email").notNull().unique(),
+  // Login identifier (E.164-ish, e.g. "+77010000001"). Nullable only until an admin has
+  // assigned one — a profile with no phone/password yet simply cannot log in.
+  phone: text("phone").unique(),
+  passwordHash: text("password_hash"),
+  // True after an admin issues/resets a password — forces a change before anything else
+  // is usable. Never left true for a self-chosen password.
+  mustChangePassword: boolean("must_change_password").notNull().default(true),
+  // 'active' | 'deactivated'
+  accessStatus: text("access_status").notNull().default("active"),
+  lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const organizationMemberships = pgTable(
+  "organization_memberships",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id),
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => profiles.id),
+    // 'admin'
+    role: text("role").notNull(),
+    status: text("status").notNull().default("active"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    orgProfileUnique: unique().on(t.organizationId, t.profileId),
+  })
+);
+
+export const groups = pgTable(
+  "groups",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id),
+    number: integer("number").notNull(),
+    name: text("name").notNull(),
+    // 'draft' | 'active' | 'archived'
+    status: text("status").notNull().default("active"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    orgNumberUnique: unique().on(t.organizationId, t.number),
+  })
+);
+
+export const groupMemberships = pgTable(
+  "group_memberships",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    groupId: uuid("group_id")
+      .notNull()
+      .references(() => groups.id),
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => profiles.id),
+    // 'participant' | 'facilitator'
+    role: text("role").notNull(),
+    status: text("status").notNull().default("active"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    groupProfileRoleUnique: unique().on(t.groupId, t.profileId, t.role),
+  })
+);
+
+// ---------------------------------------------------------------------------
+// Cycle
+// ---------------------------------------------------------------------------
+
+export const cycles = pgTable(
+  "cycles",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    groupId: uuid("group_id")
+      .notNull()
+      .references(() => groups.id),
+    number: integer("number").notNull(),
+    startOn: date("start_on").notNull(),
+    endOn: date("end_on"),
+    timezone: text("timezone").notNull().default("Asia/Almaty"),
+    // 'draft' | 'active' | 'completed' | 'cancelled'
+    status: text("status").notNull().default("active"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    groupNumberUnique: unique().on(t.groupId, t.number),
+  })
+);
+
+export const cycleEnrollments = pgTable(
+  "cycle_enrollments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    cycleId: uuid("cycle_id")
+      .notNull()
+      .references(() => cycles.id),
+    groupMembershipId: uuid("group_membership_id")
+      .notNull()
+      .references(() => groupMemberships.id),
+    status: text("status").notNull().default("active"),
+    joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    cycleMembershipUnique: unique().on(t.cycleId, t.groupMembershipId),
+  })
+);
+
+export const meetings = pgTable(
+  "meetings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    cycleId: uuid("cycle_id")
+      .notNull()
+      .references(() => cycles.id),
+    number: integer("number").notNull(),
+    scheduledAt: timestamp("scheduled_at", { withTimezone: true }).notNull(),
+    topic: text("topic"),
+    // 'scheduled' | 'completed' | 'cancelled'
+    status: text("status").notNull().default("scheduled"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    cycleNumberUnique: unique().on(t.cycleId, t.number),
+  })
+);
+
+// ---------------------------------------------------------------------------
+// Forms: templates -> immutable versions -> questions -> assignments -> submissions -> answers
+// ---------------------------------------------------------------------------
+
+export const formTemplates = pgTable("form_templates", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  organizationId: uuid("organization_id")
+    .notNull()
+    .references(() => organizations.id),
+  // 'point_a' | 'goals' | 'weekly' | 'post_meeting' | 'final'
+  type: text("type").notNull(),
+  name: text("name").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const formVersions = pgTable(
+  "form_versions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    templateId: uuid("template_id")
+      .notNull()
+      .references(() => formTemplates.id),
+    version: integer("version").notNull(),
+    // 'draft' | 'published' | 'retired' — published versions and their questions are immutable at the DAL level
+    status: text("status").notNull().default("draft"),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    templateVersionUnique: unique().on(t.templateId, t.version),
+  })
+);
+
+export const formQuestions = pgTable(
+  "form_questions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    versionId: uuid("version_id")
+      .notNull()
+      .references(() => formVersions.id),
+    questionKey: text("question_key").notNull(),
+    order: integer("order").notNull(),
+    // short_text | long_text | number | scale | single_choice | multi_choice | date | money |
+    // consent_checkbox | confirmation_checkbox | info_screen | dynamic_commitment_list | ...
+    type: text("type").notNull(),
+    text: text("text").notNull(),
+    required: boolean("required").notNull().default(false),
+    // options, validation, help_text, maps_to (e.g. "goal.primary"), logic (conditional display),
+    // and optional visibility override (e.g. "facilitator_only" for a question like Точка А · A22a)
+    config: jsonb("config").$type<Record<string, unknown>>().default({}),
+  },
+  (t) => ({
+    versionKeyUnique: unique().on(t.versionId, t.questionKey),
+  })
+);
+
+export const formAssignments = pgTable("form_assignments", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  versionId: uuid("version_id")
+    .notNull()
+    .references(() => formVersions.id),
+  cycleId: uuid("cycle_id")
+    .notNull()
+    .references(() => cycles.id),
+  meetingId: uuid("meeting_id").references(() => meetings.id),
+  openAt: timestamp("open_at", { withTimezone: true }),
+  closeAt: timestamp("close_at", { withTimezone: true }),
+  required: boolean("required").notNull().default(true),
+  // 'allowed_marked_late' | 'blocked'
+  latePolicy: text("late_policy").notNull().default("allowed_marked_late"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Lets an admin force one specific participant's copy of an assignment open or closed,
+// independent of the cycle-wide open_at/close_at — so participants don't have to move through
+// the 12 weeks in lockstep with the rest of their group.
+export const formAssignmentOverrides = pgTable(
+  "form_assignment_overrides",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    assignmentId: uuid("assignment_id")
+      .notNull()
+      .references(() => formAssignments.id),
+    enrollmentId: uuid("enrollment_id")
+      .notNull()
+      .references(() => cycleEnrollments.id),
+    forceAvailable: boolean("force_available").notNull(),
+    reason: text("reason"),
+    actorProfileId: uuid("actor_profile_id")
+      .notNull()
+      .references(() => profiles.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    assignmentEnrollmentUnique: unique().on(t.assignmentId, t.enrollmentId),
+  })
+);
+
+export const formSubmissions = pgTable(
+  "form_submissions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    assignmentId: uuid("assignment_id")
+      .notNull()
+      .references(() => formAssignments.id),
+    enrollmentId: uuid("enrollment_id")
+      .notNull()
+      .references(() => cycleEnrollments.id),
+    // 'draft' | 'submitted' | 'reopened'
+    status: text("status").notNull().default("draft"),
+    currentStep: integer("current_step").notNull().default(0),
+    revision: integer("revision").notNull().default(1),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    assignmentEnrollmentUnique: unique().on(t.assignmentId, t.enrollmentId),
+  })
+);
+
+export const formAnswers = pgTable(
+  "form_answers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    submissionId: uuid("submission_id")
+      .notNull()
+      .references(() => formSubmissions.id),
+    questionId: uuid("question_id")
+      .notNull()
+      .references(() => formQuestions.id),
+    value: jsonb("value").$type<unknown>(),
+    revision: integer("revision").notNull().default(1),
+    savedAt: timestamp("saved_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    submissionQuestionUnique: unique().on(t.submissionId, t.questionId),
+  })
+);
+
+// ---------------------------------------------------------------------------
+// Domain results: goals & commitments (projections from submissions, with provenance)
+// ---------------------------------------------------------------------------
+
+export const goals = pgTable("goals", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  enrollmentId: uuid("enrollment_id")
+    .notNull()
+    .references(() => cycleEnrollments.id),
+  // 'primary' | 'secondary'
+  kind: text("kind").notNull().default("primary"),
+  text: text("text").notNull(),
+  successCriteria: text("success_criteria"),
+  targetDate: date("target_date"),
+  // 'active' | 'achieved' | 'partial' | 'dropped'
+  status: text("status").notNull().default("active"),
+  sourceSubmissionId: uuid("source_submission_id").references(() => formSubmissions.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const commitments = pgTable("commitments", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  enrollmentId: uuid("enrollment_id")
+    .notNull()
+    .references(() => cycleEnrollments.id),
+  meetingId: uuid("meeting_id")
+    .notNull()
+    .references(() => meetings.id),
+  action: text("action").notNull(),
+  dueOn: date("due_on"),
+  doneCriteria: text("done_criteria"),
+  // 'open' | 'completed' | 'overdue' | 'cancelled'
+  status: text("status").notNull().default("open"),
+  sourceSubmissionId: uuid("source_submission_id").references(() => formSubmissions.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// ---------------------------------------------------------------------------
+// Auth: phone + password login, server-side sessions (opaque token, hash stored)
+// ---------------------------------------------------------------------------
+
+export const sessions = pgTable("sessions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tokenHash: text("token_hash").notNull().unique(),
+  profileId: uuid("profile_id")
+    .notNull()
+    .references(() => profiles.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
+
+// ---------------------------------------------------------------------------
+// Payments & documents (P0: operational status only — no payment processing,
+// no file upload; documents are admin-approved links)
+// ---------------------------------------------------------------------------
+
+export const paymentRecords = pgTable("payment_records", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  enrollmentId: uuid("enrollment_id")
+    .notNull()
+    .references(() => cycleEnrollments.id),
+  amount: text("amount").notNull(),
+  currency: text("currency").notNull().default("KZT"),
+  purpose: text("purpose"),
+  dueOn: date("due_on"),
+  paidOn: date("paid_on"),
+  // 'pending' | 'paid' | 'overdue'
+  status: text("status").notNull().default("pending"),
+  note: text("note"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const documents = pgTable("documents", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  cycleId: uuid("cycle_id")
+    .notNull()
+    .references(() => cycles.id),
+  // null = visible to the whole cycle/group; set = visible only to that enrollment
+  enrollmentId: uuid("enrollment_id").references(() => cycleEnrollments.id),
+  title: text("title").notNull(),
+  url: text("url").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// ---------------------------------------------------------------------------
+// Audit
+// ---------------------------------------------------------------------------
+
+export const auditEvents = pgTable("audit_events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  organizationId: uuid("organization_id")
+    .notNull()
+    .references(() => organizations.id),
+  actorProfileId: uuid("actor_profile_id").references(() => profiles.id),
+  action: text("action").notNull(),
+  entityType: text("entity_type").notNull(),
+  entityId: uuid("entity_id"),
+  reason: text("reason"),
+  occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),
+});
