@@ -8,6 +8,8 @@ import {
   cycleEnrollments,
   cycles,
   groupMemberships,
+  groups,
+  meetings,
   profiles,
   formAssignments,
   formAssignmentOverrides,
@@ -15,8 +17,11 @@ import {
 } from "../db/schema";
 import { requireAuthenticated } from "../auth/current-actor";
 import { requireManagedGroup } from "./queries";
+import { getActorRoles, requireAdminOrg } from "../auth/authorize";
 import { ForbiddenError, UnauthenticatedError } from "../auth/errors";
 import { generateInitialPassword, hashPassword } from "../auth/password";
+import { normalizePhone } from "../auth/phone";
+import type { Actor } from "../auth/session";
 
 type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -310,4 +315,204 @@ export async function setAssignmentOverrideFormAction(
     await setAssignmentOverrideAction(enrollmentId, assignmentId, mode);
   }
   revalidatePath(`/admin/groups/${groupId}`);
+}
+
+/** Re-derives the actor's own admin organization — never trusts an organizationId supplied by
+ * the client, since there's no groupId yet to derive it from at group-creation time. */
+async function resolveActorAdminOrg(actor: Actor): Promise<{ organizationId: string }> {
+  const roles = await getActorRoles(actor);
+  const org = roles.adminOrganizations[0];
+  if (!org) throw new ForbiddenError("Not an admin of any organization");
+  await requireAdminOrg(actor, org.organizationId);
+  return org;
+}
+
+export type CreateGroupResult = { ok: true; groupId: string } | { ok: false; error: string };
+
+/** Minimal admin self-service: create a new group in the actor's own organization. Does not
+ * create a cycle — that's a separate, deliberate action (createCycleAction) because it commits
+ * to a real meeting schedule. */
+export async function createGroupAction(number: number, name: string): Promise<CreateGroupResult> {
+  let actor;
+  try {
+    actor = await requireAuthenticated();
+  } catch {
+    return { ok: false, error: "forbidden" };
+  }
+
+  if (!Number.isSafeInteger(number) || number <= 0) return { ok: false, error: "invalid_number" };
+  const trimmedName = name.trim();
+  if (!trimmedName) return { ok: false, error: "invalid_name" };
+
+  try {
+    const org = await resolveActorAdminOrg(actor);
+    const [existing] = await db
+      .select({ id: groups.id })
+      .from(groups)
+      .where(and(eq(groups.organizationId, org.organizationId), eq(groups.number, number)))
+      .limit(1);
+    if (existing) return { ok: false, error: "number_taken" };
+
+    const [created] = await db
+      .insert(groups)
+      .values({ organizationId: org.organizationId, number, name: trimmedName, status: "active" })
+      .returning();
+
+    await logAudit(org.organizationId, actor.profileId, "create_group", "group", created.id);
+    return { ok: true, groupId: created.id };
+  } catch (err) {
+    if (err instanceof ForbiddenError || err instanceof UnauthenticatedError) return { ok: false, error: "forbidden" };
+    console.error("[admin] createGroupAction:", err instanceof Error ? err.message : "unknown error");
+    return { ok: false, error: "server_error" };
+  }
+}
+
+export async function createGroupFormAction(formData: FormData): Promise<void> {
+  const number = Number(formData.get("number"));
+  const name = String(formData.get("name") ?? "");
+  const result = await createGroupAction(number, name);
+  revalidatePath("/admin");
+  if (result.ok) revalidatePath(`/admin/groups/${result.groupId}`);
+}
+
+export type CreateCycleResult = { ok: true; cycleId: string } | { ok: false; error: string };
+
+/** Creates a cycle and its 12 weekly meetings, every 7 days from startOn at the same time of day
+ * confirmed by the real participant agreement (17:00 Asia/Almaty, Tuesdays by convention — but
+ * this doesn't hard-require Tuesday specifically, it just repeats whatever weekday startOn is).
+ * A group can have at most one *active* cycle at a time in the current UI/queries, so this
+ * refuses to create a second one instead of silently allowing an ambiguous state. */
+export async function createCycleAction(groupId: string, number: number, startOn: string): Promise<CreateCycleResult> {
+  let actor;
+  try {
+    actor = await requireAuthenticated();
+  } catch {
+    return { ok: false, error: "forbidden" };
+  }
+
+  if (!Number.isSafeInteger(number) || number < 0) return { ok: false, error: "invalid_number" };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(startOn) || Number.isNaN(Date.parse(startOn))) return { ok: false, error: "invalid_date" };
+
+  try {
+    const group = await requireManagedGroup(actor, groupId);
+
+    const [existingActive] = await db
+      .select({ id: cycles.id })
+      .from(cycles)
+      .where(and(eq(cycles.groupId, groupId), eq(cycles.status, "active")))
+      .limit(1);
+    if (existingActive) return { ok: false, error: "active_cycle_exists" };
+
+    const [existingNumber] = await db
+      .select({ id: cycles.id })
+      .from(cycles)
+      .where(and(eq(cycles.groupId, groupId), eq(cycles.number, number)))
+      .limit(1);
+    if (existingNumber) return { ok: false, error: "number_taken" };
+
+    const [cycle] = await db
+      .insert(cycles)
+      .values({ groupId, number, startOn, timezone: "Asia/Almaty", status: "active" })
+      .returning();
+
+    const first = new Date(`${startOn}T12:00:00.000Z`); // 17:00 Asia/Almaty (UTC+5) = 12:00 UTC
+    await db.insert(meetings).values(
+      Array.from({ length: 12 }, (_, i) => {
+        const scheduledAt = new Date(first);
+        scheduledAt.setUTCDate(scheduledAt.getUTCDate() + i * 7);
+        return { cycleId: cycle.id, number: i + 1, scheduledAt, status: "scheduled" as const };
+      })
+    );
+
+    await logAudit(group.organizationId, actor.profileId, "create_cycle", "cycle", cycle.id);
+    return { ok: true, cycleId: cycle.id };
+  } catch (err) {
+    if (err instanceof ForbiddenError || err instanceof UnauthenticatedError) return { ok: false, error: "forbidden" };
+    console.error("[admin] createCycleAction:", err instanceof Error ? err.message : "unknown error");
+    return { ok: false, error: "server_error" };
+  }
+}
+
+export async function createCycleFormAction(groupId: string, formData: FormData): Promise<void> {
+  const number = Number(formData.get("number"));
+  const startOn = String(formData.get("startOn") ?? "");
+  await createCycleAction(groupId, number, startOn);
+  revalidatePath(`/admin/groups/${groupId}`);
+}
+
+export type AddParticipantResult = { ok: true; password: string } | { ok: false; error: string };
+
+/** Admin self-service equivalent of scripts/import-participants for one person at a time:
+ * creates a profile + group membership (+ cycle enrollment, if the group has an active cycle)
+ * and immediately issues an initial password — mirrors resetParticipantPasswordAction's
+ * show-once, never-logged, forced-change-on-first-login contract. Never touches an existing
+ * profile; a phone/email collision is refused, not silently merged (same identity discipline
+ * as the CSV importer and the historical-progress importer). */
+export async function addParticipantAction(
+  groupId: string,
+  fullName: string,
+  phoneRaw: string,
+  role: "participant" | "facilitator"
+): Promise<AddParticipantResult> {
+  let actor;
+  try {
+    actor = await requireAuthenticated();
+  } catch {
+    return { ok: false, error: "forbidden" };
+  }
+
+  const trimmedName = fullName.trim();
+  if (!trimmedName) return { ok: false, error: "invalid_name" };
+  const phone = normalizePhone(phoneRaw);
+  if (!phone) return { ok: false, error: "invalid_phone" };
+  if (role !== "participant" && role !== "facilitator") return { ok: false, error: "invalid_role" };
+
+  try {
+    const group = await requireManagedGroup(actor, groupId);
+
+    const [existingPhone] = await db.select({ id: profiles.id }).from(profiles).where(eq(profiles.phone, phone)).limit(1);
+    if (existingPhone) return { ok: false, error: "phone_taken" };
+
+    const password = generateInitialPassword();
+    const passwordHash = await hashPassword(password);
+    // Every admin-created account needs a unique, well-formed email even before a real one is
+    // known — this placeholder is never used for login (phone + password is) or contact; a real
+    // email can be set later the same way scripts/import-participants updates one.
+    const placeholderEmail = `participant-${phone.replace(/[^0-9]/g, "")}@no-email.forumgroups.kz`;
+
+    const [profile] = await db
+      .insert(profiles)
+      .values({
+        fullName: trimmedName,
+        email: placeholderEmail,
+        phone,
+        passwordHash,
+        mustChangePassword: true,
+        accessStatus: "active",
+      })
+      .returning();
+
+    const [membership] = await db
+      .insert(groupMemberships)
+      .values({ groupId, profileId: profile.id, role, status: "active" })
+      .returning();
+
+    if (role === "participant") {
+      const [activeCycle] = await db
+        .select({ id: cycles.id })
+        .from(cycles)
+        .where(and(eq(cycles.groupId, groupId), eq(cycles.status, "active")))
+        .limit(1);
+      if (activeCycle) {
+        await db.insert(cycleEnrollments).values({ cycleId: activeCycle.id, groupMembershipId: membership.id });
+      }
+    }
+
+    await logAudit(group.organizationId, actor.profileId, "add_participant", "profile", profile.id);
+    return { ok: true, password };
+  } catch (err) {
+    if (err instanceof ForbiddenError || err instanceof UnauthenticatedError) return { ok: false, error: "forbidden" };
+    console.error("[admin] addParticipantAction:", err instanceof Error ? err.message : "unknown error");
+    return { ok: false, error: "server_error" };
+  }
 }

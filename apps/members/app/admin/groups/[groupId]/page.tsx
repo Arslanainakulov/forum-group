@@ -19,6 +19,8 @@ import { classifyAssignmentStatus } from "../../../../server/next-action/status"
 import { ForbiddenError } from "../../../../server/auth/errors";
 import { AccountBar } from "../../../_components/AccountBar";
 import { IssuePasswordButton } from "./IssuePasswordButton";
+import { AddParticipantForm } from "./AddParticipantForm";
+import { CreateCycleForm } from "./CreateCycleForm";
 
 type AssignmentRow = Awaited<ReturnType<typeof getAssignmentsForCycle>>[number];
 type OverrideRow = Awaited<ReturnType<typeof getAssignmentOverridesForCycle>> extends Map<string, infer V> ? V : never;
@@ -128,6 +130,8 @@ export default async function AdminGroupPage({ params }: { params: { groupId: st
       </a>
       <h1 className="font-serif text-h3 mt-2 mb-6">{group.name}</h1>
 
+      {!cycle && <CreateCycleForm groupId={group.id} />}
+
       <section className="mb-8">
         <h2 className="text-xs uppercase tracking-wide text-mute mb-3">Участники</h2>
         <div className="flex flex-col gap-3">
@@ -186,6 +190,7 @@ export default async function AdminGroupPage({ params }: { params: { groupId: st
             </div>
           ))}
         </div>
+        <AddParticipantForm groupId={group.id} />
       </section>
 
       {cycle && (

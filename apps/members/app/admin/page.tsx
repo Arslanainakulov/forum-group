@@ -5,6 +5,7 @@ import { getActorRoles, requireAdminOrg } from "../../server/auth/authorize";
 import { db } from "../../server/db/client";
 import { groups } from "../../server/db/schema";
 import { AccountBar } from "../_components/AccountBar";
+import { CreateGroupForm } from "./CreateGroupForm";
 
 export default async function AdminPage() {
   const actor = await getCurrentActor();
@@ -47,6 +48,7 @@ export default async function AdminPage() {
           Экспорт данных цикла
         </a>
       </p>
+      <CreateGroupForm />
     </main>
   );
 }
