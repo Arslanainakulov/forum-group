@@ -300,17 +300,23 @@ async function main() {
   );
   const { version: finalVersion } = await insertFormTemplate(org.id, "final", "Итоги цикла и NPS", finalQuestions);
   // ---- Assignments for group #3's cycle ----------------------------------
-  // Точка А: fills before meeting 1; the doc's own rule is "editable until the cycle starts,
-  // then hold as a snapshot" — so it closes right at meeting 1, no late edits after that.
+  // Точка А: fills before meeting 1. The doc's own rule is "editable until the cycle starts,
+  // then hold as a snapshot", which originally meant closeAt = meeting 1's date — but that date
+  // is always "today at a fixed clock time" (see meetingDates() above) while openAt is the
+  // actual insert time, so on any seed run after that fixed time closeAt ends up *before*
+  // openAt: an inverted window that permanently overdue-blocks the assignment for everyone
+  // (found live on 2026-08-05, see work/current-state — fixed there with a one-off UPDATE;
+  // fixed here at the source so a fresh seed never reproduces it). closeAt is left open-ended;
+  // admin closes it manually via the group page when actually ready.
   const [pointAAssignment] = await db
     .insert(schema.formAssignments)
     .values({
       versionId: pointAVersion.id,
       cycleId: cycle3.id,
       openAt: new Date(cycle3.createdAt),
-      closeAt: meetings3[0].scheduledAt,
+      closeAt: null,
       required: true,
-      latePolicy: "blocked",
+      latePolicy: "allowed_marked_late",
     })
     .returning();
   void pointAAssignment;

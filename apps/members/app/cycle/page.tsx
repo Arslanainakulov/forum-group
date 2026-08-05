@@ -146,7 +146,7 @@ export default async function CyclePage() {
     .where(eq(formAssignmentOverrides.enrollmentId, enrollment.id));
   const overrideByAssignment = new Map(overrideRows.map((o) => [o.assignmentId, o.forceAvailable]));
 
-  const assignmentsByMeeting = new Map<string, { formType: string; status: AssignmentStatus }[]>();
+  const assignmentsByMeeting = new Map<string, { assignmentId: string; formType: string; status: AssignmentStatus }[]>();
   for (const a of assignmentRows) {
     if (!a.meetingId) continue;
     const submissionStatus = (submissionByAssignment.get(a.assignmentId) ?? null) as
@@ -162,7 +162,7 @@ export default async function CyclePage() {
       override: overrideByAssignment.get(a.assignmentId),
     });
     const list = assignmentsByMeeting.get(a.meetingId) ?? [];
-    list.push({ formType: a.formType, status });
+    list.push({ assignmentId: a.assignmentId, formType: a.formType, status });
     assignmentsByMeeting.set(a.meetingId, list);
   }
 
@@ -317,8 +317,16 @@ export default async function CyclePage() {
                     Встреча {m.number} · {formatShortDate(m.scheduledAt, cycle.timezone)}
                   </span>
                   {forms.length > 0 && (
-                    <span className="block text-xs text-mute mt-0.5">
-                      {forms.map((f) => STATUS_LABELS[f.status]).join(" · ")}
+                    <span className="block text-xs text-mute mt-0.5 flex flex-wrap gap-x-2">
+                      {forms.map((f) =>
+                        f.status === "available" || f.status === "draft" ? (
+                          <a key={f.assignmentId} href={`/cycle/forms/${f.assignmentId}`} className="text-brass underline">
+                            {STATUS_LABELS[f.status]}
+                          </a>
+                        ) : (
+                          <span key={f.assignmentId}>{STATUS_LABELS[f.status]}</span>
+                        )
+                      )}
                     </span>
                   )}
                 </li>

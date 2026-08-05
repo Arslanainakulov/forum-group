@@ -3,12 +3,13 @@ import { eq } from "drizzle-orm";
 import { getCurrentActor } from "../../../server/auth/current-actor";
 import { getActorRoles, requireParticipantEnrollment } from "../../../server/auth/authorize";
 import { db } from "../../../server/db/client";
-import { goals } from "../../../server/db/schema";
+import { goals, formAssignmentOverrides } from "../../../server/db/schema";
 import {
   getSubmissionHistoryForEnrollment,
   getCommitmentsForEnrollment,
   getEnrollmentsForMembership,
 } from "../../../server/domain/queries";
+import { classifyAssignmentStatus } from "../../../server/next-action/status";
 import { formatShortDate } from "../../../server/format/date";
 import { COMMITMENT_STATUS_LABELS } from "../../../server/format/labels";
 import { AccountBar } from "../../_components/AccountBar";
@@ -17,6 +18,9 @@ const FORM_STATE_LABEL: Record<string, string> = {
   submitted: "отправлено",
   draft: "черновик",
   reopened: "переоткрыто",
+  unavailable: "ещё не открыто",
+  available: "можно начать",
+  overdue: "срок истёк",
 };
 
 const CYCLE_STATUS_LABEL: Record<string, string> = {
@@ -97,14 +101,29 @@ async function FormsSection({
   enrollmentId: string;
   timezone: string;
 }) {
-  const history = await getSubmissionHistoryForEnrollment(cycleId, enrollmentId);
+  const [history, overrideRows] = await Promise.all([
+    getSubmissionHistoryForEnrollment(cycleId, enrollmentId),
+    db
+      .select({ assignmentId: formAssignmentOverrides.assignmentId, forceAvailable: formAssignmentOverrides.forceAvailable })
+      .from(formAssignmentOverrides)
+      .where(eq(formAssignmentOverrides.enrollmentId, enrollmentId)),
+  ]);
+  const overrideByAssignment = new Map(overrideRows.map((o) => [o.assignmentId, o.forceAvailable]));
+  const now = new Date();
+
   return (
     <section className="mb-6">
       <h3 className="text-xs uppercase tracking-wide text-mute mb-2">Анкеты</h3>
       <ul className="flex flex-col gap-2">
         {history.map((h) => {
-          const isViewable = h.submissionStatus === "submitted";
-          const stateLabel = h.submissionStatus ? FORM_STATE_LABEL[h.submissionStatus] ?? h.submissionStatus : "не начато";
+          const status = classifyAssignmentStatus({
+            openAt: h.openAt,
+            closeAt: h.closeAt,
+            submissionStatus: h.submissionStatus as "draft" | "submitted" | "reopened" | null,
+            now,
+            override: overrideByAssignment.get(h.assignmentId),
+          });
+          const stateLabel = h.submissionStatus ? FORM_STATE_LABEL[h.submissionStatus] ?? h.submissionStatus : FORM_STATE_LABEL[status] ?? status;
           return (
             <li
               key={h.assignmentId}
@@ -120,13 +139,17 @@ async function FormsSection({
                   {h.submittedAt ? ` · ${formatShortDate(h.submittedAt, timezone)}` : ""}
                 </p>
               </div>
-              {isViewable ? (
+              {status === "completed" ? (
                 <a href={`/cycle/progress/${h.assignmentId}`} className="text-xs text-brass underline whitespace-nowrap">
                   Смотреть ответы
                 </a>
-              ) : h.submissionStatus === "draft" || h.submissionStatus === "reopened" ? (
+              ) : status === "draft" ? (
                 <a href={`/cycle/forms/${h.assignmentId}`} className="text-xs text-mute underline whitespace-nowrap">
                   Продолжить
+                </a>
+              ) : status === "available" ? (
+                <a href={`/cycle/forms/${h.assignmentId}`} className="text-xs text-brass underline whitespace-nowrap">
+                  Начать
                 </a>
               ) : null}
             </li>

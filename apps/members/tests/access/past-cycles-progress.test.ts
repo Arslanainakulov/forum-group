@@ -1,10 +1,11 @@
 import { describe, it, expect } from "vitest";
 import { eq } from "drizzle-orm";
 import { db } from "../../server/db/client";
-import { groupMemberships, profiles, cycles } from "../../server/db/schema";
+import { groupMemberships, profiles, cycles, cycleEnrollments } from "../../server/db/schema";
 import { requireParticipantEnrollment } from "../../server/auth/authorize";
 import { ForbiddenError } from "../../server/auth/errors";
-import { getEnrollmentsForMembership } from "../../server/domain/queries";
+import { getEnrollmentsForMembership, getSubmissionHistoryForEnrollment } from "../../server/domain/queries";
+import { classifyAssignmentStatus } from "../../server/next-action/status";
 import { actorByEmail, enrollmentFor } from "../helpers/fixtures";
 
 async function membershipIdFor(email: string, groupNumber: number) {
@@ -72,5 +73,28 @@ describe("past cycles on 'Мой прогресс' (historical-progress import d
   it("enrollmentFor helper still finds Alice's active-cycle enrollment (regression check)", async () => {
     const id = await enrollmentFor("alice@example.test", 3);
     expect(id).toBeTruthy();
+  });
+
+  it("carries openAt/closeAt so an open-but-never-started assignment classifies as available, not just a label with no link (regression: 'Мой прогресс' had no way to start an untouched quiz)", async () => {
+    const bobEnrollment = await enrollmentFor("bob@example.test", 3);
+    const [enrollmentRow] = await db
+      .select({ cycleId: cycleEnrollments.cycleId })
+      .from(cycleEnrollments)
+      .where(eq(cycleEnrollments.id, bobEnrollment))
+      .limit(1);
+    const history = await getSubmissionHistoryForEnrollment(enrollmentRow.cycleId, bobEnrollment);
+
+    const pointA = history.find((h) => h.formType === "point_a");
+    if (!pointA) throw new Error("expected a seeded point_a assignment");
+    expect(pointA.openAt).not.toBeNull();
+    expect(pointA.submissionStatus).toBeNull(); // Bob never touched it
+
+    const status = classifyAssignmentStatus({
+      openAt: pointA.openAt,
+      closeAt: pointA.closeAt,
+      submissionStatus: null,
+      now: new Date(),
+    });
+    expect(status).toBe("available"); // this is exactly the state the page must render a "Начать" link for
   });
 });

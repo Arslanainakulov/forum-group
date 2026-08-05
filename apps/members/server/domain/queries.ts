@@ -83,6 +83,8 @@ export async function getSubmissionHistoryForEnrollment(cycleId: string, enrollm
       formType: formTemplates.type,
       formName: formTemplates.name,
       meetingNumber: meetings.number,
+      openAt: formAssignments.openAt,
+      closeAt: formAssignments.closeAt,
       submissionId: formSubmissions.id,
       submissionStatus: formSubmissions.status,
       submittedAt: formSubmissions.submittedAt,
