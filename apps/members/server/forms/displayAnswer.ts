@@ -10,9 +10,11 @@ export function formatAnswerForDisplay(value: unknown, type: string): string {
     return value.length > 0 ? value.join(", ") : "—";
   }
   if (type === "money" || type === "money_or_na") {
-    const v = value as { amount?: unknown; currency?: string; na?: boolean };
+    const v = value as { amount?: unknown; currency?: string; na?: boolean; comment?: string };
     if (v.na) return "не применимо";
-    return v.amount ? `${v.amount} ${v.currency ?? ""}`.trim() : "—";
+    if (!v.amount) return "—";
+    const amount = `${v.amount} ${v.currency ?? ""}`.trim();
+    return v.comment && v.comment.trim() ? `${amount} · Комментарий: ${v.comment.trim()}` : amount;
   }
   if (type === "metric_definition") {
     const v = value as { name?: string; unit?: string; currentValue?: string; weeklyTargetValue?: string };

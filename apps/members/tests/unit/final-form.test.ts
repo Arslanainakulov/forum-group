@@ -47,6 +47,17 @@ describe("final/NPS form content (Анкета 5) — new field types", () => {
     expect(formatAnswerForDisplay("anything", "read_only_text")).toBe("—");
   });
 
+  // Regression (2026-08-06): goals' G3 (avg monthly revenue) helpText asks participants to note
+  // seasonality "в комментарии" but had no field for one — added an optional comment sub-field.
+  // Old answers saved before this existed have no comment key at all and must still display fine.
+  it("displays a money answer's comment when present, and is unaffected when it's absent", () => {
+    expect(formatAnswerForDisplay({ amount: "500000", currency: "KZT", comment: "лето выше" }, "money")).toBe(
+      "500000 KZT · Комментарий: лето выше"
+    );
+    expect(formatAnswerForDisplay({ amount: "500000", currency: "KZT" }, "money")).toBe("500000 KZT");
+    expect(formatAnswerForDisplay({ amount: "500000", currency: "KZT", comment: "  " }, "money")).toBe("500000 KZT");
+  });
+
   it("F34a shows only when the boundaries question is да or не уверен (facilitator_only pair)", () => {
     const answers = { final_boundaries_violated: "да" };
     const q = finalQuestions.find((q) => q.key === "final_boundaries_detail")!;

@@ -25,7 +25,7 @@ export const goalsQuestions: QuestionSpec[] = [
     type: "money",
     text: "Средняя месячная выручка за последние 3 полных месяца",
     required: true,
-    config: { helpText: "Если бизнес сезонный, укажи это в комментарии.", validation: "amount >= 0 + currency" },
+    config: { helpText: "Если бизнес сезонный, укажи это в комментарии.", validation: "amount >= 0 + currency", allowComment: true },
   },
   {
     key: "avg_net_profit",

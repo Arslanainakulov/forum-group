@@ -178,7 +178,7 @@ export function FieldRenderer({ question, value, onChange, commitmentOptions, me
 
     case "money":
     case "money_or_na": {
-      const v = (value as { amount?: string; currency?: string; na?: boolean }) ?? {};
+      const v = (value as { amount?: string; currency?: string; na?: boolean; comment?: string }) ?? {};
       if (question.type === "money_or_na" && v.na) {
         return (
           <label className="flex items-center gap-2 text-sand text-sm">
@@ -187,27 +187,44 @@ export function FieldRenderer({ question, value, onChange, commitmentOptions, me
           </label>
         );
       }
+      // config.allowComment: some money questions' helpText explicitly asks for a comment
+      // (e.g. "если бизнес сезонный, укажи это в комментарии") without a field to put it in —
+      // opt-in per question rather than always-on so it only shows where the text actually asks
+      // for it. Stored as an extra key on the same answer object (amount/currency untouched), so
+      // an existing answer saved before this field existed stays fully valid with comment simply
+      // absent — isAnswerEmpty/validation only ever look at amount/na, never comment.
       return (
-        <div className="flex gap-2 items-start">
-          <input
-            className={inputClass}
-            type="number"
-            placeholder="Сумма"
-            value={v.amount ?? ""}
-            onChange={(e) => onChange({ ...v, amount: e.target.value })}
-          />
-          <input
-            className={`${inputClass} max-w-[90px]`}
-            type="text"
-            placeholder="KZT"
-            value={v.currency ?? "KZT"}
-            onChange={(e) => onChange({ ...v, currency: e.target.value })}
-          />
-          {question.type === "money_or_na" && (
-            <label className="flex items-center gap-1 text-mute text-xs whitespace-nowrap">
-              <input type="checkbox" onChange={(e) => e.target.checked && onChange({ na: true })} />
-              н/п
-            </label>
+        <div className="flex flex-col gap-2">
+          <div className="flex gap-2 items-start">
+            <input
+              className={inputClass}
+              type="number"
+              placeholder="Сумма"
+              value={v.amount ?? ""}
+              onChange={(e) => onChange({ ...v, amount: e.target.value })}
+            />
+            <input
+              className={`${inputClass} max-w-[90px]`}
+              type="text"
+              placeholder="KZT"
+              value={v.currency ?? "KZT"}
+              onChange={(e) => onChange({ ...v, currency: e.target.value })}
+            />
+            {question.type === "money_or_na" && (
+              <label className="flex items-center gap-1 text-mute text-xs whitespace-nowrap">
+                <input type="checkbox" onChange={(e) => e.target.checked && onChange({ na: true })} />
+                н/п
+              </label>
+            )}
+          </div>
+          {config.allowComment === true && (
+            <textarea
+              className={inputClass}
+              rows={2}
+              placeholder="Комментарий (необязательно)"
+              value={v.comment ?? ""}
+              onChange={(e) => onChange({ ...v, comment: e.target.value })}
+            />
           )}
         </div>
       );

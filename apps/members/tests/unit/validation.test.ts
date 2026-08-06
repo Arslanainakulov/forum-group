@@ -23,6 +23,19 @@ describe("isAnswerEmpty", () => {
     expect(isAnswerEmpty({ amount: "5000", currency: "KZT" }, "money")).toBe(false);
   });
 
+  // Regression (2026-08-06): adding an optional comment field to a money question (some
+  // questions' helpText asks for one, e.g. "если бизнес сезонный, укажи это в комментарии")
+  // must never affect whether the answer counts as empty/answered — only amount/na do. This is
+  // also what keeps the change safe for people mid-quiz: an answer saved before the comment
+  // field existed, or saved without filling it in, must validate identically to one with a
+  // comment.
+  it("a comment on a money answer never affects whether it's empty", () => {
+    expect(isAnswerEmpty({ amount: "", currency: "KZT", comment: "сезонный бизнес" }, "money")).toBe(true);
+    expect(isAnswerEmpty({ amount: "5000", currency: "KZT" }, "money")).toBe(false);
+    expect(isAnswerEmpty({ amount: "5000", currency: "KZT", comment: "" }, "money")).toBe(false);
+    expect(isAnswerEmpty({ amount: "5000", currency: "KZT", comment: "лето выше" }, "money")).toBe(false);
+  });
+
   it("money_or_na counts an explicit n/a as answered", () => {
     expect(isAnswerEmpty({ na: true }, "money_or_na")).toBe(false);
     expect(isAnswerEmpty({ amount: "", currency: "KZT" }, "money_or_na")).toBe(true);
