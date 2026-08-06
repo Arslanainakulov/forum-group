@@ -6,6 +6,7 @@ import {
   getAssignmentsForCycle,
   getActiveCycleForGroup,
   getAssignmentOverridesForCycle,
+  getSubmissionMatrixForCycle,
 } from "../../../../server/admin/queries";
 import {
   setPaymentStatusFormAction,
@@ -25,6 +26,104 @@ import { AdminEditParticipantForm } from "./AdminEditParticipantForm";
 
 type AssignmentRow = Awaited<ReturnType<typeof getAssignmentsForCycle>>[number];
 type OverrideRow = Awaited<ReturnType<typeof getAssignmentOverridesForCycle>> extends Map<string, infer V> ? V : never;
+type SubmissionMatrix = Awaited<ReturnType<typeof getSubmissionMatrixForCycle>>;
+
+const MATRIX_CELL: Record<string, { symbol: string; className: string; title: string }> = {
+  completed: { symbol: "✓", className: "text-brass", title: "Отправлено" },
+  draft: { symbol: "…", className: "text-mute", title: "Черновик" },
+  available: { symbol: "–", className: "text-mute/50", title: "Открыто, не начато" },
+  overdue: { symbol: "✕", className: "text-bordeaux", title: "Не отправлено, срок истёк" },
+  unavailable: { symbol: "", className: "text-mute/30", title: "Закрыто для этого участника" },
+};
+
+/** Who filled which quiz, at a glance — an admin previously had to open each participant's card
+ * one at a time to find this out. Columns are exactly the assignments already shown open/closed
+ * below (group-level status, same source of truth); each cell is that ONE participant's own
+ * status (their own override + own submission, same classifyAssignmentStatus everything else in
+ * the app uses) so a per-participant pacing override still shows correctly even though the
+ * column itself is scoped by the group-level state. */
+function CompletionMatrix({
+  roster,
+  assignments,
+  matrix,
+  overridesByEnrollment,
+  now,
+}: {
+  roster: Array<{ enrollmentId: string | null; fullName: string }>;
+  assignments: AssignmentRow[];
+  matrix: SubmissionMatrix;
+  overridesByEnrollment: Map<string, OverrideRow>;
+  now: Date;
+}) {
+  const enrolled = roster.filter((p): p is typeof p & { enrollmentId: string } => p.enrollmentId !== null);
+  if (enrolled.length === 0 || assignments.length === 0) return null;
+
+  const columnLabel = (a: AssignmentRow) => `${a.formName}${a.meetingNumber ? ` · вст. ${a.meetingNumber}` : ""}`;
+
+  return (
+    <section className="mb-8">
+      <h2 className="text-xs uppercase tracking-wide text-mute mb-3">Кто заполнил</h2>
+      <div className="overflow-x-auto rounded border border-line bg-anthracite">
+        <table className="w-full text-xs border-collapse">
+          <thead>
+            <tr className="border-b border-line">
+              <th className="text-left px-3 py-2 text-mute font-normal whitespace-nowrap">Участник</th>
+              {assignments.map((a) => {
+                const overridesForAssignment = enrolled.filter((p) => {
+                  const submission = matrix.get(p.enrollmentId)?.get(a.assignmentId);
+                  const override = overridesByEnrollment.get(p.enrollmentId)?.find((o) => o.assignmentId === a.assignmentId);
+                  const status = classifyAssignmentStatus({
+                    openAt: a.openAt,
+                    closeAt: a.closeAt,
+                    submissionStatus: (submission?.status as "draft" | "submitted" | "reopened" | undefined) ?? null,
+                    now,
+                    override: override?.forceAvailable,
+                  });
+                  return status === "completed";
+                });
+                return (
+                  <th key={a.assignmentId} className="px-2 py-2 text-mute font-normal text-center whitespace-nowrap" title={columnLabel(a)}>
+                    <div className="max-w-[90px] truncate mx-auto">{columnLabel(a)}</div>
+                    <div className="text-[10px] text-mute/70 tabular-nums">
+                      {overridesForAssignment.length}/{enrolled.length}
+                    </div>
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+          <tbody>
+            {enrolled.map((p) => (
+              <tr key={p.enrollmentId} className="border-b border-line last:border-0">
+                <td className="px-3 py-2 text-sand whitespace-nowrap">{p.fullName}</td>
+                {assignments.map((a) => {
+                  const submission = matrix.get(p.enrollmentId)?.get(a.assignmentId);
+                  const override = overridesByEnrollment.get(p.enrollmentId)?.find((o) => o.assignmentId === a.assignmentId);
+                  const status = classifyAssignmentStatus({
+                    openAt: a.openAt,
+                    closeAt: a.closeAt,
+                    submissionStatus: (submission?.status as "draft" | "submitted" | "reopened" | undefined) ?? null,
+                    now,
+                    override: override?.forceAvailable,
+                  });
+                  const cell = MATRIX_CELL[status] ?? MATRIX_CELL.available;
+                  return (
+                    <td key={a.assignmentId} className={`px-2 py-2 text-center ${cell.className}`} title={cell.title}>
+                      {cell.symbol}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-[11px] text-mute mt-2">
+        ✓ отправлено · … черновик · – открыто, не начато · ✕ не отправлено, срок истёк
+      </p>
+    </section>
+  );
+}
 
 /** Lets admin open/close one specific assignment for just this participant — the mechanism
  * behind individually-paced progress instead of the whole group moving in lockstep. */
@@ -113,15 +212,19 @@ export default async function AdminGroupPage({ params }: { params: { groupId: st
   }
 
   const cycle = await getActiveCycleForGroup(group.id);
-  const [roster, assignments, overridesByEnrollment] = await Promise.all([
+  const [roster, assignments, overridesByEnrollment, submissionMatrix] = await Promise.all([
     getAdminRosterForGroup(group.id, cycle?.id ?? null),
     cycle ? getAssignmentsForCycle(cycle.id) : Promise.resolve([]),
     cycle
       ? getAssignmentOverridesForCycle(cycle.id)
       : Promise.resolve(new Map<string, OverrideRow>()),
+    cycle ? getSubmissionMatrixForCycle(cycle.id) : Promise.resolve(new Map<string, Map<string, { status: string; submittedAt: Date | null }>>()),
   ]);
 
   const now = new Date();
+  const openAssignments = assignments.filter(
+    (a) => classifyAssignmentStatus({ openAt: a.openAt, closeAt: a.closeAt, submissionStatus: null, now }) !== "unavailable"
+  );
 
   return (
     <main className="min-h-screen p-6 sm:p-8 max-w-[720px] mx-auto pb-16">
@@ -249,6 +352,16 @@ export default async function AdminGroupPage({ params }: { params: { groupId: st
             })}
           </div>
         </section>
+      )}
+
+      {cycle && (
+        <CompletionMatrix
+          roster={roster}
+          assignments={openAssignments}
+          matrix={submissionMatrix}
+          overridesByEnrollment={overridesByEnrollment}
+          now={now}
+        />
       )}
     </main>
   );

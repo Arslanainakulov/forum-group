@@ -141,6 +141,34 @@ export async function getAssignmentOverridesForCycle(cycleId: string) {
   return byEnrollment;
 }
 
+/**
+ * Who has (and hasn't) filled which quiz, for every participant of a cycle at once — the data
+ * behind the group page's completion matrix (requested 2026-08-06: admin had no way to see this
+ * without opening each participant's card one at a time). One query for every assignment in the
+ * cycle regardless of roster size; keyed enrollmentId → assignmentId → submission info, so the
+ * page can look up "did person X submit quiz Y" in O(1) instead of scanning.
+ */
+export async function getSubmissionMatrixForCycle(cycleId: string) {
+  const rows = await db
+    .select({
+      enrollmentId: formSubmissions.enrollmentId,
+      assignmentId: formSubmissions.assignmentId,
+      status: formSubmissions.status,
+      submittedAt: formSubmissions.submittedAt,
+    })
+    .from(formSubmissions)
+    .innerJoin(formAssignments, eq(formSubmissions.assignmentId, formAssignments.id))
+    .where(eq(formAssignments.cycleId, cycleId));
+
+  const byEnrollment = new Map<string, Map<string, { status: string; submittedAt: Date | null }>>();
+  for (const r of rows) {
+    const forEnrollment = byEnrollment.get(r.enrollmentId) ?? new Map();
+    forEnrollment.set(r.assignmentId, { status: r.status, submittedAt: r.submittedAt });
+    byEnrollment.set(r.enrollmentId, forEnrollment);
+  }
+  return byEnrollment;
+}
+
 export async function getActiveCycleForGroup(groupId: string) {
   const [cycle] = await db
     .select()
