@@ -56,6 +56,7 @@ export function QuizRunner({
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [validationError, setValidationError] = useState<string | null>(null);
   const [submitErrors, setSubmitErrors] = useState<string[] | null>(null);
+  const [submitNetworkError, setSubmitNetworkError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -156,6 +157,7 @@ export function QuizRunner({
   async function handleSubmit() {
     setSubmitting(true);
     setSubmitErrors(null);
+    setSubmitNetworkError(null);
     try {
       const result = await submitFormAction(submissionId);
       if (result.ok) {
@@ -165,6 +167,12 @@ export function QuizRunner({
         const idx = questions.findIndex((qq) => qq.key === result.errors[0]);
         if (idx >= 0) setStep(idx);
       }
+    } catch {
+      // A thrown network/server error here previously left the button just resetting to
+      // "Отправить" with zero explanation — no different from nothing having happened, so a
+      // participant would have no reason to suspect it hadn't gone through. Same recovery as the
+      // autosave error: it's safe to just try again, nothing was lost.
+      setSubmitNetworkError("Ошибка отправки — проверьте связь и попробуйте снова");
     } finally {
       setSubmitting(false);
     }
@@ -213,6 +221,7 @@ export function QuizRunner({
           Не заполнены обязательные вопросы: {submitErrors.join(", ")}
         </p>
       )}
+      {submitNetworkError && <p className="text-bordeaux text-sm mb-3">{submitNetworkError}</p>}
 
       <div className="flex items-center gap-2 text-xs text-mute mb-5 h-4" role="status">
         {saveState === "saving" && (

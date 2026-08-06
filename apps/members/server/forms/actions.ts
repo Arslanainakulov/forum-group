@@ -42,49 +42,59 @@ export async function saveAnswerAction(input: {
   }
 
   try {
-    const [submission] = await db
-      .select({ enrollmentId: formSubmissions.enrollmentId, status: formSubmissions.status })
-      .from(formSubmissions)
-      .where(eq(formSubmissions.id, input.submissionId))
-      .limit(1);
+    // Confirmed live (2026-08-06): a real participant hit "ошибка сохранения" mid-quiz. Nothing
+    // was actually lost — their answers were all there and they went on to submit successfully —
+    // but this function had 5-6 fully sequential DB round trips per single-field autosave, each
+    // paying the same cross-region (Vercel ↔ Tencent Singapore) latency documented elsewhere in
+    // this codebase. That's a real, elevated chance of a slow request timing out on a bad network
+    // moment, especially on a mobile connection. The submission lookup and "does an answer for
+    // this question already exist" lookup are independent — both only need input.submissionId/
+    // questionId, not each other's result — so they run in parallel instead of one after another.
+    const [[submission], [existing]] = await Promise.all([
+      db
+        .select({ enrollmentId: formSubmissions.enrollmentId, status: formSubmissions.status })
+        .from(formSubmissions)
+        .where(eq(formSubmissions.id, input.submissionId))
+        .limit(1),
+      db
+        .select({ id: formAnswers.id, revision: formAnswers.revision })
+        .from(formAnswers)
+        .where(and(eq(formAnswers.submissionId, input.submissionId), eq(formAnswers.questionId, input.questionId)))
+        .limit(1),
+    ]);
     if (!submission) return { ok: false, error: "not_found" };
 
     await requireParticipantEnrollment(actor, submission.enrollmentId);
 
     if (submission.status === "submitted") return { ok: false, error: "already_submitted" };
 
-    const [existing] = await db
-      .select({ id: formAnswers.id, revision: formAnswers.revision })
-      .from(formAnswers)
-      .where(and(eq(formAnswers.submissionId, input.submissionId), eq(formAnswers.questionId, input.questionId)))
-      .limit(1);
-
-    let newRevision: number;
-    if (!existing) {
-      const [inserted] = await db
-        .insert(formAnswers)
-        .values({ submissionId: input.submissionId, questionId: input.questionId, value: input.value, revision: 1 })
-        .returning({ revision: formAnswers.revision });
-      newRevision = inserted.revision;
-    } else {
-      // Optimistic concurrency: reject a write based on a stale read (0 = "never loaded before").
-      if (input.clientRevision !== 0 && input.clientRevision !== existing.revision) {
-        return { ok: false, error: "conflict" };
-      }
-      const [updated] = await db
-        .update(formAnswers)
-        .set({ value: input.value, revision: existing.revision + 1, savedAt: new Date() })
-        .where(eq(formAnswers.id, existing.id))
-        .returning({ revision: formAnswers.revision });
-      newRevision = updated.revision;
+    // Optimistic concurrency: reject a write based on a stale read (0 = "never loaded before").
+    // Checked before either write starts — no DB call needed to reject a stale write.
+    if (existing && input.clientRevision !== 0 && input.clientRevision !== existing.revision) {
+      return { ok: false, error: "conflict" };
     }
 
-    await db
-      .update(formSubmissions)
-      .set({ currentStep: input.step, updatedAt: new Date() })
-      .where(eq(formSubmissions.id, input.submissionId));
+    // The answer write and the submission's currentStep bookmark are independent writes to
+    // different rows — the latter doesn't need the former's result — so one round trip instead
+    // of two sequential ones.
+    const [answerRows] = await Promise.all([
+      existing
+        ? db
+            .update(formAnswers)
+            .set({ value: input.value, revision: existing.revision + 1, savedAt: new Date() })
+            .where(eq(formAnswers.id, existing.id))
+            .returning({ revision: formAnswers.revision })
+        : db
+            .insert(formAnswers)
+            .values({ submissionId: input.submissionId, questionId: input.questionId, value: input.value, revision: 1 })
+            .returning({ revision: formAnswers.revision }),
+      db
+        .update(formSubmissions)
+        .set({ currentStep: input.step, updatedAt: new Date() })
+        .where(eq(formSubmissions.id, input.submissionId)),
+    ]);
 
-    return { ok: true, revision: newRevision };
+    return { ok: true, revision: answerRows[0].revision };
   } catch (err) {
     if (err instanceof ForbiddenError || err instanceof UnauthenticatedError) return { ok: false, error: "forbidden" };
     logServerError("saveAnswerAction", err);
@@ -126,22 +136,25 @@ export async function submitFormAction(submissionId: string): Promise<SubmitForm
       .limit(1);
     if (!assignment) return { ok: false, errors: ["not_found"] };
 
-    const [template] = await db
-      .select({ type: formTemplates.type })
-      .from(formVersions)
-      .innerJoin(formTemplates, eq(formVersions.templateId, formTemplates.id))
-      .where(eq(formVersions.id, assignment.versionId))
-      .limit(1);
-
-    const questionRows = await db.select().from(formQuestions).where(eq(formQuestions.versionId, assignment.versionId));
-    const answerRows = await db.select().from(formAnswers).where(eq(formAnswers.submissionId, submissionId));
-    const answersByQuestion = new Map(answerRows.map((a) => [a.questionId, a.value]));
-
-    // Server-side re-validation — never trust the client to have enforced "required".
-    const [openCommitments, goalMetrics] = await Promise.all([
+    // template/questionRows/answerRows/openCommitments/goalMetrics were 4 sequential stages —
+    // none of them actually depend on each other's result, only on assignment.versionId/
+    // submissionId/submission.enrollmentId, all already known at this point. One round trip
+    // instead of four, same reasoning as saveAnswerAction above.
+    const [[template], questionRows, answerRows, openCommitments, goalMetrics] = await Promise.all([
+      db
+        .select({ type: formTemplates.type })
+        .from(formVersions)
+        .innerJoin(formTemplates, eq(formVersions.templateId, formTemplates.id))
+        .where(eq(formVersions.id, assignment.versionId))
+        .limit(1),
+      db.select().from(formQuestions).where(eq(formQuestions.versionId, assignment.versionId)),
+      db.select().from(formAnswers).where(eq(formAnswers.submissionId, submissionId)),
       getOpenCommitmentsForEnrollment(submission.enrollmentId),
       getGoalMetricsForEnrollment(submission.enrollmentId),
     ]);
+    const answersByQuestion = new Map(answerRows.map((a) => [a.questionId, a.value]));
+
+    // Server-side re-validation — never trust the client to have enforced "required".
     const requiredContext = { hasCommitments: openCommitments.length > 0, hasMetrics: goalMetrics.length > 0 };
 
     const missing: string[] = [];
