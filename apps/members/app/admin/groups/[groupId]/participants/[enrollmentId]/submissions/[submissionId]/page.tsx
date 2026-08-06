@@ -64,15 +64,11 @@ export default async function AdminSubmissionViewerPage({
     );
   }
 
-  const questionRows = await db
-    .select()
-    .from(formQuestions)
-    .where(eq(formQuestions.versionId, submission.versionId))
-    .orderBy(formQuestions.order);
-  const answerRows = await db
-    .select({ questionId: formAnswers.questionId, value: formAnswers.value })
-    .from(formAnswers)
-    .where(eq(formAnswers.submissionId, submission.id));
+  // Both only need submission.versionId/submission.id, already known — independent of each other.
+  const [questionRows, answerRows] = await Promise.all([
+    db.select().from(formQuestions).where(eq(formQuestions.versionId, submission.versionId)).orderBy(formQuestions.order),
+    db.select({ questionId: formAnswers.questionId, value: formAnswers.value }).from(formAnswers).where(eq(formAnswers.submissionId, submission.id)),
+  ]);
   const answersByQuestion = new Map(answerRows.map((a) => [a.questionId, a.value]));
 
   return (

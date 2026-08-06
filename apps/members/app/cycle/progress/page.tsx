@@ -111,18 +111,31 @@ async function FormsSection({
   const overrideByAssignment = new Map(overrideRows.map((o) => [o.assignmentId, o.forceAvailable]));
   const now = new Date();
 
+  // Explicit product requirement (2026-08-06): participants should only see quizzes that are
+  // actually open, not the full list of everything scheduled across the cycle — a roster of
+  // mostly "ещё не открыто" entries read as confusing/broken, not as a roadmap. "unavailable" is
+  // the one status that means "admin hasn't opened this yet"; every other status (available,
+  // draft, completed, overdue) reflects something the participant can act on or already did.
+  const visibleHistory = history
+    .map((h) => ({
+      ...h,
+      status: classifyAssignmentStatus({
+        openAt: h.openAt,
+        closeAt: h.closeAt,
+        submissionStatus: h.submissionStatus as "draft" | "submitted" | "reopened" | null,
+        now,
+        override: overrideByAssignment.get(h.assignmentId),
+      }),
+    }))
+    .filter((h) => h.status !== "unavailable");
+
   return (
     <section className="mb-6">
       <h3 className="text-xs uppercase tracking-wide text-mute mb-2">Анкеты</h3>
+      {visibleHistory.length === 0 && <p className="text-sand text-sm">Пока нет открытых анкет.</p>}
       <ul className="flex flex-col gap-2">
-        {history.map((h) => {
-          const status = classifyAssignmentStatus({
-            openAt: h.openAt,
-            closeAt: h.closeAt,
-            submissionStatus: h.submissionStatus as "draft" | "submitted" | "reopened" | null,
-            now,
-            override: overrideByAssignment.get(h.assignmentId),
-          });
+        {visibleHistory.map((h) => {
+          const status = h.status;
           const stateLabel = h.submissionStatus ? FORM_STATE_LABEL[h.submissionStatus] ?? h.submissionStatus : FORM_STATE_LABEL[status] ?? status;
           return (
             <li
@@ -188,9 +201,9 @@ export default async function ProgressPage() {
   // Re-derives access for every enrollment shown, including past/completed cycles — never trust
   // that "belongs to this membership" alone is enough without the same authorization check used
   // everywhere else (deactivated accounts, cross-account ids, etc. all still get rejected here).
-  for (const e of enrollments) {
-    await requireParticipantEnrollment(actor!, e.enrollmentId);
-  }
+  // Run in parallel, not one-after-another — each check is independent, and Promise.all still
+  // rejects (and this page still throws) the moment any single one fails, same as the loop did.
+  await Promise.all(enrollments.map((e) => requireParticipantEnrollment(actor!, e.enrollmentId)));
 
   return (
     <main className="min-h-screen p-6 sm:p-8 max-w-[640px] mx-auto pb-16">

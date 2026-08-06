@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "../db/client";
 import {
   paymentRecords,
@@ -212,7 +212,13 @@ export async function setAssignmentAvailabilityAction(
 
     const now = new Date();
     if (action === "open") {
-      await db.update(formAssignments).set({ openAt: now }).where(eq(formAssignments.id, assignmentId));
+      // Confirmed live bug (2026-08-06): clearing closeAt here is not optional. If this
+      // assignment was ever closed before (closeAt set to a past timestamp) and is now being
+      // reopened, leaving that stale closeAt in place makes openAt >= closeAt permanently — an
+      // inverted window that keeps the assignment stuck "overdue" no matter how many more times
+      // "Открыть" is clicked, since classifyAssignmentStatus checks closeAt independently of
+      // openAt. Reopening must mean genuinely open, not "open until whenever it was last closed".
+      await db.update(formAssignments).set({ openAt: now, closeAt: null }).where(eq(formAssignments.id, assignmentId));
     } else {
       await db.update(formAssignments).set({ closeAt: now }).where(eq(formAssignments.id, assignmentId));
     }
@@ -400,14 +406,29 @@ export async function wireUpAssignmentsForCycle(organizationId: string, cycleId:
   if (existing) return;
 
   const templates = await db.select().from(formTemplates).where(eq(formTemplates.organizationId, organizationId));
+  // Was one query per template (one extra round trip per form type — small in count but each one
+  // pays the full cross-region latency). Batched to a single query across all template ids, with
+  // the highest version number per type winning if a template somehow has more than one
+  // published version at once (shouldn't normally happen — published versions are meant to be
+  // immutable per the schema's own comment — but the old per-template `.limit(1)` had no
+  // ordering at all, i.e. picked an arbitrary one in that case; ordering by version desc is
+  // strictly more defined, never less correct).
   const versionByType = new Map<string, string>();
-  for (const template of templates) {
-    const [version] = await db
-      .select({ id: formVersions.id })
+  const templateIds = templates.map((t) => t.id);
+  if (templateIds.length > 0) {
+    const versionRows = await db
+      .select({ templateId: formVersions.templateId, id: formVersions.id, version: formVersions.version })
       .from(formVersions)
-      .where(and(eq(formVersions.templateId, template.id), eq(formVersions.status, "published")))
-      .limit(1);
-    if (version) versionByType.set(template.type, version.id);
+      .where(and(inArray(formVersions.templateId, templateIds), eq(formVersions.status, "published")))
+      .orderBy(desc(formVersions.version));
+    const versionByTemplate = new Map<string, string>();
+    for (const v of versionRows) {
+      if (!versionByTemplate.has(v.templateId)) versionByTemplate.set(v.templateId, v.id);
+    }
+    for (const template of templates) {
+      const versionId = versionByTemplate.get(template.id);
+      if (versionId) versionByType.set(template.type, versionId);
+    }
   }
 
   const rows: (typeof formAssignments.$inferInsert)[] = [];

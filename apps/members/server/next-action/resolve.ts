@@ -114,31 +114,38 @@ export async function resolveNextAction(enrollmentId: string, now = new Date()):
     .limit(1);
   if (!enrollment) return { kind: "none" };
 
-  const assignmentRows = await db
-    .select({
-      assignmentId: formAssignments.id,
-      required: formAssignments.required,
-      openAt: formAssignments.openAt,
-      closeAt: formAssignments.closeAt,
-      latePolicy: formAssignments.latePolicy,
-      formType: formTemplates.type,
-      formName: formTemplates.name,
-    })
-    .from(formAssignments)
-    .innerJoin(formVersions, eq(formAssignments.versionId, formVersions.id))
-    .innerJoin(formTemplates, eq(formVersions.templateId, formTemplates.id))
-    .where(eq(formAssignments.cycleId, enrollment.cycleId));
-
-  const submissionRows = await db
-    .select({ assignmentId: formSubmissions.assignmentId, status: formSubmissions.status })
-    .from(formSubmissions)
-    .where(eq(formSubmissions.enrollmentId, enrollmentId));
+  // These three only depend on enrollment.cycleId/enrollmentId, already resolved above — not on
+  // each other — so they run as one round trip instead of three sequential ones. Same for
+  // meetingRows below, folded into the same Promise.all.
+  const [assignmentRows, submissionRows, overrideRows, meetingRows] = await Promise.all([
+    db
+      .select({
+        assignmentId: formAssignments.id,
+        required: formAssignments.required,
+        openAt: formAssignments.openAt,
+        closeAt: formAssignments.closeAt,
+        latePolicy: formAssignments.latePolicy,
+        formType: formTemplates.type,
+        formName: formTemplates.name,
+      })
+      .from(formAssignments)
+      .innerJoin(formVersions, eq(formAssignments.versionId, formVersions.id))
+      .innerJoin(formTemplates, eq(formVersions.templateId, formTemplates.id))
+      .where(eq(formAssignments.cycleId, enrollment.cycleId)),
+    db
+      .select({ assignmentId: formSubmissions.assignmentId, status: formSubmissions.status })
+      .from(formSubmissions)
+      .where(eq(formSubmissions.enrollmentId, enrollmentId)),
+    db
+      .select({ assignmentId: formAssignmentOverrides.assignmentId, forceAvailable: formAssignmentOverrides.forceAvailable })
+      .from(formAssignmentOverrides)
+      .where(eq(formAssignmentOverrides.enrollmentId, enrollmentId)),
+    db
+      .select({ meetingId: meetings.id, number: meetings.number, scheduledAt: meetings.scheduledAt, status: meetings.status })
+      .from(meetings)
+      .where(and(eq(meetings.cycleId, enrollment.cycleId))),
+  ]);
   const submissionByAssignment = new Map(submissionRows.map((s) => [s.assignmentId, s.status]));
-
-  const overrideRows = await db
-    .select({ assignmentId: formAssignmentOverrides.assignmentId, forceAvailable: formAssignmentOverrides.forceAvailable })
-    .from(formAssignmentOverrides)
-    .where(eq(formAssignmentOverrides.enrollmentId, enrollmentId));
   const overrideByAssignment = new Map(overrideRows.map((o) => [o.assignmentId, o.forceAvailable]));
 
   const forms: FormActionCandidate[] = assignmentRows.map((a) => {
@@ -164,11 +171,6 @@ export async function resolveNextAction(enrollmentId: string, now = new Date()):
       }),
     };
   });
-
-  const meetingRows = await db
-    .select({ meetingId: meetings.id, number: meetings.number, scheduledAt: meetings.scheduledAt, status: meetings.status })
-    .from(meetings)
-    .where(and(eq(meetings.cycleId, enrollment.cycleId)));
 
   return pickNextAction(
     forms,

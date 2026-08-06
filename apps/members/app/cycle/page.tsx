@@ -84,66 +84,64 @@ export default async function CyclePage() {
   // this re-derives that the actor actually owns it.
   await requireParticipantEnrollment(actor!, enrollment.id);
 
-  const [group] = await db.select().from(groups).where(eq(groups.id, membership.groupId)).limit(1);
   const now = new Date();
 
-  const meetingRows = await db
-    .select()
-    .from(meetings)
-    .where(eq(meetings.cycleId, cycle.id))
-    .orderBy(meetings.number);
+  // None of these depend on each other's results — only on membership.groupId/cycle.id/
+  // enrollment.id, all already known at this point — so they're one round trip instead of ten
+  // sequential ones. Confirmed live (2026-08-06) that this mattered: the DB is in Singapore, the
+  // app's functions run in a different region, and every sequential await here was real,
+  // measured latency, not a rounding error.
+  const [
+    [group],
+    meetingRows,
+    nextAction,
+    [primaryGoal],
+    [payment],
+    documentRows,
+    commitmentRows,
+    assignmentRows,
+    submissionRows,
+    overrideRows,
+  ] = await Promise.all([
+    db.select().from(groups).where(eq(groups.id, membership.groupId)).limit(1),
+    db.select().from(meetings).where(eq(meetings.cycleId, cycle.id)).orderBy(meetings.number),
+    resolveNextAction(enrollment.id, now),
+    db
+      .select()
+      .from(goals)
+      .where(and(eq(goals.enrollmentId, enrollment.id), eq(goals.kind, "primary")))
+      .limit(1),
+    db.select().from(paymentRecords).where(eq(paymentRecords.enrollmentId, enrollment.id)).orderBy(paymentRecords.createdAt).limit(1),
+    db
+      .select()
+      .from(documents)
+      .where(and(eq(documents.cycleId, cycle.id), or(isNull(documents.enrollmentId), eq(documents.enrollmentId, enrollment.id)))),
+    getCommitmentsForEnrollment(enrollment.id),
+    db
+      .select({
+        meetingId: formAssignments.meetingId,
+        assignmentId: formAssignments.id,
+        openAt: formAssignments.openAt,
+        closeAt: formAssignments.closeAt,
+        formType: formTemplates.type,
+      })
+      .from(formAssignments)
+      .innerJoin(formVersions, eq(formAssignments.versionId, formVersions.id))
+      .innerJoin(formTemplates, eq(formVersions.templateId, formTemplates.id))
+      .where(and(eq(formAssignments.cycleId, cycle.id))),
+    db
+      .select({ assignmentId: formSubmissions.assignmentId, status: formSubmissions.status })
+      .from(formSubmissions)
+      .where(eq(formSubmissions.enrollmentId, enrollment.id)),
+    db
+      .select({ assignmentId: formAssignmentOverrides.assignmentId, forceAvailable: formAssignmentOverrides.forceAvailable })
+      .from(formAssignmentOverrides)
+      .where(eq(formAssignmentOverrides.enrollmentId, enrollment.id)),
+  ]);
 
   const nextMeeting = meetingRows.find((m) => m.status !== "cancelled" && m.scheduledAt.getTime() >= now.getTime());
   const currentMeetingNumber = nextMeeting?.number ?? meetingRows[meetingRows.length - 1]?.number ?? 1;
-
-  const nextAction = await resolveNextAction(enrollment.id, now);
-
-  const [primaryGoal] = await db
-    .select()
-    .from(goals)
-    .where(and(eq(goals.enrollmentId, enrollment.id), eq(goals.kind, "primary")))
-    .limit(1);
-
-  const [payment] = await db
-    .select()
-    .from(paymentRecords)
-    .where(eq(paymentRecords.enrollmentId, enrollment.id))
-    .orderBy(paymentRecords.createdAt)
-    .limit(1);
-
-  const documentRows = await db
-    .select()
-    .from(documents)
-    .where(
-      and(eq(documents.cycleId, cycle.id), or(isNull(documents.enrollmentId), eq(documents.enrollmentId, enrollment.id)))
-    );
-
-  const commitmentRows = await getCommitmentsForEnrollment(enrollment.id);
-
-  // For the route: each meeting's tied weekly/post_meeting assignment status, if any.
-  const assignmentRows = await db
-    .select({
-      meetingId: formAssignments.meetingId,
-      assignmentId: formAssignments.id,
-      openAt: formAssignments.openAt,
-      closeAt: formAssignments.closeAt,
-      formType: formTemplates.type,
-    })
-    .from(formAssignments)
-    .innerJoin(formVersions, eq(formAssignments.versionId, formVersions.id))
-    .innerJoin(formTemplates, eq(formVersions.templateId, formTemplates.id))
-    .where(and(eq(formAssignments.cycleId, cycle.id)));
-
-  const submissionRows = await db
-    .select({ assignmentId: formSubmissions.assignmentId, status: formSubmissions.status })
-    .from(formSubmissions)
-    .where(eq(formSubmissions.enrollmentId, enrollment.id));
   const submissionByAssignment = new Map(submissionRows.map((s) => [s.assignmentId, s.status]));
-
-  const overrideRows = await db
-    .select({ assignmentId: formAssignmentOverrides.assignmentId, forceAvailable: formAssignmentOverrides.forceAvailable })
-    .from(formAssignmentOverrides)
-    .where(eq(formAssignmentOverrides.enrollmentId, enrollment.id));
   const overrideByAssignment = new Map(overrideRows.map((o) => [o.assignmentId, o.forceAvailable]));
 
   const assignmentsByMeeting = new Map<string, { assignmentId: string; formType: string; status: AssignmentStatus }[]>();
@@ -304,7 +302,10 @@ export default async function CyclePage() {
             {meetingRows.map((m) => {
               const isPast = m.scheduledAt.getTime() < now.getTime();
               const isNext = nextMeeting?.id === m.id;
-              const forms = assignmentsByMeeting.get(m.id) ?? [];
+              // Same "only show open quizzes" rule as /cycle/progress's Анкеты list — an
+              // "unavailable" badge next to a future meeting date is redundant noise, not
+              // useful roadmap context; the date and topic alone already convey "not yet".
+              const forms = (assignmentsByMeeting.get(m.id) ?? []).filter((f) => f.status !== "unavailable");
               return (
                 <li key={m.id} className="relative pl-6 py-3">
                   <span

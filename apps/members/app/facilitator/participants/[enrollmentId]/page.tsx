@@ -29,17 +29,19 @@ export default async function ParticipantCardPage({ params }: { params: { enroll
     throw err;
   }
 
-  const [cycle] = await db.select().from(cycles).where(eq(cycles.id, managed.cycleId)).limit(1);
-  const [goal] = await db
-    .select()
-    .from(goals)
-    .where(and(eq(goals.enrollmentId, managed.enrollmentId), eq(goals.kind, "primary")))
-    .limit(1);
-
-  const [commitments, payments, docs, submissions] = await Promise.all([
+  // cycle/goal/docs only need managed.cycleId/enrollmentId, already known (managed.cycleId is
+  // the same id the old sequential `cycle` lookup below would have resolved to) — one round trip
+  // instead of several sequential ones.
+  const [[cycle], [goal], commitments, payments, docs, submissions] = await Promise.all([
+    db.select().from(cycles).where(eq(cycles.id, managed.cycleId)).limit(1),
+    db
+      .select()
+      .from(goals)
+      .where(and(eq(goals.enrollmentId, managed.enrollmentId), eq(goals.kind, "primary")))
+      .limit(1),
     getCommitmentsForEnrollment(managed.enrollmentId),
     getPaymentsForEnrollment(managed.enrollmentId),
-    cycle ? getDocumentsForCycle(cycle.id, managed.enrollmentId) : Promise.resolve([]),
+    getDocumentsForCycle(managed.cycleId, managed.enrollmentId),
     getSubmissionsForEnrollment(managed.enrollmentId),
   ]);
 

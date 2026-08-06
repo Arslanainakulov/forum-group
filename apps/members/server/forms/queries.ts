@@ -97,17 +97,22 @@ export async function loadFormContext(actor: Actor, assignmentId: string): Promi
 
   await requireParticipantEnrollment(actor, enrollment.id);
 
-  const questionRows = await db
-    .select()
-    .from(formQuestions)
-    .where(eq(formQuestions.versionId, row.versionId))
-    .orderBy(formQuestions.order);
-
-  const [submission] = await db
-    .select({ id: formSubmissions.id, status: formSubmissions.status, currentStep: formSubmissions.currentStep })
-    .from(formSubmissions)
-    .where(and(eq(formSubmissions.assignmentId, assignmentId), eq(formSubmissions.enrollmentId, enrollment.id)))
-    .limit(1);
+  // questionRows/submission/override only need row.versionId/assignmentId/enrollment.id, already
+  // known — none of them depend on each other, so one round trip instead of three sequential
+  // ones. answerRows is the one real dependency (needs submission.id), fetched right after.
+  const [questionRows, [submission], [override]] = await Promise.all([
+    db.select().from(formQuestions).where(eq(formQuestions.versionId, row.versionId)).orderBy(formQuestions.order),
+    db
+      .select({ id: formSubmissions.id, status: formSubmissions.status, currentStep: formSubmissions.currentStep })
+      .from(formSubmissions)
+      .where(and(eq(formSubmissions.assignmentId, assignmentId), eq(formSubmissions.enrollmentId, enrollment.id)))
+      .limit(1),
+    db
+      .select({ forceAvailable: formAssignmentOverrides.forceAvailable })
+      .from(formAssignmentOverrides)
+      .where(and(eq(formAssignmentOverrides.assignmentId, assignmentId), eq(formAssignmentOverrides.enrollmentId, enrollment.id)))
+      .limit(1),
+  ]);
 
   const answers: Record<string, unknown> = {};
   const answerRevisions: Record<string, number> = {};
@@ -121,17 +126,6 @@ export async function loadFormContext(actor: Actor, assignmentId: string): Promi
       answerRevisions[a.questionId] = a.revision;
     }
   }
-
-  const [override] = await db
-    .select({ forceAvailable: formAssignmentOverrides.forceAvailable })
-    .from(formAssignmentOverrides)
-    .where(
-      and(
-        eq(formAssignmentOverrides.assignmentId, assignmentId),
-        eq(formAssignmentOverrides.enrollmentId, enrollment.id)
-      )
-    )
-    .limit(1);
 
   const status = classifyAssignmentStatus({
     openAt: row.openAt,

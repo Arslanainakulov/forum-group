@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "../db/client";
 import {
   groups,
@@ -37,51 +37,57 @@ export type RosterEntry = {
 };
 
 export async function getRosterForGroup(groupId: string, cycleId: string | null): Promise<RosterEntry[]> {
-  const members = await db
-    .select({
-      membershipId: groupMemberships.id,
-      profileId: profiles.id,
-      fullName: profiles.fullName,
-      email: profiles.email,
-      accessStatus: profiles.accessStatus,
-      lastLoginAt: profiles.lastLoginAt,
-    })
-    .from(groupMemberships)
-    .innerJoin(profiles, eq(groupMemberships.profileId, profiles.id))
-    .where(and(eq(groupMemberships.groupId, groupId), eq(groupMemberships.role, "participant")));
+  // Same fix as server/admin/queries.ts's getAdminRosterForGroup, same reason: this used to be a
+  // sequential "1-2 queries per member" loop, which with the DB in a different region than the
+  // app's functions turned into multi-second-plus page loads for a real-size roster. Batched to
+  // 3 queries total regardless of roster size.
+  const [members, enrollmentRows] = await Promise.all([
+    db
+      .select({
+        membershipId: groupMemberships.id,
+        profileId: profiles.id,
+        fullName: profiles.fullName,
+        email: profiles.email,
+        accessStatus: profiles.accessStatus,
+        lastLoginAt: profiles.lastLoginAt,
+      })
+      .from(groupMemberships)
+      .innerJoin(profiles, eq(groupMemberships.profileId, profiles.id))
+      .where(and(eq(groupMemberships.groupId, groupId), eq(groupMemberships.role, "participant"))),
+    cycleId
+      ? db
+          .select({ id: cycleEnrollments.id, groupMembershipId: cycleEnrollments.groupMembershipId })
+          .from(cycleEnrollments)
+          .where(eq(cycleEnrollments.cycleId, cycleId))
+      : Promise.resolve([]),
+  ]);
+  const enrollmentByMembership = new Map(enrollmentRows.map((e) => [e.groupMembershipId, e.id]));
 
-  const roster: RosterEntry[] = [];
-  for (const m of members) {
-    let enrollmentId: string | null = null;
-    let paymentStatus: string | null = null;
-    if (cycleId) {
-      const [enrollment] = await db
-        .select({ id: cycleEnrollments.id })
-        .from(cycleEnrollments)
-        .where(and(eq(cycleEnrollments.cycleId, cycleId), eq(cycleEnrollments.groupMembershipId, m.membershipId)))
-        .limit(1);
-      if (enrollment) {
-        enrollmentId = enrollment.id;
-        const [payment] = await db
-          .select({ status: paymentRecords.status })
-          .from(paymentRecords)
-          .where(eq(paymentRecords.enrollmentId, enrollment.id))
-          .orderBy(paymentRecords.createdAt)
-          .limit(1);
-        paymentStatus = payment?.status ?? null;
-      }
+  const enrollmentIds = [...enrollmentByMembership.values()];
+  const paymentByEnrollment = new Map<string, string>();
+  if (enrollmentIds.length > 0) {
+    const paymentRows = await db
+      .select({ status: paymentRecords.status, enrollmentId: paymentRecords.enrollmentId, createdAt: paymentRecords.createdAt })
+      .from(paymentRecords)
+      .where(inArray(paymentRecords.enrollmentId, enrollmentIds))
+      .orderBy(paymentRecords.createdAt);
+    for (const p of paymentRows) {
+      if (!paymentByEnrollment.has(p.enrollmentId)) paymentByEnrollment.set(p.enrollmentId, p.status);
     }
-    roster.push({
+  }
+
+  return members.map((m) => {
+    const enrollmentId = enrollmentByMembership.get(m.membershipId) ?? null;
+    return {
       membershipId: m.membershipId,
       enrollmentId,
       fullName: m.fullName,
       email: m.email,
       accessStatus: m.accessStatus,
       lastLoginAt: m.lastLoginAt,
-      paymentStatus,
-    });
-  }
-  return roster;
+      paymentStatus: enrollmentId ? paymentByEnrollment.get(enrollmentId) ?? null : null,
+    };
+  });
 }
 
 export async function getNextMeetingForCycle(cycleId: string) {

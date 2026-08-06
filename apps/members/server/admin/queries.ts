@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "../db/client";
 import {
   groups,
@@ -41,45 +41,59 @@ export async function requireManagedGroup(actor: Actor, groupId: string) {
 }
 
 export async function getAdminRosterForGroup(groupId: string, cycleId: string | null) {
-  const members = await db
-    .select({
-      membershipId: groupMemberships.id,
-      profileId: profiles.id,
-      fullName: profiles.fullName,
-      email: profiles.email,
-      phone: profiles.phone,
-      company: profiles.company,
-      accessStatus: profiles.accessStatus,
-    })
-    .from(groupMemberships)
-    .innerJoin(profiles, eq(groupMemberships.profileId, profiles.id))
-    .where(and(eq(groupMemberships.groupId, groupId), eq(groupMemberships.role, "participant")));
+  // Was a sequential "1-2 queries per member" loop — with the DB in Singapore and the app's
+  // functions in a different region (confirmed live 2026-08-06: this exact page took ~11s to
+  // load for a 12-person group), every extra sequential round trip is real, measured latency,
+  // not a rounding error. Batched to 3 queries total regardless of roster size: members, then
+  // every enrollment for this cycle in one shot, then every payment for those enrollments in
+  // one shot, joined in memory.
+  // members and enrollmentRows don't depend on each other (the latter only needs cycleId) —
+  // fetched in parallel rather than one-after-another.
+  const [members, enrollmentRows] = await Promise.all([
+    db
+      .select({
+        membershipId: groupMemberships.id,
+        profileId: profiles.id,
+        fullName: profiles.fullName,
+        email: profiles.email,
+        phone: profiles.phone,
+        company: profiles.company,
+        accessStatus: profiles.accessStatus,
+      })
+      .from(groupMemberships)
+      .innerJoin(profiles, eq(groupMemberships.profileId, profiles.id))
+      .where(and(eq(groupMemberships.groupId, groupId), eq(groupMemberships.role, "participant"))),
+    cycleId
+      ? db
+          .select({ id: cycleEnrollments.id, groupMembershipId: cycleEnrollments.groupMembershipId })
+          .from(cycleEnrollments)
+          .where(eq(cycleEnrollments.cycleId, cycleId))
+      : Promise.resolve([]),
+  ]);
 
-  const roster = [];
-  for (const m of members) {
-    let enrollmentId: string | null = null;
-    let paymentId: string | null = null;
-    let paymentStatus: string | null = null;
-    if (cycleId) {
-      const [enrollment] = await db
-        .select({ id: cycleEnrollments.id })
-        .from(cycleEnrollments)
-        .where(and(eq(cycleEnrollments.cycleId, cycleId), eq(cycleEnrollments.groupMembershipId, m.membershipId)))
-        .limit(1);
-      if (enrollment) {
-        enrollmentId = enrollment.id;
-        const [payment] = await db
-          .select({ id: paymentRecords.id, status: paymentRecords.status })
-          .from(paymentRecords)
-          .where(eq(paymentRecords.enrollmentId, enrollment.id))
-          .orderBy(paymentRecords.createdAt)
-          .limit(1);
-        paymentId = payment?.id ?? null;
-        paymentStatus = payment?.status ?? null;
-      }
+  const enrollmentByMembership = new Map<string, string>();
+  for (const e of enrollmentRows) enrollmentByMembership.set(e.groupMembershipId, e.id);
+
+  const paymentByEnrollment = new Map<string, { id: string; status: string }>();
+  const enrollmentIds = [...enrollmentByMembership.values()];
+  if (enrollmentIds.length > 0) {
+    const paymentRows = await db
+      .select({ id: paymentRecords.id, status: paymentRecords.status, enrollmentId: paymentRecords.enrollmentId, createdAt: paymentRecords.createdAt })
+      .from(paymentRecords)
+      .where(inArray(paymentRecords.enrollmentId, enrollmentIds))
+      .orderBy(paymentRecords.createdAt);
+    // Earliest per enrollment, matching the original per-member query's `.limit(1)` after
+    // `orderBy(createdAt)` — first row wins, later ones for the same enrollment are ignored.
+    for (const p of paymentRows) {
+      if (!paymentByEnrollment.has(p.enrollmentId)) paymentByEnrollment.set(p.enrollmentId, { id: p.id, status: p.status });
     }
-    roster.push({ ...m, enrollmentId, paymentId, paymentStatus });
   }
+
+  const roster = members.map((m) => {
+    const enrollmentId = enrollmentByMembership.get(m.membershipId) ?? null;
+    const payment = enrollmentId ? paymentByEnrollment.get(enrollmentId) : undefined;
+    return { ...m, enrollmentId, paymentId: payment?.id ?? null, paymentStatus: payment?.status ?? null };
+  });
   return roster;
 }
 

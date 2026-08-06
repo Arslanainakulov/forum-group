@@ -36,14 +36,13 @@ export default async function AdminParticipantSubmissionsPage({
     throw err;
   }
 
-  const [cycle] = await db.select().from(cycles).where(eq(cycles.id, managed.cycleId)).limit(1);
-  const [goal] = await db
-    .select()
-    .from(goals)
-    .where(and(eq(goals.enrollmentId, managed.enrollmentId), eq(goals.kind, "primary")))
-    .limit(1);
-
-  const [commitments, submissions] = await Promise.all([
+  const [[cycle], [goal], commitments, submissions] = await Promise.all([
+    db.select().from(cycles).where(eq(cycles.id, managed.cycleId)).limit(1),
+    db
+      .select()
+      .from(goals)
+      .where(and(eq(goals.enrollmentId, managed.enrollmentId), eq(goals.kind, "primary")))
+      .limit(1),
     getCommitmentsForEnrollment(managed.enrollmentId),
     getSubmissionsForEnrollment(managed.enrollmentId),
   ]);
