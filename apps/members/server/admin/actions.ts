@@ -485,6 +485,32 @@ export type CreateCycleResult = { ok: true; cycleId: string } | { ok: false; err
  * without this, the cycle would exist but there would be nothing for admin to open/close at all.
  * A group can have at most one *active* cycle at a time in the current UI/queries, so this
  * refuses to create a second one instead of silently allowing an ambiguous state. */
+/**
+ * Enrolls every currently-active participant of a group into a cycle of that group.
+ * Confirmed live (2026-08-06) that this was missing entirely: createCycleAction created the
+ * cycle/meetings/assignments but never enrolled anyone already in the group — only
+ * addParticipantAction created a cycleEnrollments row, and only for people added AFTER a cycle
+ * already existed. Every one of Группа 1's 12 real participants (added to the group, then the
+ * cycle was created afterwards — the normal order of operations) had zero cycle_enrollments
+ * rows as a result: /cycle showed "Цикл ещё не назначен" for every one of them, which is what
+ * "boss doesn't see quizzes, nothing opens" actually was — the assignment-status bug fixed
+ * alongside this one was real too, but nobody without an enrollment ever got far enough to hit
+ * it. onConflictDoNothing makes this safe to call again (e.g. from a backfill) without
+ * duplicating rows for members already enrolled.
+ */
+export async function enrollExistingMembersForCycle(groupId: string, cycleId: string): Promise<void> {
+  const activeMembers = await db
+    .select({ id: groupMemberships.id })
+    .from(groupMemberships)
+    .where(and(eq(groupMemberships.groupId, groupId), eq(groupMemberships.role, "participant"), eq(groupMemberships.status, "active")));
+  if (activeMembers.length === 0) return;
+
+  await db
+    .insert(cycleEnrollments)
+    .values(activeMembers.map((m) => ({ cycleId, groupMembershipId: m.id })))
+    .onConflictDoNothing({ target: [cycleEnrollments.cycleId, cycleEnrollments.groupMembershipId] });
+}
+
 export async function createCycleAction(groupId: string, number: number, startOn: string): Promise<CreateCycleResult> {
   let actor;
   try {
@@ -531,7 +557,10 @@ export async function createCycleAction(groupId: string, number: number, startOn
       .returning();
     meetingRows.sort((a, b) => a.number - b.number);
 
-    await wireUpAssignmentsForCycle(group.organizationId, cycle.id, meetingRows);
+    await Promise.all([
+      wireUpAssignmentsForCycle(group.organizationId, cycle.id, meetingRows),
+      enrollExistingMembersForCycle(groupId, cycle.id),
+    ]);
 
     await logAudit(group.organizationId, actor.profileId, "create_cycle", "cycle", cycle.id);
     return { ok: true, cycleId: cycle.id };
