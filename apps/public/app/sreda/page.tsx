@@ -343,7 +343,6 @@ export default function SredaPage() {
               <h3>Танат Сарсенов</h3>
               <div className="role">Методология, групповая терапия</div>
               <ul>
-                <li>Агрессия — моя специализация</li>
                 <li>Психолог, гештальт-терапевт МГИ, групповой терапевт</li>
                 <li>CEPMLP, University of Dundee</li>
                 <li>Учредитель производственной компании Metako</li>
@@ -432,12 +431,12 @@ export default function SredaPage() {
           <div className="terms">
             <div className="t">
               <div className="k">Дата и время</div>
-              <div className="v">14 августа · 10:00–21:00</div>
+              <div className="v">14 августа · 11:00–18:00</div>
             </div>
             <div className="t">
               <div className="k">Место</div>
               <div className="v">
-                <span className="placeholder">адрес уточняется</span>
+                <span className="placeholder">адрес предоставится после внесения предоплаты</span>
               </div>
             </div>
             <div className="t">
@@ -446,7 +445,10 @@ export default function SredaPage() {
             </div>
             <div className="t">
               <div className="k">Участники</div>
-              <div className="v">Мужчины и женщины старше 25 лет</div>
+              <div className="v">
+                Зрелые, готовые люди, которые сталкиваются с вызовами в бизнесе, на работе, в семье и
+                личной жизни
+              </div>
             </div>
             <div className="t">
               <div className="k">Стоимость</div>
