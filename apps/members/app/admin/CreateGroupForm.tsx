@@ -2,6 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { createGroupAction, type CreateGroupResult } from "../../server/admin/actions";
+import { inputClassCompact } from "../_components/ui/Input";
+import { Button } from "../_components/ui/Button";
 
 const ERROR_LABELS: Record<string, string> = {
   invalid_number: "Номер группы должен быть положительным числом.",
@@ -17,7 +19,7 @@ export function CreateGroupForm() {
 
   return (
     <section className="mt-8 pt-6 border-t border-line">
-      <h2 className="text-xs uppercase tracking-wide text-mute mb-3">Создать группу</h2>
+      <p className="font-mono text-[11px] tracking-[0.14em] uppercase text-mute mb-3">Создать группу</p>
       <form
         className="flex flex-wrap gap-2 items-center"
         action={(formData) => {
@@ -29,27 +31,14 @@ export function CreateGroupForm() {
           });
         }}
       >
-        <input
-          name="number"
-          type="number"
-          min={1}
-          placeholder="№"
-          required
-          className="w-20 px-2 py-1 rounded bg-ink border border-line text-xs text-sand"
-        />
-        <input
-          name="name"
-          type="text"
-          placeholder="Форум-группа №…"
-          required
-          className="px-2 py-1 rounded bg-ink border border-line text-xs text-sand"
-        />
-        <button type="submit" disabled={pending} className="px-3 py-1 rounded border border-line text-xs text-sand disabled:opacity-50">
+        <input name="number" type="number" min={1} placeholder="№" required className={`w-20 ${inputClassCompact}`} />
+        <input name="name" type="text" placeholder="Форум-группа №…" required className={inputClassCompact} />
+        <Button type="submit" variant="utility" size="xs" disabled={pending}>
           {pending ? "Создаём…" : "Создать"}
-        </button>
+        </Button>
       </form>
-      {result && !result.ok && <p className="text-xs text-bordeaux mt-2">{ERROR_LABELS[result.error] ?? result.error}</p>}
-      {result?.ok && <p className="text-xs text-sand mt-2">Группа создана — обновите страницу.</p>}
+      {result && !result.ok && <p className="text-xs text-[#e0a08f] mt-2 step-enter">{ERROR_LABELS[result.error] ?? result.error}</p>}
+      {result?.ok && <p className="text-xs text-brass mt-2 step-enter">Группа создана — обновите страницу.</p>}
     </section>
   );
 }

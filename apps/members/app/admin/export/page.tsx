@@ -30,24 +30,26 @@ export default async function ExportPage() {
 
   return (
     <main className="min-h-screen p-6 sm:p-8 max-w-[560px] mx-auto">
-      <AccountBar />
-      <a href="/admin" className="text-xs text-mute underline">
-        ← Админка
-      </a>
-      <h1 className="font-serif text-h3 mt-2 mb-6">Экспорт данных цикла</h1>
-      <ul className="flex flex-col gap-2">
-        {orgCycles.map((c) => (
-          <li key={c.cycleId}>
-            <a href={`/admin/export/${c.cycleId}`} className="text-sand text-sm underline">
-              {c.groupName} · цикл №{c.number} ({c.status}) — скачать JSON
-            </a>
-          </li>
-        ))}
-      </ul>
-      <p className="text-xs text-mute mt-6">
-        Экспорт включает участников, цели, обещания, статусы оплат и статусы отправленных
-        анкет. Не включает содержимое отдельных ответов, пароли, токены или другие секреты.
-      </p>
+      <div className="step-enter">
+        <AccountBar />
+        <a href="/admin" className="text-xs text-mute underline hover:text-sand transition-colors">
+          ← Админка
+        </a>
+        <h1 className="font-serif text-h3 mt-2 mb-6">Экспорт данных цикла</h1>
+        <ul className="flex flex-col gap-2">
+          {orgCycles.map((c) => (
+            <li key={c.cycleId}>
+              <a href={`/admin/export/${c.cycleId}`} className="text-sand text-sm underline hover:text-paper transition-colors">
+                {c.groupName} · цикл №{c.number} ({c.status}) — скачать JSON
+              </a>
+            </li>
+          ))}
+        </ul>
+        <p className="text-xs text-mute mt-6">
+          Экспорт включает участников, цели, обещания, статусы оплат и статусы отправленных
+          анкет. Не включает содержимое отдельных ответов, пароли, токены или другие секреты.
+        </p>
+      </div>
     </main>
   );
 }

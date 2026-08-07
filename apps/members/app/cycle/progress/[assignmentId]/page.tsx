@@ -24,23 +24,25 @@ export default async function MyAnswersPage({ params }: { params: { assignmentId
 
   return (
     <main className="min-h-screen p-6 sm:p-8 max-w-[640px] mx-auto pb-16">
-      <AccountBar />
-      <a href="/cycle/progress" className="text-xs text-mute underline">
-        ← Мой прогресс
-      </a>
-      <h1 className="font-serif text-h3 mt-2 mb-6">{context.formName}</h1>
+      <div className="step-enter">
+        <AccountBar />
+        <a href="/cycle/progress" className="text-xs text-mute underline hover:text-sand transition-colors">
+          ← Мой прогресс
+        </a>
+        <h1 className="font-serif text-h3 mt-2 mb-6">{context.formName}</h1>
 
-      <div className="flex flex-col gap-4">
-        {context.questions
-          // Marked facilitator-only in the source questionnaire (e.g. Точка А · A22a conflict
-          // of interest) — visible to the facilitator's own review, not reflected back here.
-          .filter((q) => q.type !== "system_field" && q.config.visibility !== "facilitator_only")
-          .map((q) => (
-            <div key={q.id} className="border-b border-line pb-3">
-              <p className="text-xs text-mute mb-1">{q.text}</p>
-              <p className="text-sand text-sm">{formatAnswerForDisplay(context.answers[q.id], q.type)}</p>
-            </div>
-          ))}
+        <div className="flex flex-col gap-4">
+          {context.questions
+            // Marked facilitator-only in the source questionnaire (e.g. Точка А · A22a conflict
+            // of interest) — visible to the facilitator's own review, not reflected back here.
+            .filter((q) => q.type !== "system_field" && q.config.visibility !== "facilitator_only")
+            .map((q) => (
+              <div key={q.id} className="border-b border-line pb-3">
+                <p className="text-xs text-mute mb-1">{q.text}</p>
+                <p className="text-sand text-sm">{formatAnswerForDisplay(context.answers[q.id], q.type)}</p>
+              </div>
+            ))}
+        </div>
       </div>
     </main>
   );

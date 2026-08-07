@@ -207,27 +207,29 @@ export default async function ProgressPage() {
 
   return (
     <main className="min-h-screen p-6 sm:p-8 max-w-[640px] mx-auto pb-16">
-      <AccountBar />
-      <a href="/cycle" className="text-xs text-mute underline">
-        ← Мой цикл
-      </a>
-      <h1 className="font-serif text-h3 mt-2 mb-8">Мой прогресс</h1>
+      <div className="step-enter">
+        <AccountBar />
+        <a href="/cycle" className="text-xs text-mute underline hover:text-sand transition-colors">
+          ← Мой цикл
+        </a>
+        <h1 className="font-serif text-h3 mt-2 mb-8">Мой прогресс</h1>
 
-      {enrollments.map((e) => {
-        const isActive = e.cycleStatus === "active";
-        const heading = isActive
-          ? `Текущий цикл №${e.cycleNumber}`
-          : `Цикл №${e.cycleNumber} (${CYCLE_STATUS_LABEL[e.cycleStatus] ?? e.cycleStatus})`;
-        return (
-          <div key={e.enrollmentId}>
-            {isActive && <FormsSection cycleId={e.cycleId} enrollmentId={e.enrollmentId} timezone={e.cycleTimezone} />}
-            <CycleSection enrollmentId={e.enrollmentId} timezone={e.cycleTimezone} heading={heading} />
-            {!isActive && (
-              <FormsSection cycleId={e.cycleId} enrollmentId={e.enrollmentId} timezone={e.cycleTimezone} />
-            )}
-          </div>
-        );
-      })}
+        {enrollments.map((e) => {
+          const isActive = e.cycleStatus === "active";
+          const heading = isActive
+            ? `Текущий цикл №${e.cycleNumber}`
+            : `Цикл №${e.cycleNumber} (${CYCLE_STATUS_LABEL[e.cycleStatus] ?? e.cycleStatus})`;
+          return (
+            <div key={e.enrollmentId}>
+              {isActive && <FormsSection cycleId={e.cycleId} enrollmentId={e.enrollmentId} timezone={e.cycleTimezone} />}
+              <CycleSection enrollmentId={e.enrollmentId} timezone={e.cycleTimezone} heading={heading} />
+              {!isActive && (
+                <FormsSection cycleId={e.cycleId} enrollmentId={e.enrollmentId} timezone={e.cycleTimezone} />
+              )}
+            </div>
+          );
+        })}
+      </div>
     </main>
   );
 }

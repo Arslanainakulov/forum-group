@@ -13,8 +13,10 @@ import {
   profiles,
   formAssignments,
   formAssignmentOverrides,
+  formSubmissions,
   formTemplates,
   formVersions,
+  goals,
   auditEvents,
 } from "../db/schema";
 import { requireAuthenticated } from "../auth/current-actor";
@@ -323,6 +325,78 @@ export async function setAssignmentOverrideFormAction(
     await setAssignmentOverrideAction(enrollmentId, assignmentId, mode);
   }
   revalidatePath(`/admin/groups/${groupId}`);
+}
+
+/**
+ * Reopens a participant's already-submitted "Цель на цикл" form for editing — the admin side of
+ * the goal-change feature (server/goals/actions.ts has the participant side: a self-service
+ * minor reword, or a request for this). Flips formSubmissions.status to 'reopened', a value the
+ * schema already defined (see its comment) but nothing ever set until now; classifyAssignmentStatus
+ * already treats it like 'draft' (fillable), and submitFormAction's existing goals-projection
+ * upsert already handles a resubmission correctly — no changes needed to either. Deliberately
+ * admin-only, not participant-self-service: /cycle/forms/[assignmentId]/page.tsx already tells a
+ * participant "изменить её может только администратор, переоткрыв форму" for any submitted form,
+ * so a goal reopen goes through the same door as everything else that copy describes.
+ */
+export async function reopenGoalsSubmissionAction(enrollmentId: string, groupId: string): Promise<ActionResult> {
+  let actor;
+  try {
+    actor = await requireAuthenticated();
+  } catch {
+    return { ok: false, error: "forbidden" };
+  }
+
+  try {
+    const [enrollment] = await db
+      .select({ id: cycleEnrollments.id, cycleId: cycleEnrollments.cycleId })
+      .from(cycleEnrollments)
+      .where(eq(cycleEnrollments.id, enrollmentId))
+      .limit(1);
+    if (!enrollment) return { ok: false, error: "not_found" };
+
+    const [cycle] = await db.select({ groupId: cycles.groupId }).from(cycles).where(eq(cycles.id, enrollment.cycleId)).limit(1);
+    if (!cycle) return { ok: false, error: "not_found" };
+    const group = await requireManagedGroup(actor, cycle.groupId);
+
+    const [row] = await db
+      .select({ submissionId: formSubmissions.id, status: formSubmissions.status, goalId: goals.id })
+      .from(formAssignments)
+      .innerJoin(formVersions, eq(formAssignments.versionId, formVersions.id))
+      .innerJoin(formTemplates, eq(formVersions.templateId, formTemplates.id))
+      .innerJoin(
+        formSubmissions,
+        and(eq(formSubmissions.assignmentId, formAssignments.id), eq(formSubmissions.enrollmentId, enrollmentId))
+      )
+      .leftJoin(goals, and(eq(goals.enrollmentId, enrollmentId), eq(goals.kind, "primary")))
+      .where(and(eq(formAssignments.cycleId, enrollment.cycleId), eq(formTemplates.type, "goals")))
+      .limit(1);
+    if (!row) return { ok: false, error: "not_found" };
+    if (row.status !== "submitted") return { ok: false, error: "not_submitted" };
+
+    await db.update(formSubmissions).set({ status: "reopened", updatedAt: new Date() }).where(eq(formSubmissions.id, row.submissionId));
+
+    if (row.goalId) {
+      await db.insert(auditEvents).values({
+        organizationId: group.organizationId,
+        actorProfileId: actor.profileId,
+        action: "goal_reopen_granted",
+        entityType: "goal",
+        entityId: row.goalId,
+        reason: null,
+      });
+    }
+
+    revalidatePath(`/admin/groups/${groupId}`);
+    return { ok: true };
+  } catch (err) {
+    if (err instanceof ForbiddenError || err instanceof UnauthenticatedError) return { ok: false, error: "forbidden" };
+    console.error("[admin] reopenGoalsSubmissionAction:", err instanceof Error ? err.message : "unknown error");
+    return { ok: false, error: "server_error" };
+  }
+}
+
+export async function reopenGoalsSubmissionFormAction(enrollmentId: string, groupId: string): Promise<void> {
+  await reopenGoalsSubmissionAction(enrollmentId, groupId);
 }
 
 /** Re-derives the actor's own admin organization — never trusts an organizationId supplied by

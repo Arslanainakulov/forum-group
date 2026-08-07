@@ -2,6 +2,8 @@
 
 import { useRef, useState, useTransition } from "react";
 import { addParticipantAction, type AddParticipantResult } from "../../../../server/admin/actions";
+import { inputClassCompact } from "../../../_components/ui/Input";
+import { Button } from "../../../_components/ui/Button";
 
 const ERROR_LABELS: Record<string, string> = {
   invalid_name: "Укажите имя.",
@@ -19,7 +21,7 @@ export function AddParticipantForm({ groupId }: { groupId: string }) {
 
   return (
     <div className="mt-3 pt-3 border-t border-line">
-      <p className="text-[11px] uppercase tracking-wide text-mute mb-2">Добавить участника</p>
+      <p className="font-mono text-[11px] tracking-[0.14em] uppercase text-mute mb-2">Добавить участника</p>
       <form
         ref={formRef}
         className="flex flex-wrap gap-2 items-center"
@@ -34,30 +36,18 @@ export function AddParticipantForm({ groupId }: { groupId: string }) {
           });
         }}
       >
-        <input
-          name="fullName"
-          type="text"
-          placeholder="Имя Фамилия"
-          required
-          className="px-2 py-1 rounded bg-ink border border-line text-xs text-sand"
-        />
-        <input
-          name="phone"
-          type="tel"
-          placeholder="+7 701 000 00 00"
-          required
-          className="px-2 py-1 rounded bg-ink border border-line text-xs text-sand"
-        />
-        <select name="role" defaultValue="participant" className="px-2 py-1 rounded bg-ink border border-line text-xs text-sand">
+        <input name="fullName" type="text" placeholder="Имя Фамилия" required className={inputClassCompact} />
+        <input name="phone" type="tel" placeholder="+7 701 000 00 00" required className={inputClassCompact} />
+        <select name="role" defaultValue="participant" className={inputClassCompact}>
           <option value="participant">Участник</option>
           <option value="facilitator">Фасилитатор</option>
         </select>
-        <button type="submit" disabled={pending} className="px-3 py-1 rounded border border-line text-xs text-sand disabled:opacity-50">
+        <Button type="submit" variant="utility" size="xs" disabled={pending}>
           {pending ? "Добавляем…" : "Добавить"}
-        </button>
+        </Button>
       </form>
       {result?.res.ok && (
-        <div className="mt-2 rounded border border-brass/40 bg-brass/10 px-3 py-2">
+        <div className="mt-2 rounded-lg border border-brass/40 bg-brass/10 px-3 py-2 step-enter">
           <p className="text-[11px] text-mute mb-1">
             {result.fullName} добавлен(а). Пароль — показывается один раз, перешлите сейчас:
           </p>
@@ -65,7 +55,7 @@ export function AddParticipantForm({ groupId }: { groupId: string }) {
         </div>
       )}
       {result && !result.res.ok && (
-        <p className="text-xs text-bordeaux mt-1">{ERROR_LABELS[result.res.error] ?? result.res.error}</p>
+        <p className="text-xs text-[#e0a08f] mt-1 step-enter">{ERROR_LABELS[result.res.error] ?? result.res.error}</p>
       )}
     </div>
   );

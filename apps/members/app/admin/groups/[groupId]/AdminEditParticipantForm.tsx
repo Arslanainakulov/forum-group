@@ -2,6 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { adminUpdateParticipantAction, type UpdateProfileResult } from "../../../../server/account/actions";
+import { inputClassCompact } from "../../../_components/ui/Input";
+import { Button } from "../../../_components/ui/Button";
 
 export function AdminEditParticipantForm({
   membershipId,
@@ -18,7 +20,7 @@ export function AdminEditParticipantForm({
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="text-xs text-mute underline">
+      <button type="button" onClick={() => setOpen(true)} className="text-xs text-mute underline hover:text-sand transition-colors">
         Изменить имя/компанию
       </button>
     );
@@ -37,15 +39,15 @@ export function AdminEditParticipantForm({
         });
       }}
     >
-      <input name="fullName" defaultValue={fullName} className="px-2 py-1 rounded bg-ink border border-line text-xs text-sand" />
-      <input name="company" defaultValue={company} placeholder="Компания" className="px-2 py-1 rounded bg-ink border border-line text-xs text-sand" />
-      <button type="submit" disabled={pending} className="px-2 py-1 rounded border border-line text-xs text-sand disabled:opacity-50">
+      <input name="fullName" defaultValue={fullName} className={inputClassCompact} />
+      <input name="company" defaultValue={company} placeholder="Компания" className={inputClassCompact} />
+      <Button type="submit" variant="utility" size="xs" disabled={pending}>
         {pending ? "…" : "Сохранить"}
-      </button>
-      <button type="button" onClick={() => setOpen(false)} className="text-xs text-mute underline">
+      </Button>
+      <button type="button" onClick={() => setOpen(false)} className="text-xs text-mute underline hover:text-sand transition-colors">
         Отмена
       </button>
-      {result && !result.ok && <p className="text-xs text-bordeaux w-full">{result.error}</p>}
+      {result && !result.ok && <p className="text-xs text-[#e0a08f] w-full step-enter">{result.error}</p>}
     </form>
   );
 }

@@ -2,6 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { createCycleAction, type CreateCycleResult } from "../../../../server/admin/actions";
+import { inputClassCompact } from "../../../_components/ui/Input";
+import { Button } from "../../../_components/ui/Button";
 
 const ERROR_LABELS: Record<string, string> = {
   invalid_number: "Некорректный номер цикла.",
@@ -17,8 +19,8 @@ export function CreateCycleForm({ groupId }: { groupId: string }) {
   const [pending, startTransition] = useTransition();
 
   return (
-    <section className="mb-8 rounded border border-line bg-anthracite p-4">
-      <h2 className="text-xs uppercase tracking-wide text-mute mb-3">
+    <section className="mb-8 rounded-xl border border-line bg-anthracite p-4">
+      <h2 className="font-mono text-[11px] tracking-[0.14em] uppercase text-mute mb-3">
         В группе ещё нет активного цикла — создать его
       </h2>
       <form
@@ -32,21 +34,14 @@ export function CreateCycleForm({ groupId }: { groupId: string }) {
           });
         }}
       >
-        <input
-          name="number"
-          type="number"
-          min={1}
-          placeholder="№ цикла"
-          required
-          className="w-24 px-2 py-1 rounded bg-ink border border-line text-xs text-sand"
-        />
-        <input name="startOn" type="date" required className="px-2 py-1 rounded bg-ink border border-line text-xs text-sand" />
-        <button type="submit" disabled={pending} className="px-3 py-1 rounded border border-line text-xs text-sand disabled:opacity-50">
+        <input name="number" type="number" min={1} placeholder="№ цикла" required className={`w-24 ${inputClassCompact}`} />
+        <input name="startOn" type="date" required className={inputClassCompact} />
+        <Button type="submit" variant="utility" size="xs" disabled={pending}>
           {pending ? "Создаём…" : "Создать цикл (12 встреч по неделям, 17:00 Алматы)"}
-        </button>
+        </Button>
       </form>
-      {result && !result.ok && <p className="text-xs text-bordeaux mt-2">{ERROR_LABELS[result.error] ?? result.error}</p>}
-      {result?.ok && <p className="text-xs text-sand mt-2">Цикл создан. Обновите страницу, чтобы увидеть его анкеты.</p>}
+      {result && !result.ok && <p className="text-xs text-[#e0a08f] mt-2 step-enter">{ERROR_LABELS[result.error] ?? result.error}</p>}
+      {result?.ok && <p className="text-xs text-brass mt-2 step-enter">Цикл создан. Обновите страницу, чтобы увидеть его анкеты.</p>}
     </section>
   );
 }

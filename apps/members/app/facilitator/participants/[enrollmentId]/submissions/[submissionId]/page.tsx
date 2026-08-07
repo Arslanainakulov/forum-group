@@ -63,25 +63,27 @@ export default async function SubmissionViewerPage({
 
   return (
     <main className="min-h-screen p-6 sm:p-8 max-w-[640px] mx-auto pb-16">
-      <AccountBar />
-      <a href={`/facilitator/participants/${params.enrollmentId}`} className="text-xs text-mute underline">
-        ← Карточка участника
-      </a>
-      <h1 className="font-serif text-h3 mt-2 mb-6">{submission.formName}</h1>
+      <div className="step-enter">
+        <AccountBar />
+        <a href={`/facilitator/participants/${params.enrollmentId}`} className="text-xs text-mute underline hover:text-sand transition-colors">
+          ← Карточка участника
+        </a>
+        <h1 className="font-serif text-h3 mt-2 mb-6">{submission.formName}</h1>
 
-      <div className="flex flex-col gap-4">
-        {/* facilitator_only-marked questions (e.g. Точка А · conflict-of-interest) are
-            intentionally included here — this view is exactly the facilitator's own. */}
-        {questionRows
-          .filter((q) => q.type !== "system_field")
-          .map((q) => (
-            <div key={q.id} className="border-b border-line pb-3">
-              <p className="text-xs text-mute mb-1">{q.text}</p>
-              <p className="text-sand text-sm">
-                {formatAnswerForDisplay(answersByQuestion.get(q.id), q.type)}
-              </p>
-            </div>
-          ))}
+        <div className="flex flex-col gap-4">
+          {/* facilitator_only-marked questions (e.g. Точка А · conflict-of-interest) are
+              intentionally included here — this view is exactly the facilitator's own. */}
+          {questionRows
+            .filter((q) => q.type !== "system_field")
+            .map((q) => (
+              <div key={q.id} className="border-b border-line pb-3">
+                <p className="text-xs text-mute mb-1">{q.text}</p>
+                <p className="text-sand text-sm">
+                  {formatAnswerForDisplay(answersByQuestion.get(q.id), q.type)}
+                </p>
+              </div>
+            ))}
+        </div>
       </div>
     </main>
   );

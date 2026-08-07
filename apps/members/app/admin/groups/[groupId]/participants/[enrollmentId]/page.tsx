@@ -9,6 +9,8 @@ import { COMMITMENT_STATUS_LABELS } from "../../../../../../server/format/labels
 import { formatShortDate } from "../../../../../../server/format/date";
 import { ForbiddenError } from "../../../../../../server/auth/errors";
 import { AccountBar } from "../../../../../_components/AccountBar";
+import { Card, CardLabel } from "../../../../../_components/ui/Card";
+import { StatusPill } from "../../../../../_components/ui/StatusPill";
 
 /** Admin's read-only view of one participant's own submitted forms — mirrors the facilitator's
  * participant card's "Анкеты" section, but org-admin-scoped instead of facilitator-scoped, and
@@ -49,69 +51,74 @@ export default async function AdminParticipantSubmissionsPage({
 
   return (
     <main className="min-h-screen p-6 sm:p-8 max-w-[640px] mx-auto pb-16">
-      <AccountBar />
-      <a href={`/admin/groups/${params.groupId}`} className="text-xs text-mute underline">
-        ← Группа
-      </a>
-      <h1 className="font-serif text-h3 mt-2 mb-1">{managed.fullName}</h1>
-      <p className="text-xs text-mute mb-6">
-        {managed.email} · {managed.accessStatus === "active" ? "активен" : "деактивирован"}
-      </p>
+      <div className="step-enter">
+        <AccountBar />
+        <a href={`/admin/groups/${params.groupId}`} className="text-xs text-mute underline hover:text-sand transition-colors">
+          ← Группа
+        </a>
+        <div className="flex items-center gap-2 mt-2 mb-6">
+          <h1 className="font-serif text-h3">{managed.fullName}</h1>
+          {managed.accessStatus !== "active" && <StatusPill tone="warning">деактивирован</StatusPill>}
+        </div>
+        <p className="text-xs text-mute -mt-5 mb-6">{managed.email}</p>
 
-      <section className="mb-6">
-        <h2 className="text-xs uppercase tracking-wide text-mute mb-2">Главная цель</h2>
-        <p className="text-sand text-sm">{goal ? goal.text : "Пока не поставлена"}</p>
-      </section>
+        <Card padding="sm" className="mb-3">
+          <CardLabel>Главная цель</CardLabel>
+          <p className="text-sand text-sm">{goal ? goal.text : "Пока не поставлена"}</p>
+        </Card>
 
-      <section className="mb-6">
-        <h2 className="text-xs uppercase tracking-wide text-mute mb-2">
-          Обещания {commitments.length > 0 && `(${commitments.length})`}
-        </h2>
-        {commitments.length === 0 ? (
-          <p className="text-sand text-sm">Нет.</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {commitments.map((c) => (
-              <li key={c.id} className="text-sm">
-                <span className="text-sand">{c.action}</span>
-                <span className="block text-xs text-mute">
-                  Встреча {c.meetingNumber}
-                  {c.dueOn && ` · до ${formatShortDate(new Date(c.dueOn), cycle?.timezone ?? "Asia/Almaty")}`}
-                  {` · ${COMMITMENT_STATUS_LABELS[c.status] ?? c.status}`}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        <Card padding="sm" className="mb-3">
+          <CardLabel>Обещания {commitments.length > 0 && `(${commitments.length})`}</CardLabel>
+          {commitments.length === 0 ? (
+            <p className="text-sand text-sm">Нет.</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {commitments.map((c) => (
+                <li key={c.id} className="text-sm">
+                  <span className="text-sand">{c.action}</span>
+                  <span className="block text-xs text-mute">
+                    Встреча {c.meetingNumber}
+                    {c.dueOn && ` · до ${formatShortDate(new Date(c.dueOn), cycle?.timezone ?? "Asia/Almaty")}`}
+                    {` · ${COMMITMENT_STATUS_LABELS[c.status] ?? c.status}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
 
-      <section>
-        <h2 className="text-xs uppercase tracking-wide text-mute mb-2">Анкеты</h2>
-        {submissions.length === 0 ? (
-          <p className="text-sand text-sm">Пока ничего не отправлено.</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {submissions.map((s) => (
-              <li key={s.submissionId} className="text-sm">
-                {s.status === "submitted" ? (
-                  <a
-                    className="text-sand underline"
-                    href={`/admin/groups/${params.groupId}/participants/${managed.enrollmentId}/submissions/${s.submissionId}`}
-                  >
-                    {s.formName}
-                  </a>
-                ) : (
-                  <span className="text-sand">{s.formName}</span>
-                )}
-                <span className="block text-xs text-mute">
-                  {s.status === "submitted" ? "отправлено" : "черновик"}
-                  {s.submittedAt && ` · ${formatShortDate(s.submittedAt, cycle?.timezone ?? "Asia/Almaty")}`}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        <Card padding="sm">
+          <CardLabel>Анкеты</CardLabel>
+          {submissions.length === 0 ? (
+            <p className="text-sand text-sm">Пока ничего не отправлено.</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {submissions.map((s) => (
+                <li key={s.submissionId} className="text-sm flex items-center justify-between">
+                  <div>
+                    {s.status === "submitted" ? (
+                      <a
+                        className="text-sand underline hover:text-paper transition-colors"
+                        href={`/admin/groups/${params.groupId}/participants/${managed.enrollmentId}/submissions/${s.submissionId}`}
+                      >
+                        {s.formName}
+                      </a>
+                    ) : (
+                      <span className="text-sand">{s.formName}</span>
+                    )}
+                    <span className="block text-xs text-mute">
+                      {s.submittedAt && `${formatShortDate(s.submittedAt, cycle?.timezone ?? "Asia/Almaty")}`}
+                    </span>
+                  </div>
+                  <StatusPill tone={s.status === "submitted" ? "positive" : "neutral"}>
+                    {s.status === "submitted" ? "отправлено" : "черновик"}
+                  </StatusPill>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
     </main>
   );
 }

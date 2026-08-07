@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { resetParticipantPasswordAction, type IssuePasswordResult } from "../../../../server/admin/actions";
+import { Button } from "../../../_components/ui/Button";
 
 export function IssuePasswordButton({ membershipId, fullName }: { membershipId: string; fullName: string }) {
   const [result, setResult] = useState<IssuePasswordResult | null>(null);
@@ -9,8 +10,10 @@ export function IssuePasswordButton({ membershipId, fullName }: { membershipId: 
 
   return (
     <div>
-      <button
+      <Button
         type="button"
+        variant="utility"
+        size="xs"
         disabled={pending}
         onClick={() =>
           startTransition(async () => {
@@ -18,12 +21,11 @@ export function IssuePasswordButton({ membershipId, fullName }: { membershipId: 
             setResult(r);
           })
         }
-        className="px-2 py-1 rounded border border-line text-xs text-sand disabled:opacity-50"
       >
         {pending ? "Выдаём…" : "Выдать пароль"}
-      </button>
+      </Button>
       {result?.ok && (
-        <div className="mt-2 rounded border border-brass/40 bg-brass/10 px-3 py-2">
+        <div className="mt-2 rounded-lg border border-brass/40 bg-brass/10 px-3 py-2 step-enter">
           <p className="text-[11px] text-mute mb-1">
             Пароль для {fullName} — показывается один раз, перешлите сейчас:
           </p>
@@ -31,7 +33,7 @@ export function IssuePasswordButton({ membershipId, fullName }: { membershipId: 
         </div>
       )}
       {result && !result.ok && (
-        <p className="text-xs text-bordeaux mt-1">Не удалось выдать пароль ({result.error}).</p>
+        <p className="text-xs text-[#e0a08f] mt-1 step-enter">Не удалось выдать пароль ({result.error}).</p>
       )}
     </div>
   );

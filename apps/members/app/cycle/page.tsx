@@ -26,8 +26,10 @@ import {
   COMMITMENT_STATUS_LABELS,
 } from "../../server/format/labels";
 import { getCommitmentsForEnrollment } from "../../server/domain/queries";
+import { isGoalReviewPending } from "../../server/goals/queries";
 import { AccountBar } from "../_components/AccountBar";
 import { Orbit } from "../_components/BrandMark";
+import { GoalActions } from "./GoalActions";
 
 export default async function CyclePage() {
   const actor = await getCurrentActor();
@@ -144,6 +146,16 @@ export default async function CyclePage() {
   const submissionByAssignment = new Map(submissionRows.map((s) => [s.assignmentId, s.status]));
   const overrideByAssignment = new Map(overrideRows.map((o) => [o.assignmentId, o.forceAvailable]));
 
+  // Goal-change feature: reuses assignmentRows/submissionByAssignment already fetched above
+  // instead of a second query — the "goals" assignment is already in that list (it's cycle-
+  // level, so it never appears in assignmentsByMeeting below, but it's still a row in
+  // assignmentRows). Only the pending-review check is a genuinely new read, and only runs at
+  // all when there's a goal to have a pending request about.
+  const goalsAssignment = assignmentRows.find((a) => a.formType === "goals");
+  const goalsSubmissionStatus = goalsAssignment ? submissionByAssignment.get(goalsAssignment.assignmentId) : null;
+  const reopenedFormUrl = goalsAssignment && goalsSubmissionStatus === "reopened" ? `/cycle/forms/${goalsAssignment.assignmentId}` : null;
+  const goalReviewPending = primaryGoal ? await isGoalReviewPending(primaryGoal.id) : false;
+
   const assignmentsByMeeting = new Map<string, { assignmentId: string; formType: string; status: AssignmentStatus }[]>();
   for (const a of assignmentRows) {
     if (!a.meetingId) continue;
@@ -252,6 +264,14 @@ export default async function CyclePage() {
         <section className="mb-6 rounded-xl border border-line bg-anthracite p-4">
           <h2 className="font-mono text-[11px] tracking-[0.14em] uppercase text-mute mb-2">Главная цель</h2>
           <p className="text-sand text-sm leading-relaxed">{primaryGoal ? primaryGoal.text : "Пока не поставлена"}</p>
+          {primaryGoal && (
+            <GoalActions
+              enrollmentId={enrollment.id}
+              goal={{ text: primaryGoal.text, targetDate: primaryGoal.targetDate, successCriteria: primaryGoal.successCriteria }}
+              reopenedFormUrl={reopenedFormUrl}
+              initialPending={goalReviewPending}
+            />
+          )}
         </section>
 
         <section className="mb-6 rounded-xl border border-line bg-anthracite p-4">

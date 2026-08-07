@@ -179,6 +179,40 @@ export async function getActiveCycleForGroup(groupId: string) {
 }
 
 /**
+ * Per-group participant count + active cycle, for every group in an org at once — the data
+ * behind the admin index's group cards (requested for the redesign: the bare group list gave
+ * an admin no sense of "who's where" without clicking into each group). Same batching shape as
+ * getAdminRosterForGroup: fetch all rows for every group in one query each, aggregate in memory
+ * — two queries total regardless of how many groups the org has, not one pair per group.
+ */
+export async function getGroupsSummaryForOrg(groupIds: string[]) {
+  const summary = new Map<string, { participantCount: number; activeCycle: { id: string; number: number } | null }>();
+  for (const id of groupIds) summary.set(id, { participantCount: 0, activeCycle: null });
+  if (groupIds.length === 0) return summary;
+
+  const [memberships, activeCycles] = await Promise.all([
+    db
+      .select({ groupId: groupMemberships.groupId })
+      .from(groupMemberships)
+      .where(and(inArray(groupMemberships.groupId, groupIds), eq(groupMemberships.role, "participant"))),
+    db
+      .select({ id: cycles.id, groupId: cycles.groupId, number: cycles.number })
+      .from(cycles)
+      .where(and(inArray(cycles.groupId, groupIds), eq(cycles.status, "active"))),
+  ]);
+
+  for (const m of memberships) {
+    const entry = summary.get(m.groupId);
+    if (entry) entry.participantCount += 1;
+  }
+  for (const c of activeCycles) {
+    const entry = summary.get(c.groupId);
+    if (entry) entry.activeCycle = { id: c.id, number: c.number };
+  }
+  return summary;
+}
+
+/**
  * Re-derives the group (and its organization) that owns this enrollment and requires the actor
  * to admin that organization — the guard every admin-facing participant-detail route must call
  * before returning data. Mirrors server/facilitator/queries.ts's requireManagedEnrollment, but

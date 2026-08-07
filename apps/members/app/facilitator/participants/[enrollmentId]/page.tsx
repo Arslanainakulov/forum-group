@@ -9,6 +9,8 @@ import { PAYMENT_STATUS_LABELS, COMMITMENT_STATUS_LABELS } from "../../../../ser
 import { formatShortDate } from "../../../../server/format/date";
 import { ForbiddenError } from "../../../../server/auth/errors";
 import { AccountBar } from "../../../_components/AccountBar";
+import { Card, CardLabel } from "../../../_components/ui/Card";
+import { StatusPill } from "../../../_components/ui/StatusPill";
 
 export default async function ParticipantCardPage({ params }: { params: { enrollmentId: string } }) {
   const actor = await getCurrentActor();
@@ -47,102 +49,107 @@ export default async function ParticipantCardPage({ params }: { params: { enroll
 
   return (
     <main className="min-h-screen p-6 sm:p-8 max-w-[640px] mx-auto pb-16">
-      <AccountBar />
-      <a href="/facilitator" className="text-xs text-mute underline">
-        ← Кабинет ведущего
-      </a>
-      <h1 className="font-serif text-h3 mt-2 mb-1">{managed.fullName}</h1>
-      <p className="text-xs text-mute mb-6">
-        {managed.email} · {managed.accessStatus === "active" ? "активен" : "деактивирован"}
-      </p>
+      <div className="step-enter">
+        <AccountBar />
+        <a href="/facilitator" className="text-xs text-mute underline hover:text-sand transition-colors">
+          ← Кабинет ведущего
+        </a>
+        <div className="flex items-center gap-2 mt-2 mb-6">
+          <h1 className="font-serif text-h3">{managed.fullName}</h1>
+          {managed.accessStatus !== "active" && <StatusPill tone="warning">деактивирован</StatusPill>}
+        </div>
+        <p className="text-xs text-mute -mt-5 mb-6">{managed.email}</p>
 
-      <section className="mb-6">
-        <h2 className="text-xs uppercase tracking-wide text-mute mb-2">Главная цель</h2>
-        <p className="text-sand text-sm">{goal ? goal.text : "Пока не поставлена"}</p>
-      </section>
+        <Card padding="sm" className="mb-3">
+          <CardLabel>Главная цель</CardLabel>
+          <p className="text-sand text-sm">{goal ? goal.text : "Пока не поставлена"}</p>
+        </Card>
 
-      <section className="mb-6">
-        <h2 className="text-xs uppercase tracking-wide text-mute mb-2">
-          Обещания {commitments.length > 0 && `(${commitments.length})`}
-        </h2>
-        {commitments.length === 0 ? (
-          <p className="text-sand text-sm">Нет.</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {commitments.map((c) => (
-              <li key={c.id} className="text-sm">
-                <span className="text-sand">{c.action}</span>
-                <span className="block text-xs text-mute">
-                  Встреча {c.meetingNumber}
-                  {c.dueOn && ` · до ${formatShortDate(new Date(c.dueOn), cycle?.timezone ?? "Asia/Almaty")}`}
-                  {` · ${COMMITMENT_STATUS_LABELS[c.status] ?? c.status}`}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        <Card padding="sm" className="mb-3">
+          <CardLabel>Обещания {commitments.length > 0 && `(${commitments.length})`}</CardLabel>
+          {commitments.length === 0 ? (
+            <p className="text-sand text-sm">Нет.</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {commitments.map((c) => (
+                <li key={c.id} className="text-sm">
+                  <span className="text-sand">{c.action}</span>
+                  <span className="block text-xs text-mute">
+                    Встреча {c.meetingNumber}
+                    {c.dueOn && ` · до ${formatShortDate(new Date(c.dueOn), cycle?.timezone ?? "Asia/Almaty")}`}
+                    {` · ${COMMITMENT_STATUS_LABELS[c.status] ?? c.status}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
 
-      <section className="mb-6">
-        <h2 className="text-xs uppercase tracking-wide text-mute mb-2">Оплаты</h2>
-        {payments.length === 0 ? (
-          <p className="text-sand text-sm">Нет данных.</p>
-        ) : (
-          <ul className="text-sand text-sm">
-            {payments.map((p) => (
-              <li key={p.id}>
-                {PAYMENT_STATUS_LABELS[p.status] ?? p.status} · {p.amount} {p.currency}
-                {p.purpose && ` · ${p.purpose}`}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        <Card padding="sm" className="mb-3">
+          <CardLabel>Оплаты</CardLabel>
+          {payments.length === 0 ? (
+            <p className="text-sand text-sm">Нет данных.</p>
+          ) : (
+            <ul className="text-sand text-sm flex flex-col gap-1">
+              {payments.map((p) => (
+                <li key={p.id}>
+                  {PAYMENT_STATUS_LABELS[p.status] ?? p.status} · {p.amount} {p.currency}
+                  {p.purpose && ` · ${p.purpose}`}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
 
-      <section className="mb-6">
-        <h2 className="text-xs uppercase tracking-wide text-mute mb-2">Документы</h2>
-        {docs.length === 0 ? (
-          <p className="text-sand text-sm">Нет.</p>
-        ) : (
-          <ul className="text-sand text-sm">
-            {docs.map((d) => (
-              <li key={d.id}>
-                <a className="underline" href={d.url} target="_blank" rel="noopener noreferrer">
-                  {d.title}
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section>
-        <h2 className="text-xs uppercase tracking-wide text-mute mb-2">Анкеты</h2>
-        {submissions.length === 0 ? (
-          <p className="text-sand text-sm">Пока ничего не отправлено.</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {submissions.map((s) => (
-              <li key={s.submissionId} className="text-sm">
-                {s.status === "submitted" ? (
-                  <a
-                    className="text-sand underline"
-                    href={`/facilitator/participants/${managed.enrollmentId}/submissions/${s.submissionId}`}
-                  >
-                    {s.formName}
+        <Card padding="sm" className="mb-3">
+          <CardLabel>Документы</CardLabel>
+          {docs.length === 0 ? (
+            <p className="text-sand text-sm">Нет.</p>
+          ) : (
+            <ul className="text-sand text-sm flex flex-col gap-1">
+              {docs.map((d) => (
+                <li key={d.id}>
+                  <a className="underline hover:text-paper transition-colors" href={d.url} target="_blank" rel="noopener noreferrer">
+                    {d.title}
                   </a>
-                ) : (
-                  <span className="text-sand">{s.formName}</span>
-                )}
-                <span className="block text-xs text-mute">
-                  {s.status === "submitted" ? "отправлено" : "черновик"}
-                  {s.submittedAt && ` · ${formatShortDate(s.submittedAt, cycle?.timezone ?? "Asia/Almaty")}`}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+
+        <Card padding="sm">
+          <CardLabel>Анкеты</CardLabel>
+          {submissions.length === 0 ? (
+            <p className="text-sand text-sm">Пока ничего не отправлено.</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {submissions.map((s) => (
+                <li key={s.submissionId} className="text-sm flex items-center justify-between">
+                  <div>
+                    {s.status === "submitted" ? (
+                      <a
+                        className="text-sand underline hover:text-paper transition-colors"
+                        href={`/facilitator/participants/${managed.enrollmentId}/submissions/${s.submissionId}`}
+                      >
+                        {s.formName}
+                      </a>
+                    ) : (
+                      <span className="text-sand">{s.formName}</span>
+                    )}
+                    <span className="block text-xs text-mute">
+                      {s.submittedAt && `${formatShortDate(s.submittedAt, cycle?.timezone ?? "Asia/Almaty")}`}
+                    </span>
+                  </div>
+                  <StatusPill tone={s.status === "submitted" ? "positive" : "neutral"}>
+                    {s.status === "submitted" ? "отправлено" : "черновик"}
+                  </StatusPill>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
     </main>
   );
 }

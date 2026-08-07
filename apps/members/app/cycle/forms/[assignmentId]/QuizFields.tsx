@@ -1,10 +1,7 @@
 "use client";
 
 import type { ClientFormQuestion, CommitmentOption, MetricOption } from "./types";
-
-const inputClass =
-  "w-full px-4 py-3 rounded-lg bg-ink border border-line text-paper text-base " +
-  "transition-colors focus:outline-none focus:border-brass focus:ring-1 focus:ring-brass/40";
+import { inputClass } from "../../../_components/ui/Input";
 
 type FieldProps = {
   question: ClientFormQuestion;

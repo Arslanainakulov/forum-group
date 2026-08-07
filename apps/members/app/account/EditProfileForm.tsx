@@ -2,6 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { updateOwnProfileAction, type UpdateProfileResult } from "../../server/account/actions";
+import { inputClass, Label } from "../_components/ui/Input";
+import { Button } from "../_components/ui/Button";
 
 const ERROR_LABELS: Record<string, string> = {
   invalid_name: "Укажи имя.",
@@ -10,17 +12,13 @@ const ERROR_LABELS: Record<string, string> = {
   server_error: "Не удалось сохранить, попробуй ещё раз.",
 };
 
-const inputClass =
-  "w-full px-3 py-2 rounded bg-ink border border-line text-paper text-sm " +
-  "transition-colors focus:outline-none focus:border-brass focus:ring-1 focus:ring-brass/40";
-
 export function EditProfileForm({ initialFullName, initialCompany }: { initialFullName: string; initialCompany: string }) {
   const [result, setResult] = useState<UpdateProfileResult | null>(null);
   const [pending, startTransition] = useTransition();
 
   return (
     <form
-      className="flex flex-col gap-3 max-w-[420px]"
+      className="flex flex-col gap-4"
       action={(formData) => {
         setResult(null);
         const fullName = String(formData.get("fullName") ?? "");
@@ -34,22 +32,20 @@ export function EditProfileForm({ initialFullName, initialCompany }: { initialFu
       }}
     >
       <div>
-        <label htmlFor="edit-fullName" className="block text-xs text-mute mb-1">
-          Полное имя
-        </label>
+        <Label htmlFor="edit-fullName">Полное имя</Label>
         <input id="edit-fullName" name="fullName" type="text" required defaultValue={initialFullName} className={inputClass} />
       </div>
       <div>
-        <label htmlFor="edit-company" className="block text-xs text-mute mb-1">
-          Компания / проект
-        </label>
+        <Label htmlFor="edit-company">Компания / проект</Label>
         <input id="edit-company" name="company" type="text" required defaultValue={initialCompany} className={inputClass} />
       </div>
-      <button type="submit" disabled={pending} className="self-start px-3 py-1.5 rounded border border-line text-xs text-sand disabled:opacity-50">
-        {pending ? "Сохраняем…" : "Сохранить"}
-      </button>
-      {result?.ok && <p className="text-xs text-sand">Сохранено.</p>}
-      {result && !result.ok && <p className="text-xs text-bordeaux">{ERROR_LABELS[result.error] ?? result.error}</p>}
+      <div className="flex items-center gap-3">
+        <Button type="submit" variant="outline" size="sm" disabled={pending}>
+          {pending ? "Сохраняем…" : "Сохранить"}
+        </Button>
+        {result?.ok && <span className="text-xs text-brass step-enter">Сохранено</span>}
+        {result && !result.ok && <span className="text-xs text-[#e0a08f] step-enter">{ERROR_LABELS[result.error] ?? result.error}</span>}
+      </div>
     </form>
   );
 }
