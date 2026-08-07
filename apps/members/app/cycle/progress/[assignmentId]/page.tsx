@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getCurrentActor } from "../../../../server/auth/current-actor";
+import { getActorRoles } from "../../../../server/auth/authorize";
 import { loadFormContext } from "../../../../server/forms/queries";
 import { formatAnswerForDisplay } from "../../../../server/forms/displayAnswer";
 import { AccountBar } from "../../../_components/AccountBar";
@@ -7,6 +8,7 @@ import { AccountBar } from "../../../_components/AccountBar";
 export default async function MyAnswersPage({ params }: { params: { assignmentId: string } }) {
   const actor = await getCurrentActor();
   if (!actor) redirect("/login");
+  const roles = await getActorRoles(actor!);
 
   const context = await loadFormContext(actor!, params.assignmentId);
 
@@ -16,7 +18,7 @@ export default async function MyAnswersPage({ params }: { params: { assignmentId
   if (!context || context.submission?.status !== "submitted") {
     return (
       <main className="min-h-screen p-8 max-w-[640px] mx-auto">
-        <AccountBar />
+        <AccountBar actor={actor!} roles={roles} />
         <p className="text-sand">Не найдено.</p>
       </main>
     );
@@ -25,7 +27,7 @@ export default async function MyAnswersPage({ params }: { params: { assignmentId
   return (
     <main className="min-h-screen p-6 sm:p-8 max-w-[640px] mx-auto pb-16">
       <div className="step-enter">
-        <AccountBar />
+        <AccountBar actor={actor!} roles={roles} />
         <a href="/cycle/progress" className="text-xs text-mute underline hover:text-sand transition-colors">
           ← Мой прогресс
         </a>

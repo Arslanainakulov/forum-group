@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getCurrentActor } from "../../../../server/auth/current-actor";
+import { getActorRoles } from "../../../../server/auth/authorize";
 import {
   loadFormContext,
   getOrCreateSubmission,
@@ -22,12 +23,13 @@ const STATUS_MESSAGES: Record<string, string> = {
 export default async function FormPage({ params }: { params: { assignmentId: string } }) {
   const actor = await getCurrentActor();
   if (!actor) redirect("/login");
+  const roles = await getActorRoles(actor!);
 
   const context = await loadFormContext(actor!, params.assignmentId);
   if (!context) {
     return (
       <main className="min-h-screen p-8 max-w-[640px] mx-auto">
-        <AccountBar />
+        <AccountBar actor={actor!} roles={roles} />
         <p className="text-sand">Анкета не найдена.</p>
       </main>
     );
@@ -36,7 +38,7 @@ export default async function FormPage({ params }: { params: { assignmentId: str
   if (context.status === "unavailable" || context.status === "completed") {
     return (
       <main className="min-h-screen p-6 sm:p-8 max-w-[640px] mx-auto">
-        <AccountBar />
+        <AccountBar actor={actor!} roles={roles} />
         <p className="font-mono text-[11px] tracking-[0.28em] uppercase text-sand mb-4">
           {context.formName}
         </p>
@@ -51,7 +53,7 @@ export default async function FormPage({ params }: { params: { assignmentId: str
   if (context.status === "overdue" && context.latePolicy === "blocked") {
     return (
       <main className="min-h-screen p-6 sm:p-8 max-w-[640px] mx-auto">
-        <AccountBar />
+        <AccountBar actor={actor!} roles={roles} />
         <p className="font-mono text-[11px] tracking-[0.28em] uppercase text-sand mb-4">
           {context.formName}
         </p>
@@ -71,7 +73,7 @@ export default async function FormPage({ params }: { params: { assignmentId: str
   if (!submission) {
     return (
       <main className="min-h-screen p-8 max-w-[640px] mx-auto">
-        <AccountBar />
+        <AccountBar actor={actor!} roles={roles} />
         <p className="text-sand">Не удалось открыть анкету. Попробуйте обновить страницу.</p>
       </main>
     );
@@ -96,7 +98,7 @@ export default async function FormPage({ params }: { params: { assignmentId: str
         className="pointer-events-none absolute -left-52 -bottom-40 hidden sm:block"
       />
       <div className="relative w-full max-w-[640px] step-enter">
-        <AccountBar />
+        <AccountBar actor={actor!} roles={roles} />
         <div className="flex items-center justify-between mb-5">
           <p className="font-mono text-[11px] tracking-[0.28em] uppercase text-sand">
             {context.formName}

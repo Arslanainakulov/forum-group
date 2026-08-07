@@ -41,7 +41,7 @@ export default async function CyclePage() {
   if (!membership) {
     return (
       <main className="min-h-screen p-8 max-w-[560px] mx-auto">
-        <AccountBar />
+        <AccountBar actor={actor} roles={roles} />
         <p className="text-sand">Этот аккаунт не является участником ни одной группы.</p>
       </main>
     );
@@ -56,7 +56,7 @@ export default async function CyclePage() {
   if (!cycle) {
     return (
       <main className="min-h-screen p-8 max-w-[560px] mx-auto">
-        <AccountBar />
+        <AccountBar actor={actor} roles={roles} />
         <p className="text-sand">Цикл ещё не назначен.</p>
       </main>
     );
@@ -76,7 +76,7 @@ export default async function CyclePage() {
   if (!enrollment) {
     return (
       <main className="min-h-screen p-8 max-w-[560px] mx-auto">
-        <AccountBar />
+        <AccountBar actor={actor} roles={roles} />
         <p className="text-sand">Цикл ещё не назначен.</p>
       </main>
     );
@@ -186,7 +186,7 @@ export default async function CyclePage() {
       />
 
       <div className="relative step-enter">
-        <AccountBar />
+        <AccountBar actor={actor} roles={roles} />
         <div className="flex items-center justify-between mb-3">
           <p className="font-mono text-[11px] tracking-[0.28em] uppercase text-sand">
             {group?.name}

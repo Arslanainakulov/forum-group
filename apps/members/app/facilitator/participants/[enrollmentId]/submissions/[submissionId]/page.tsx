@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { getCurrentActor } from "../../../../../../server/auth/current-actor";
+import { getActorRoles } from "../../../../../../server/auth/authorize";
 import { requireManagedEnrollment } from "../../../../../../server/facilitator/queries";
 import { db } from "../../../../../../server/db/client";
 import { formSubmissions, formAssignments, formVersions, formTemplates, formQuestions, formAnswers } from "../../../../../../server/db/schema";
@@ -15,6 +16,7 @@ export default async function SubmissionViewerPage({
 }) {
   const actor = await getCurrentActor();
   if (!actor) redirect("/login");
+  const roles = await getActorRoles(actor!);
 
   try {
     await requireManagedEnrollment(actor!, params.enrollmentId);
@@ -22,7 +24,7 @@ export default async function SubmissionViewerPage({
     if (err instanceof ForbiddenError) {
       return (
         <main className="min-h-screen p-8 max-w-[560px] mx-auto">
-          <AccountBar />
+          <AccountBar actor={actor!} roles={roles} />
           <p className="text-sand">Не найдено.</p>
         </main>
       );
@@ -48,7 +50,7 @@ export default async function SubmissionViewerPage({
   if (!submission) {
     return (
       <main className="min-h-screen p-8 max-w-[560px] mx-auto">
-        <AccountBar />
+        <AccountBar actor={actor!} roles={roles} />
         <p className="text-sand">Не найдено.</p>
       </main>
     );
@@ -64,7 +66,7 @@ export default async function SubmissionViewerPage({
   return (
     <main className="min-h-screen p-6 sm:p-8 max-w-[640px] mx-auto pb-16">
       <div className="step-enter">
-        <AccountBar />
+        <AccountBar actor={actor!} roles={roles} />
         <a href={`/facilitator/participants/${params.enrollmentId}`} className="text-xs text-mute underline hover:text-sand transition-colors">
           ← Карточка участника
         </a>

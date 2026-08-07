@@ -28,7 +28,7 @@ export default async function AdminPage() {
   if (!org) {
     return (
       <main className="min-h-screen p-8 max-w-[560px] mx-auto">
-        <AccountBar />
+        <AccountBar actor={actor!} roles={roles} />
         <p className="text-sand">Этот аккаунт не является администратором ни одной организации.</p>
       </main>
     );
@@ -42,7 +42,7 @@ export default async function AdminPage() {
   return (
     <main className="min-h-screen p-6 sm:p-8 max-w-[640px] mx-auto pb-16">
       <div className="step-enter">
-        <AccountBar />
+        <AccountBar actor={actor!} roles={roles} />
         <p className="font-mono text-[11px] tracking-[0.28em] uppercase text-sand mb-1">Админка</p>
         <h1 className="font-serif text-h3 mb-6">Группы организации</h1>
 

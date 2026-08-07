@@ -58,7 +58,7 @@ export default async function FacilitatorPage() {
   if (!firstGroup) {
     return (
       <main className="min-h-screen p-8 max-w-[560px] mx-auto">
-        <AccountBar />
+        <AccountBar actor={actor!} roles={roles} />
         <p className="text-sand">Этот аккаунт не назначен ведущим ни одной группы.</p>
       </main>
     );
@@ -89,7 +89,7 @@ export default async function FacilitatorPage() {
   return (
     <main className="min-h-screen p-6 sm:p-8 max-w-[720px] mx-auto pb-16">
       <div className="step-enter">
-        <AccountBar />
+        <AccountBar actor={actor!} roles={roles} />
         <p className="font-mono text-[11px] tracking-[0.28em] uppercase text-sand mb-1">
           Кабинет ведущего
         </p>

@@ -182,7 +182,7 @@ export default async function ProgressPage() {
   if (!membership) {
     return (
       <main className="min-h-screen p-8 max-w-[560px] mx-auto">
-        <AccountBar />
+        <AccountBar actor={actor!} roles={roles} />
         <p className="text-sand">Этот аккаунт не является участником ни одной группы.</p>
       </main>
     );
@@ -192,7 +192,7 @@ export default async function ProgressPage() {
   if (enrollments.length === 0) {
     return (
       <main className="min-h-screen p-8 max-w-[560px] mx-auto">
-        <AccountBar />
+        <AccountBar actor={actor!} roles={roles} />
         <p className="text-sand">Цикл ещё не назначен.</p>
       </main>
     );
@@ -208,7 +208,7 @@ export default async function ProgressPage() {
   return (
     <main className="min-h-screen p-6 sm:p-8 max-w-[640px] mx-auto pb-16">
       <div className="step-enter">
-        <AccountBar />
+        <AccountBar actor={actor!} roles={roles} />
         <a href="/cycle" className="text-xs text-mute underline hover:text-sand transition-colors">
           ← Мой цикл
         </a>

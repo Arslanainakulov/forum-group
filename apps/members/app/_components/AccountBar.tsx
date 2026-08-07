@@ -1,24 +1,27 @@
 import { redirect } from "next/navigation";
-import { getCurrentActor } from "../../server/auth/current-actor";
-import { getActorRoles } from "../../server/auth/authorize";
+import type { Actor } from "../../server/auth/session";
+import type { getActorRoles } from "../../server/auth/authorize";
 import { logoutAction } from "../../server/auth/actions";
 import { LogoMark } from "./BrandMark";
+
+type Roles = Awaited<ReturnType<typeof getActorRoles>>;
 
 // Every authenticated page renders this. Facilitator/admin previously had no link back to
 // /account (the only page with a logout form) — a real dead end reported as "I cannot log
 // out from facilitator and admin". Each page now carries its own way out.
-export async function AccountBar() {
-  const actor = await getCurrentActor();
-  if (!actor) return null;
-
-  // An admin-issued password must be changed before anything else is usable. This page
+//
+// Takes actor/roles as props rather than fetching them itself — every caller already fetches
+// its own copy (for its own auth gate / own logic), so a self-fetching AccountBar meant every
+// protected page paid for the actor+roles lookup twice. With the DB in Tencent Singapore and
+// the app running in Vercel iad1, that's ~2 extra cross-region round trips on every single
+// page load for no reason. No behavior change — same redirects, same data, just fetched once.
+export function AccountBar({ actor, roles }: { actor: Actor; roles: Roles }) {
+  // An admin-issued password must be changed before anything else is usable. This component
   // renders on every protected route, so gating here enforces it everywhere at once.
   if (actor.mustChangePassword) redirect("/account/change-password");
   // Same reasoning: full name/company confirmation + terms acceptance happens once, right
   // after the forced password change, before anything else is reachable.
   if (!actor.termsAcceptedAt) redirect("/onboarding");
-
-  const roles = await getActorRoles(actor);
 
   const links: { href: string; label: string }[] = [];
   if (roles.participantGroups.length > 0) links.push({ href: "/cycle", label: "Мой цикл" });

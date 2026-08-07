@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { CaretDown, WarningCircle } from "@phosphor-icons/react/dist/ssr";
 import { getCurrentActor } from "../../../../server/auth/current-actor";
+import { getActorRoles } from "../../../../server/auth/authorize";
 import {
   requireManagedGroup,
   getAdminRosterForGroup,
@@ -303,6 +304,7 @@ function AssignmentsByMeeting({ assignments, groupId, now }: { assignments: Assi
 export default async function AdminGroupPage({ params }: { params: { groupId: string } }) {
   const actor = await getCurrentActor();
   if (!actor) redirect("/login");
+  const roles = await getActorRoles(actor!);
 
   let group;
   try {
@@ -311,7 +313,7 @@ export default async function AdminGroupPage({ params }: { params: { groupId: st
     if (err instanceof ForbiddenError) {
       return (
         <main className="min-h-screen p-8 max-w-[560px] mx-auto">
-          <AccountBar />
+          <AccountBar actor={actor!} roles={roles} />
           <p className="text-sand">Группа не найдена или не относится к вашей организации.</p>
         </main>
       );
@@ -342,7 +344,7 @@ export default async function AdminGroupPage({ params }: { params: { groupId: st
   return (
     <main className="min-h-screen p-6 sm:p-8 max-w-[720px] mx-auto pb-16">
       <div className="step-enter">
-        <AccountBar />
+        <AccountBar actor={actor!} roles={roles} />
         <a href="/admin" className="text-xs text-mute underline hover:text-sand transition-colors">
           ← Админка
         </a>

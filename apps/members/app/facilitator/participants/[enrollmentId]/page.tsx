@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { getCurrentActor } from "../../../../server/auth/current-actor";
+import { getActorRoles } from "../../../../server/auth/authorize";
 import { requireManagedEnrollment, getSubmissionsForEnrollment } from "../../../../server/facilitator/queries";
 import { getCommitmentsForEnrollment, getPaymentsForEnrollment, getDocumentsForCycle } from "../../../../server/domain/queries";
 import { db } from "../../../../server/db/client";
@@ -15,6 +16,7 @@ import { StatusPill } from "../../../_components/ui/StatusPill";
 export default async function ParticipantCardPage({ params }: { params: { enrollmentId: string } }) {
   const actor = await getCurrentActor();
   if (!actor) redirect("/login");
+  const roles = await getActorRoles(actor!);
 
   let managed;
   try {
@@ -23,7 +25,7 @@ export default async function ParticipantCardPage({ params }: { params: { enroll
     if (err instanceof ForbiddenError) {
       return (
         <main className="min-h-screen p-8 max-w-[560px] mx-auto">
-          <AccountBar />
+          <AccountBar actor={actor!} roles={roles} />
           <p className="text-sand">Участник не найден или не относится к вашей группе.</p>
         </main>
       );
@@ -50,7 +52,7 @@ export default async function ParticipantCardPage({ params }: { params: { enroll
   return (
     <main className="min-h-screen p-6 sm:p-8 max-w-[640px] mx-auto pb-16">
       <div className="step-enter">
-        <AccountBar />
+        <AccountBar actor={actor!} roles={roles} />
         <a href="/facilitator" className="text-xs text-mute underline hover:text-sand transition-colors">
           ← Кабинет ведущего
         </a>

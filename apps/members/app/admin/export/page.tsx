@@ -15,7 +15,7 @@ export default async function ExportPage() {
   if (!org) {
     return (
       <main className="min-h-screen p-8 max-w-[560px] mx-auto">
-        <AccountBar />
+        <AccountBar actor={actor!} roles={roles} />
         <p className="text-sand">Этот аккаунт не является администратором ни одной организации.</p>
       </main>
     );
@@ -31,7 +31,7 @@ export default async function ExportPage() {
   return (
     <main className="min-h-screen p-6 sm:p-8 max-w-[560px] mx-auto">
       <div className="step-enter">
-        <AccountBar />
+        <AccountBar actor={actor!} roles={roles} />
         <a href="/admin" className="text-xs text-mute underline hover:text-sand transition-colors">
           ← Админка
         </a>

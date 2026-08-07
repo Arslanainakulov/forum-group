@@ -20,7 +20,7 @@ export default async function AccountPage() {
   return (
     <main className="min-h-screen p-6 sm:p-8 max-w-[640px] mx-auto pb-16">
       <div className="step-enter">
-        <AccountBar />
+        <AccountBar actor={actor} roles={roles} />
 
         <h1 className="font-serif text-h3 mb-1">{actor.fullName}</h1>
         <p className="text-sand text-sm mb-8">{actor.phone ?? actor.email}</p>

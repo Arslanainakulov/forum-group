@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getCurrentActor } from "../../../../../../server/auth/current-actor";
+import { getActorRoles } from "../../../../../../server/auth/authorize";
 import { requireManagedEnrollmentForAdmin, getSubmissionsForEnrollment } from "../../../../../../server/admin/queries";
 import { getCommitmentsForEnrollment } from "../../../../../../server/domain/queries";
 import { db } from "../../../../../../server/db/client";
@@ -22,6 +23,7 @@ export default async function AdminParticipantSubmissionsPage({
 }) {
   const actor = await getCurrentActor();
   if (!actor) redirect("/login");
+  const roles = await getActorRoles(actor!);
 
   let managed;
   try {
@@ -30,7 +32,7 @@ export default async function AdminParticipantSubmissionsPage({
     if (err instanceof ForbiddenError) {
       return (
         <main className="min-h-screen p-8 max-w-[560px] mx-auto">
-          <AccountBar />
+          <AccountBar actor={actor!} roles={roles} />
           <p className="text-sand">Участник не найден или не относится к вашей организации.</p>
         </main>
       );
@@ -52,7 +54,7 @@ export default async function AdminParticipantSubmissionsPage({
   return (
     <main className="min-h-screen p-6 sm:p-8 max-w-[640px] mx-auto pb-16">
       <div className="step-enter">
-        <AccountBar />
+        <AccountBar actor={actor!} roles={roles} />
         <a href={`/admin/groups/${params.groupId}`} className="text-xs text-mute underline hover:text-sand transition-colors">
           ← Группа
         </a>
