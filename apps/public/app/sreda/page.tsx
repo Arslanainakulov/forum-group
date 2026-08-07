@@ -101,6 +101,11 @@ const CSS = `
   .agg .host .role{color:var(--accent);font-size:14px;margin:4px 0 14px}
   .agg .host ul{padding-left:18px}
   .agg .host li{font-size:15px;color:#D9D4C9;margin-bottom:6px}
+  .agg .host .ig{display:inline-flex;align-items:center;gap:7px;margin-top:16px;color:var(--grey);font-family:var(--font-u-mono),monospace;font-size:12px;letter-spacing:.04em;text-decoration:none;transition:color .16s ease}
+  .agg .host .ig svg{width:15px;height:15px;stroke:currentColor;fill:none;flex:0 0 auto}
+  .agg .host .ig:hover{color:var(--accent)}
+  .agg .paper .host .ig{color:#6E6A64}
+  .agg .paper .host .ig:hover{color:var(--accent)}
 
   .agg .hosts-sec{background:var(--bg-2)}
 
@@ -343,6 +348,20 @@ export default function SredaPage() {
                 <li>CEPMLP, University of Dundee</li>
                 <li>Учредитель производственной компании Metako</li>
               </ul>
+              <a
+                className="ig"
+                href="https://instagram.com/tanat.sars"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Instagram Таната"
+              >
+                <svg viewBox="0 0 24 24" strokeWidth="1.6">
+                  <rect x="3" y="3" width="18" height="18" rx="5" />
+                  <circle cx="12" cy="12" r="4" />
+                  <circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none" />
+                </svg>
+                @tanat.sars
+              </a>
             </div>
             <div className="host">
               <div className="ph ph--photo">
@@ -356,6 +375,20 @@ export default function SredaPage() {
                 <li>Серийный предприниматель</li>
                 <li>Провожу закрытые форум-группы</li>
               </ul>
+              <a
+                className="ig"
+                href="https://instagram.com/arslanainakulov"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Instagram Арслана"
+              >
+                <svg viewBox="0 0 24 24" strokeWidth="1.6">
+                  <rect x="3" y="3" width="18" height="18" rx="5" />
+                  <circle cx="12" cy="12" r="4" />
+                  <circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none" />
+                </svg>
+                @arslanainakulov
+              </a>
             </div>
           </div>
         </div>
