@@ -35,9 +35,40 @@ export const weeklyQuestions: QuestionSpec[] = [
     required: true,
     config: { source: "goals.latest_confirmed_version" },
   },
+  // Three additive questions (2026-08-11): the original paper/Google-Form format this group
+  // ran on before the app existed asked these three directly, as free text — and the PDF
+  // per-participant weekly report (server/reports/weekly-pdf) reads them directly, same as
+  // the historical-progress import for Группа 2 does. The structured commitment mechanic
+  // below (last_commitments/commitment_status/commitment_result/commitment_blocker) stays
+  // exactly as it was — nothing removed, nothing renumbered before this point, nothing here
+  // depends on post_meeting commitments existing.
+  {
+    key: "what_promised",
+    order: 5,
+    type: "long_text",
+    text: "Что ты обещал сделать за неделю (на прошлой встрече)",
+    required: true,
+    config: { helpText: "Перечисли по пунктам. Если не помнишь — посмотри в чате." },
+  },
+  {
+    key: "what_did",
+    order: 6,
+    type: "long_text",
+    text: "Что сделал из обещанного",
+    required: true,
+    config: { helpText: "Конкретно. С цифрами, если есть. Без обтекаемых формулировок." },
+  },
+  {
+    key: "what_not_did",
+    order: 7,
+    type: "long_text",
+    text: "Что НЕ сделал — и почему",
+    required: true,
+    config: { helpText: "Прямо. Без оправданий. «Не сделал, потому что…» — само по себе ценная информация." },
+  },
   {
     key: "last_commitments",
-    order: 5,
+    order: 8,
     type: "dynamic_commitment_list",
     text: "Что было обещано на прошлой встрече",
     required: true,
@@ -45,7 +76,7 @@ export const weeklyQuestions: QuestionSpec[] = [
   },
   {
     key: "commitment_status",
-    order: 6,
+    order: 9,
     type: "status_per_commitment",
     text: "Статус каждой договорённости",
     required: true,
@@ -53,7 +84,7 @@ export const weeklyQuestions: QuestionSpec[] = [
   },
   {
     key: "commitment_result",
-    order: 7,
+    order: 10,
     type: "result_per_commitment",
     text: "Что получилось в результате?",
     required: true,
@@ -61,7 +92,7 @@ export const weeklyQuestions: QuestionSpec[] = [
   },
   {
     key: "commitment_blocker",
-    order: 8,
+    order: 11,
     type: "long_text",
     text: "Что не сделал и что реально помешало?",
     required: false,
@@ -69,7 +100,7 @@ export const weeklyQuestions: QuestionSpec[] = [
   },
   {
     key: "weekly_progress",
-    order: 9,
+    order: 12,
     type: "scale",
     text: "Насколько продвинулся к главной цели за эту неделю?",
     required: true,
@@ -77,7 +108,7 @@ export const weeklyQuestions: QuestionSpec[] = [
   },
   {
     key: "metric_values",
-    order: 10,
+    order: 13,
     type: "dynamic_metric_inputs",
     text: "Значения ведущих показателей за неделю",
     required: true,
@@ -85,7 +116,7 @@ export const weeklyQuestions: QuestionSpec[] = [
   },
   {
     key: "week_main_result",
-    order: 11,
+    order: 14,
     type: "long_text",
     text: "Главный результат недели",
     required: true,
@@ -93,7 +124,7 @@ export const weeklyQuestions: QuestionSpec[] = [
   },
   {
     key: "goal_change_needed",
-    order: 12,
+    order: 15,
     type: "single_choice",
     text: "Нужно ли изменить главную цель цикла?",
     required: true,
@@ -101,7 +132,7 @@ export const weeklyQuestions: QuestionSpec[] = [
   },
   {
     key: "goal_change_details",
-    order: 13,
+    order: 16,
     type: "long_text",
     text: "Новая формулировка и причина изменения",
     required: false,
@@ -109,7 +140,7 @@ export const weeklyQuestions: QuestionSpec[] = [
   },
   {
     key: "week_blocker",
-    order: 14,
+    order: 17,
     type: "long_text",
     text: "Главный затык недели",
     required: true,
@@ -117,14 +148,14 @@ export const weeklyQuestions: QuestionSpec[] = [
   },
   {
     key: "blocker_attempts",
-    order: 15,
+    order: 18,
     type: "long_text",
     text: "Что ты уже пробовал сделать с этим?",
     required: true,
   },
   {
     key: "group_request_type",
-    order: 16,
+    order: 19,
     type: "single_choice",
     text: "Что ты хочешь получить от группы на этой встрече?",
     required: true,
@@ -135,7 +166,7 @@ export const weeklyQuestions: QuestionSpec[] = [
   },
   {
     key: "group_request_sentence",
-    order: 17,
+    order: 20,
     type: "long_text",
     text: "Сформулируй запрос одним предложением",
     required: true,
@@ -143,7 +174,7 @@ export const weeklyQuestions: QuestionSpec[] = [
   },
   {
     key: "needs_deep_dive",
-    order: 18,
+    order: 21,
     type: "single_choice",
     text: "Нужен ли глубокий разбор кейса на 30–45 минут?",
     required: true,
@@ -151,7 +182,7 @@ export const weeklyQuestions: QuestionSpec[] = [
   },
   {
     key: "deep_dive_reason",
-    order: 19,
+    order: 22,
     type: "long_text",
     text: "Почему этот кейс важно разобрать сейчас?",
     required: false,
@@ -159,7 +190,7 @@ export const weeklyQuestions: QuestionSpec[] = [
   },
   {
     key: "energy_level",
-    order: 20,
+    order: 23,
     type: "scale",
     text: "Уровень энергии",
     required: true,
@@ -167,7 +198,7 @@ export const weeklyQuestions: QuestionSpec[] = [
   },
   {
     key: "self_satisfaction",
-    order: 21,
+    order: 24,
     type: "scale",
     text: "Насколько ты доволен собой на этой неделе независимо от результата?",
     required: true,
@@ -175,7 +206,7 @@ export const weeklyQuestions: QuestionSpec[] = [
   },
   {
     key: "body_and_routine",
-    order: 22,
+    order: 25,
     type: "long_text",
     text: "Тело и режим — что важно отметить?",
     required: false,
@@ -183,7 +214,7 @@ export const weeklyQuestions: QuestionSpec[] = [
   },
   {
     key: "week_insight",
-    order: 23,
+    order: 26,
     type: "long_text",
     text: "Главный инсайт недели",
     required: false,
@@ -191,7 +222,7 @@ export const weeklyQuestions: QuestionSpec[] = [
   },
   {
     key: "next_week_focus",
-    order: 24,
+    order: 27,
     type: "long_text",
     text: "Предварительный фокус на следующую неделю",
     required: true,
