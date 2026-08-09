@@ -15,6 +15,7 @@ import {
 import { formatAnswerForDisplay } from "../../../../../../../../server/forms/displayAnswer";
 import { ForbiddenError } from "../../../../../../../../server/auth/errors";
 import { AccountBar } from "../../../../../../../_components/AccountBar";
+import { Button } from "../../../../../../../_components/ui/Button";
 
 /** Admin's read-only answer viewer — mirrors the facilitator's submission viewer, org-admin
  * authorized instead of facilitator-of-group authorized. Same as that view, questions marked
@@ -49,6 +50,7 @@ export default async function AdminSubmissionViewerPage({
       status: formSubmissions.status,
       versionId: formAssignments.versionId,
       formName: formTemplates.name,
+      formType: formTemplates.type,
     })
     .from(formSubmissions)
     .innerJoin(formAssignments, eq(formSubmissions.assignmentId, formAssignments.id))
@@ -77,9 +79,20 @@ export default async function AdminSubmissionViewerPage({
     <main className="min-h-screen p-6 sm:p-8 max-w-[640px] mx-auto pb-16">
       <div className="step-enter">
         <AccountBar actor={actor!} roles={roles} />
-        <a href={`/admin/groups/${params.groupId}/participants/${params.enrollmentId}`} className="text-xs text-mute underline hover:text-sand transition-colors">
-          ← Карточка участника
-        </a>
+        <div className="flex items-center justify-between gap-3">
+          <a href={`/admin/groups/${params.groupId}/participants/${params.enrollmentId}`} className="text-xs text-mute underline hover:text-sand transition-colors">
+            ← Карточка участника
+          </a>
+          {submission.formType === "weekly" && (
+            <Button
+              href={`/admin/groups/${params.groupId}/participants/${params.enrollmentId}/submissions/${params.submissionId}/report`}
+              variant="utility"
+              size="xs"
+            >
+              Скачать PDF
+            </Button>
+          )}
+        </div>
         <h1 className="font-serif text-h3 mt-2 mb-6">{submission.formName}</h1>
 
         <div className="flex flex-col gap-4">
