@@ -31,13 +31,21 @@ export async function GET(
   if (!data) return new NextResponse("Not found", { status: 404 });
 
   const buffer = await renderToBuffer(WeeklyReportPdf({ data }));
-  const safeName = data.participantName.replace(/[^\p{L}\p{N}]+/gu, "-");
   const meetingLabel = data.meetingNumber ? `-vstrecha-${data.meetingNumber}` : "";
+
+  // HTTP header values must be Latin-1/ASCII bytes — every real participant here has a Cyrillic
+  // name, so the old `filename="Дархан.pdf"` blew up inside undici's Response constructor
+  // (ByteString conversion) before a single byte reached the browser, which just showed a bare
+  // "page unavailable" with no useful signal. `filename` stays a plain-ASCII fallback for old
+  // clients; `filename*` (RFC 5987/6266, percent-encoded UTF-8) carries the real Cyrillic name
+  // for every modern browser.
+  const asciiFallback = `otchet${meetingLabel}.pdf`;
+  const fullFilename = `${data.participantName}${data.meetingNumber ? ` встреча ${data.meetingNumber}` : ""}.pdf`;
 
   return new NextResponse(new Uint8Array(buffer), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="${safeName}${meetingLabel}.pdf"`,
+      "Content-Disposition": `attachment; filename="${asciiFallback}"; filename*=UTF-8''${encodeURIComponent(fullFilename)}`,
       "Cache-Control": "no-store",
     },
   });
