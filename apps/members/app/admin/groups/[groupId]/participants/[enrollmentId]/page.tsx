@@ -12,6 +12,7 @@ import { ForbiddenError } from "../../../../../../server/auth/errors";
 import { AccountBar } from "../../../../../_components/AccountBar";
 import { Card, CardLabel } from "../../../../../_components/ui/Card";
 import { StatusPill } from "../../../../../_components/ui/StatusPill";
+import { AdminGoalEditor } from "./AdminGoalEditor";
 
 /** Admin's read-only view of one participant's own submitted forms — mirrors the facilitator's
  * participant card's "Анкеты" section, but org-admin-scoped instead of facilitator-scoped, and
@@ -67,6 +68,12 @@ export default async function AdminParticipantSubmissionsPage({
         <Card padding="sm" className="mb-3">
           <CardLabel>Главная цель</CardLabel>
           <p className="text-sand text-sm">{goal ? goal.text : "Пока не поставлена"}</p>
+          {goal && (
+            <AdminGoalEditor
+              enrollmentId={managed.enrollmentId}
+              goal={{ text: goal.text, targetDate: goal.targetDate, successCriteria: goal.successCriteria }}
+            />
+          )}
         </Card>
 
         <Card padding="sm" className="mb-3">

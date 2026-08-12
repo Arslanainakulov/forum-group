@@ -399,6 +399,76 @@ export async function reopenGoalsSubmissionFormAction(enrollmentId: string, grou
   await reopenGoalsSubmissionAction(enrollmentId, groupId);
 }
 
+/**
+ * Direct admin edit of a participant's primary goal — unlike reopenGoalsSubmissionAction (which
+ * only unlocks the original 30-question form for the participant to redo themselves), this
+ * writes goals.text/targetDate/successCriteria straight away. For the common case an admin
+ * actually wants — fix a typo, tighten a date, correct something on a call — making them route
+ * the participant through the full goal-setting quiz again was real friction with no benefit.
+ * Same audit trail as the participant-facing edits (server/goals/actions.ts) so /admin's
+ * "запросил(а) пересмотр" banner clears itself here too: getPendingGoalReviewsForEnrollments only
+ * looks at the *latest* audit event per goal, and this logs a different action, so a pending
+ * request is implicitly resolved by an admin just fixing the goal directly — no separate
+ * "clear this request" step needed.
+ */
+export async function updateGoalAsAdminAction(
+  enrollmentId: string,
+  text: string,
+  targetDate: string,
+  successCriteria: string
+): Promise<ActionResult> {
+  let actor;
+  try {
+    actor = await requireAuthenticated();
+  } catch {
+    return { ok: false, error: "forbidden" };
+  }
+
+  const trimmedText = text.trim();
+  if (!trimmedText) return { ok: false, error: "invalid_text" };
+
+  try {
+    const [enrollment] = await db
+      .select({ id: cycleEnrollments.id, cycleId: cycleEnrollments.cycleId })
+      .from(cycleEnrollments)
+      .where(eq(cycleEnrollments.id, enrollmentId))
+      .limit(1);
+    if (!enrollment) return { ok: false, error: "not_found" };
+
+    const [cycle] = await db.select({ groupId: cycles.groupId }).from(cycles).where(eq(cycles.id, enrollment.cycleId)).limit(1);
+    if (!cycle) return { ok: false, error: "not_found" };
+    const group = await requireManagedGroup(actor, cycle.groupId);
+
+    const [existingGoal] = await db
+      .select({ id: goals.id })
+      .from(goals)
+      .where(and(eq(goals.enrollmentId, enrollmentId), eq(goals.kind, "primary")))
+      .limit(1);
+    if (!existingGoal) return { ok: false, error: "not_found" };
+
+    await db
+      .update(goals)
+      .set({
+        text: trimmedText,
+        targetDate: targetDate || null,
+        successCriteria: successCriteria.trim() || null,
+        updatedAt: new Date(),
+      })
+      .where(eq(goals.id, existingGoal.id));
+
+    await logAudit(group.organizationId, actor.profileId, "goal_edited_by_admin", "goal", existingGoal.id);
+
+    revalidatePath(`/admin/groups/${cycle.groupId}/participants/${enrollmentId}`);
+    revalidatePath(`/admin/groups/${cycle.groupId}`);
+    revalidatePath("/cycle");
+    return { ok: true };
+  } catch (err) {
+    if (err instanceof ForbiddenError || err instanceof UnauthenticatedError) return { ok: false, error: "forbidden" };
+    console.error("[admin] updateGoalAsAdminAction:", err instanceof Error ? err.message : "unknown error");
+    return { ok: false, error: "server_error" };
+  }
+}
+
 /** Re-derives the actor's own admin organization — never trusts an organizationId supplied by
  * the client, since there's no groupId yet to derive it from at group-creation time. */
 async function resolveActorAdminOrg(actor: Actor): Promise<{ organizationId: string }> {
