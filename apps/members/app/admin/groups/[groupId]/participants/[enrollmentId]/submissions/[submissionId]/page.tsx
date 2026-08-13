@@ -13,9 +13,11 @@ import {
   formAnswers,
 } from "../../../../../../../../server/db/schema";
 import { formatAnswerForDisplay } from "../../../../../../../../server/forms/displayAnswer";
+import { getGoalMetricsForEnrollment } from "../../../../../../../../server/forms/queries";
 import { ForbiddenError } from "../../../../../../../../server/auth/errors";
 import { AccountBar } from "../../../../../../../_components/AccountBar";
 import { Button } from "../../../../../../../_components/ui/Button";
+import { AdminAnswerEditor } from "./AdminAnswerEditor";
 
 /** Admin's read-only answer viewer — mirrors the facilitator's submission viewer, org-admin
  * authorized instead of facilitator-of-group authorized. Same as that view, questions marked
@@ -68,10 +70,14 @@ export default async function AdminSubmissionViewerPage({
     );
   }
 
-  // Both only need submission.versionId/submission.id, already known — independent of each other.
-  const [questionRows, answerRows] = await Promise.all([
+  // Metric definitions only matter for editing "ведущие показатели" on a weekly report — skip the
+  // extra round trip everywhere else, same "needsWeeklyContext" gate the participant's own quiz
+  // page (app/cycle/forms/[assignmentId]/page.tsx) already uses for this same query.
+  const needsWeeklyContext = submission.formType === "weekly";
+  const [questionRows, answerRows, metricOptions] = await Promise.all([
     db.select().from(formQuestions).where(eq(formQuestions.versionId, submission.versionId)).orderBy(formQuestions.order),
     db.select({ questionId: formAnswers.questionId, value: formAnswers.value }).from(formAnswers).where(eq(formAnswers.submissionId, submission.id)),
+    needsWeeklyContext ? getGoalMetricsForEnrollment(params.enrollmentId) : Promise.resolve([]),
   ]);
   const answersByQuestion = new Map(answerRows.map((a) => [a.questionId, a.value]));
 
@@ -101,9 +107,18 @@ export default async function AdminSubmissionViewerPage({
             .map((q) => (
               <div key={q.id} className="border-b border-line pb-3">
                 <p className="text-xs text-mute mb-1">{q.text}</p>
-                <p className="text-sand text-sm">
-                  {formatAnswerForDisplay(answersByQuestion.get(q.id), q.type)}
-                </p>
+                {needsWeeklyContext ? (
+                  <AdminAnswerEditor
+                    submissionId={submission.id}
+                    questionId={q.id}
+                    type={q.type}
+                    config={q.config}
+                    value={answersByQuestion.get(q.id)}
+                    metricOptions={q.questionKey === "metric_values" ? metricOptions : []}
+                  />
+                ) : (
+                  <p className="text-sand text-sm">{formatAnswerForDisplay(answersByQuestion.get(q.id), q.type)}</p>
+                )}
               </div>
             ))}
         </div>

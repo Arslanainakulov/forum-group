@@ -16,6 +16,8 @@ import {
   formSubmissions,
   formTemplates,
   formVersions,
+  formQuestions,
+  formAnswers,
   goals,
   auditEvents,
 } from "../db/schema";
@@ -795,6 +797,74 @@ export async function addParticipantAction(
   } catch (err) {
     if (err instanceof ForbiddenError || err instanceof UnauthenticatedError) return { ok: false, error: "forbidden" };
     console.error("[admin] addParticipantAction:", err instanceof Error ? err.message : "unknown error");
+    return { ok: false, error: "server_error" };
+  }
+}
+
+// Question types an admin is allowed to directly correct on an already-submitted weekly report.
+// Deliberately not every type: the dynamic per-commitment fields (last_commitments,
+// commitment_status, commitment_result) are tied 1:1 to rows in the separate `commitments` table
+// with their own status/provenance, not just a form_answers value — editing those safely needs
+// its own mechanism, scoped out of this first pass. system_field/read_only_text/date(meeting_date)
+// are computed or schedule-derived, never real answers to correct.
+const EDITABLE_ANSWER_TYPES = new Set(["long_text", "scale", "single_choice", "dynamic_metric_inputs"]);
+
+export type UpdateAnswerResult = { ok: true } | { ok: false; error: string };
+
+/**
+ * Direct admin correction of one answer on an already-submitted weekly report — same rationale as
+ * updateGoalAsAdminAction above (fix a typo or a mis-entered number without routing the
+ * participant through the form again), scoped for now to the weekly report only and to the
+ * question types listed in EDITABLE_ANSWER_TYPES (re-checked server-side, not just hidden in the
+ * UI — this is a plain server action, reachable directly). The weekly PDF report and this viewer
+ * both read form_answers fresh on every request, so a correction here is visible everywhere
+ * immediately — no separate "regenerate" step.
+ */
+export async function updateSubmissionAnswerAction(submissionId: string, questionId: string, value: unknown): Promise<UpdateAnswerResult> {
+  let actor;
+  try {
+    actor = await requireAuthenticated();
+  } catch {
+    return { ok: false, error: "forbidden" };
+  }
+
+  try {
+    const [row] = await db
+      .select({
+        enrollmentId: formSubmissions.enrollmentId,
+        formType: formTemplates.type,
+        questionType: formQuestions.type,
+        groupId: cycles.groupId,
+      })
+      .from(formSubmissions)
+      .innerJoin(formAssignments, eq(formSubmissions.assignmentId, formAssignments.id))
+      .innerJoin(formVersions, eq(formAssignments.versionId, formVersions.id))
+      .innerJoin(formTemplates, eq(formVersions.templateId, formTemplates.id))
+      .innerJoin(cycleEnrollments, eq(formSubmissions.enrollmentId, cycleEnrollments.id))
+      .innerJoin(cycles, eq(cycleEnrollments.cycleId, cycles.id))
+      .innerJoin(formQuestions, eq(formQuestions.id, questionId))
+      .where(eq(formSubmissions.id, submissionId))
+      .limit(1);
+    if (!row) return { ok: false, error: "not_found" };
+    if (row.formType !== "weekly" || !EDITABLE_ANSWER_TYPES.has(row.questionType)) return { ok: false, error: "forbidden" };
+
+    const group = await requireManagedGroup(actor, row.groupId);
+
+    await db
+      .insert(formAnswers)
+      .values({ submissionId, questionId, value, revision: 1 })
+      .onConflictDoUpdate({
+        target: [formAnswers.submissionId, formAnswers.questionId],
+        set: { value, savedAt: new Date() },
+      });
+
+    await logAudit(group.organizationId, actor.profileId, "answer_edited_by_admin", "form_answer", questionId);
+
+    revalidatePath(`/admin/groups/${row.groupId}/participants/${row.enrollmentId}/submissions/${submissionId}`);
+    return { ok: true };
+  } catch (err) {
+    if (err instanceof ForbiddenError || err instanceof UnauthenticatedError) return { ok: false, error: "forbidden" };
+    console.error("[admin] updateSubmissionAnswerAction:", err instanceof Error ? err.message : "unknown error");
     return { ok: false, error: "server_error" };
   }
 }
