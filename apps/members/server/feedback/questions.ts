@@ -22,10 +22,12 @@
 //
 // single_choice/multi_choice cardinality (capped "до 3", uncapped "можно несколько", or
 // plain list) follows exactly what вопросы.md states for each question; where the source
-// gives no explicit instruction (Q5, Q18 in the original numbering — now expected_not_received
-// and value_barrier), it's treated as single_choice (the one dominant answer) rather than
-// guessed as multi, since every question the source doc DOES intend as multi says so
-// explicitly ("Выбери до N" / "Можно выбрать несколько").
+// gives no explicit instruction (Q5 in the original numbering — expected_not_received),
+// it's treated as single_choice (the one dominant answer) rather than guessed as multi,
+// since every question the source doc DOES intend as multi says so explicitly ("Выбери до
+// N" / "Можно выбрать несколько"). value_barrier (originally Q18) was single_choice under
+// that same reasoning until 2026-08-18, when it was explicitly changed to multi_choice —
+// no longer a default-to-single case.
 
 export type FeedbackQuestionType = "single_choice" | "multi_choice" | "scale" | "short_text";
 
@@ -243,26 +245,18 @@ export const FEEDBACK_QUESTIONS: FeedbackQuestion[] = [
   },
   {
     key: "composition_changes",
-    text: "Какие изменения и новшества в составе и правилах форум-группы для тебя допустимы?",
+    text: "Если в будущем формат форум-группы станет шире, какие изменения для тебя допустимы?",
     helpText: "Отметь все варианты, с которыми ты согласен.",
     type: "multi_choice",
     allowOther: true,
     options: [
       "Смешанный состав: мужчины и женщины",
-      "Участники младше 30 лет",
-      "Участники 25–30 лет при достаточной зрелости и предпринимательском опыте",
-      "Участники 20–25 лет, если у них есть реальный бизнес и результаты",
-      "Более широкий разброс по масштабу бизнеса участников",
-      "Участники из пересекающихся сфер бизнеса",
-      "Участники из одной сферы, если они не прямые конкуренты",
-      "Новый участник может зайти в группу в первые 1–2 недели цикла",
-      "Потенциальный участник может один раз прийти как гость и посмотреть формат",
-      "Гость может присутствовать только при согласии всей группы",
-      "Гость может присутствовать только без участия в глубоких личных разборах",
-      "Состав группы может частично обновляться между циклами",
-      "В группе могут быть участники с разным уровнем предпринимательского опыта, если совпадают зрелость и ценности",
-      "Для меня важнее качество конкретного человека, чем возраст, пол или масштаб бизнеса",
-      "Я бы предпочёл сохранить текущие ограничения: мужской состав, зрелые предприниматели, закрытая группа без гостей",
+      "Участники от 21 до 30 лет, если они имеют реальный предпринимательский опыт",
+      "Начинающие предприниматели с опытом в бизнесе от 1 до 3 лет",
+      "Возможность точечного входа нового участника в начале цикла",
+      "Возможность потенциальному участнику один раз присутствовать на встрече как гостю при согласии группы и соблюдении конфиденциальности",
+      "Частичное обновление состава в период цикла (перемещение участников с одной группы в другую)",
+      "Я бы предпочёл сохранить текущий формат без изменений: мужской состав, зрелые предприниматели, закрытая группа без гостей",
     ],
   },
   {
@@ -353,7 +347,8 @@ export const FEEDBACK_QUESTIONS: FeedbackQuestion[] = [
   {
     key: "value_barrier",
     text: "Что сильнее всего мешает новому человеку понять ценность форум-группы ДО того, как он сам в неё попадёт?",
-    type: "single_choice",
+    helpText: "Можно выбрать несколько.",
+    type: "multi_choice",
     allowOther: true,
     options: [
       "Непонятно, что происходит на встречах",
