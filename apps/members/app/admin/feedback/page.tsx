@@ -97,7 +97,14 @@ export default async function AdminFeedbackPage() {
   const actor = await getCurrentActor();
   if (!actor) redirect("/login");
 
-  const roles = await getActorRoles(actor);
+  // getAllAnonymousFeedback doesn't depend on roles (or anything actor-specific — the table
+  // has no org scoping at all) and roles doesn't depend on it either, so there's no reason to
+  // pay for them as two sequential Vercel-iad1-to-Tencent-Singapore round trips. Fetching the
+  // rows before confirming admin status means the rare non-admin visitor causes one wasted
+  // read, but nothing built from those rows is ever rendered unless the check below passes —
+  // this is a data-fetch optimization, not a change to the authorization check itself.
+  const [roles, rows] = await Promise.all([getActorRoles(actor), getAllAnonymousFeedback()]);
+
   if (roles.adminOrganizations.length === 0) {
     return (
       <main className="min-h-screen p-8 max-w-[560px] mx-auto">
@@ -107,7 +114,6 @@ export default async function AdminFeedbackPage() {
     );
   }
 
-  const rows = await getAllAnonymousFeedback();
   const summaries = summarizeFeedback(rows);
   const totalResponses = rows.length;
 
