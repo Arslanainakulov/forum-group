@@ -423,3 +423,18 @@ export const auditEvents = pgTable("audit_events", {
   reason: text("reason"),
   occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// ---------------------------------------------------------------------------
+// Anonymous feedback
+// ---------------------------------------------------------------------------
+
+// Deliberately no FK to profiles/organizations/groups/cycles — the whole point of this
+// table is that a row can never be joined back to a person. No IP, no session id, no
+// user-agent captured either (see server/feedback/actions.ts). formVersion exists only to
+// tell two different question sets apart if the survey is ever revised and re-sent.
+export const anonymousFeedbackResponses = pgTable("anonymous_feedback_responses", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  formVersion: text("form_version").notNull(),
+  answers: jsonb("answers").notNull(),
+  submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull().defaultNow(),
+});

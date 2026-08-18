@@ -76,9 +76,12 @@ export default async function AdminPage() {
           })}
         </div>
 
-        <p className="mt-6">
+        <p className="mt-6 flex flex-wrap gap-x-4 gap-y-1">
           <a href="/admin/export" className="text-xs text-mute underline hover:text-sand transition-colors">
             Экспорт данных цикла
+          </a>
+          <a href="/admin/feedback" className="text-xs text-mute underline hover:text-sand transition-colors">
+            Анонимная обратная связь
           </a>
         </p>
         <CreateGroupForm />
