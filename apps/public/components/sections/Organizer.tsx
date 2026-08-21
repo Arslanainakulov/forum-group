@@ -23,7 +23,7 @@ export function Organizer() {
             <span className="italic text-brass">Айнакулов</span>
           </h2>
           <p className="mt-10 font-sans text-[17px] leading-[1.7] text-sand max-w-md">
-            Организатор Форум-группы. Опыт в трекерстве, наставничестве,
+            Организатор и ведущий формата. Опыт в трекерстве, наставничестве,
             мастермайндах, групповой динамике и гештальт-подходе. Собираю формат
             не из теории, а из пройденного опыта.
           </p>
@@ -49,7 +49,7 @@ export function Organizer() {
             <div className="mt-10 flex flex-wrap gap-4">
               <CTAButton
                 external
-                href="https://wa.me/77019796928?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5%2C%20%D1%85%D0%BE%D1%87%D1%83%20%D1%83%D0%B7%D0%BD%D0%B0%D1%82%D1%8C%20%D0%BF%D1%80%D0%BE%20Forum%20Group"
+                href="https://wa.me/77019796928?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5%2C%20%D1%85%D0%BE%D1%87%D1%83%20%D1%83%D0%B7%D0%BD%D0%B0%D1%82%D1%8C%20%D0%BF%D1%80%D0%BE%20%D0%A1%D0%BE%D0%B2%D0%B5%D1%82%20%D0%94%D0%B8%D1%80%D0%B5%D0%BA%D1%82%D0%BE%D1%80%D0%BE%D0%B2"
               >
                 Написать в WhatsApp
               </CTAButton>

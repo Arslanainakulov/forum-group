@@ -365,14 +365,14 @@ export default function SredaPage() {
             <div className="host">
               <div className="ph ph--photo">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/arslan.jpg" alt="Арслан — форум-группы, работа с предпринимателями" />
+                <img src="/arslan.jpg" alt="Арслан — работа с предпринимателями" />
               </div>
               <h3>Арслан Айнакулов</h3>
               <div className="role">Развитие проекта, практическая часть</div>
               <ul>
                 <li>МГИ — 2 ступень гештальт-терапии</li>
                 <li>Серийный предприниматель</li>
-                <li>Провожу закрытые форум-группы</li>
+                <li>Провожу закрытые группы предпринимателей</li>
               </ul>
               <a
                 className="ig"
@@ -537,7 +537,7 @@ export default function SredaPage() {
         </div>
       </section>
 
-      <footer>SREDA · Forum Group · Астана · 2026</footer>
+      <footer>SREDA · Совет Директоров · Астана · 2026</footer>
 
       {/* STICKY MOBILE CTA */}
       <div className="sticky">

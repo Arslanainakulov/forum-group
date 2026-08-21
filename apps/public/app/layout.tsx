@@ -7,9 +7,9 @@ const FB_PIXEL_ID = "1096633809702555";
 const YM_ID = 111393520;
 
 export const metadata: Metadata = {
-  title: "FORUM GROUP — Закрытая форум-группа",
+  title: "Совет Директоров — Private Advisory Board",
   description:
-    "Закрытая форум-группа для зрелых предпринимателей. 5–12 равных. Раз в месяц. Конфиденциально.",
+    "Закрытый совет директоров для зрелых предпринимателей. 5–12 равных. Раз в месяц. Конфиденциально.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

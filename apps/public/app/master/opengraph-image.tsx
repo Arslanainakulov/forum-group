@@ -72,7 +72,7 @@ export default async function OG() {
             fontFamily: "monospace",
           }}
         >
-          <span>Forum Group</span>
+          <span>Совет Директоров</span>
           <span>·</span>
           <span>By Arslan Ainakulov</span>
         </div>

@@ -7,7 +7,7 @@ export function Footer() {
         <div className="flex items-center gap-3">
           <LogoMark size={28} />
           <span className="font-mono text-caption tracking-caption uppercase text-paper">
-            Forum Group
+            Совет Директоров
           </span>
         </div>
         <div className="font-mono text-caption tracking-caption uppercase text-mute md:text-center">

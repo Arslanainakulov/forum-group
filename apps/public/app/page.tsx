@@ -25,9 +25,9 @@ const uFontVars = `${uSerif.variable} ${uSans.variable} ${uMono.variable}`;
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.forumgroups.kz"),
-  title: "Forum Group — закрытые пространства для предпринимателей",
+  title: "Совет Директоров — закрытые пространства для предпринимателей",
   description:
-    "Forum Group — закрытые пространства, где предприниматели и руководители работают среди равных. Два формата: Форум-группа и СРЕДА.",
+    "Совет Директоров — закрытые пространства, где предприниматели и руководители работают среди равных. Два формата: для дела и для себя.",
   alternates: { canonical: "/" },
   robots: { index: true, follow: true },
 };
@@ -44,7 +44,7 @@ function Mark() {
       viewBox="0 0 34 34"
       fill="none"
       role="img"
-      aria-label="Forum Group"
+      aria-label="Совет Директоров"
     >
       <circle cx="17" cy="17" r="16" stroke="#16181A" strokeWidth="1.4" />
       <path d="M17 1 A16 16 0 0 1 17 33 Z" fill="#16181A" />
@@ -55,9 +55,9 @@ function Mark() {
 const DOORS = [
   {
     no: "01",
-    title: "Форум-группа",
+    title: "Совет Директоров",
     href: "/fg",
-    text: "Закрытый совет директоров для вашего бизнеса. Круг равных, честный разбор и дисциплина в движении к целям.",
+    text: "Закрытое пространство для вашего бизнеса. Круг равных, честный разбор и дисциплина в движении к целям.",
     accent: false,
   },
   {
@@ -78,10 +78,17 @@ export default function HomePage() {
         {/* Знак + вордмарк */}
         <div className="flex items-center gap-[14px] mb-[clamp(40px,9vh,88px)]">
           <Mark />
-          <span
-            className={`${MONO} text-[13px] tracking-[0.32em] uppercase text-[#16181A]`}
-          >
-            Forum&nbsp;Group
+          <span className="flex flex-col leading-none">
+            <span
+              className={`${MONO} text-[13px] tracking-[0.32em] uppercase text-[#16181A]`}
+            >
+              Совет&nbsp;Директоров
+            </span>
+            <span
+              className={`${MONO} mt-[6px] text-[9px] tracking-[0.28em] uppercase text-[#6A665D]`}
+            >
+              Private Advisory Board
+            </span>
           </span>
         </div>
 
@@ -147,7 +154,7 @@ export default function HomePage() {
         <div
           className={`${MONO} max-w-[920px] mx-auto px-[clamp(22px,5vw,40px)] py-[20px] flex flex-wrap items-center justify-between gap-4 text-[11px] tracking-[0.14em] uppercase text-[#6A665D]`}
         >
-          <span>Forum Group · Арслан Айнакулов · Астана · 2026</span>
+          <span>Арслан Айнакулов · Астана · 2026</span>
           <a
             href="https://wa.me/77019796928"
             target="_blank"
