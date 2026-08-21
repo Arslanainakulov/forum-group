@@ -40,8 +40,9 @@ export function Tools() {
           <div className="md:col-span-7">
             <SectionLabel index="03" name="Инструменты" />
             <h2 className="mt-10 font-serif text-[44px] md:text-[80px] leading-[0.95] tracking-[-0.01em]">
-              Три инструмента —<br />
-              <span className="italic text-brass">один формат.</span>
+              Ядро — <span className="italic text-brass">форум-группа.</span>
+              <br />
+              Плюс три инструмента.
             </h2>
           </div>
           <p className="md:col-span-5 font-sans text-[17px] leading-[1.65] text-sand self-end">
