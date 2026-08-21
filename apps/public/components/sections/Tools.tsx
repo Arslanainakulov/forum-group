@@ -39,10 +39,13 @@ export function Tools() {
         <div className="grid md:grid-cols-12 gap-12">
           <div className="md:col-span-7">
             <SectionLabel index="03" name="Инструменты" />
-            <h2 className="mt-10 font-serif text-[44px] md:text-[80px] leading-[0.95] tracking-[-0.01em]">
-              Ядро — <span className="italic text-brass">форум-группа.</span>
-              <br />
-              Плюс три инструмента.
+            <h2 className="mt-10 font-serif leading-[0.95] tracking-[-0.01em]">
+              <span className="block text-[44px] md:text-[80px]">
+                Ядро — <span className="italic text-brass">форум-группа.</span>
+              </span>
+              <span className="mt-4 block text-[24px] md:text-[38px] text-sand">
+                Плюс <span className="italic">три инструмента.</span>
+              </span>
             </h2>
           </div>
           <p className="md:col-span-5 font-sans text-[17px] leading-[1.65] text-sand self-end">
