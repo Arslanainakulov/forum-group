@@ -66,21 +66,22 @@ const color = {
 // page (labels, grid body at its densest tier) has to survive that distance too. Every size below
 // is shared between the visual styles and the layout-fit math further down (LABEL_FONT_SIZE etc.
 // feed estimateTextHeight calls directly) so the two can't silently drift apart.
-// Every one of these went through at least one round-trip down from a first, more aggressive
-// guess after actually rendering the stress-test fixture (a long goal + deep-dive reason +
-// insight together, see scripts/_tmp-render-report.tsx pattern): TITLE_FONT_SIZE at 46 let a
-// real company name overlap the participant's name outright, and GOAL/DEEP_DIVE/INSIGHT at
-// 23/15/21 left so little of PAGE1_BODY_HEIGHT_PT for a long-but-ordinary submission that the
-// shrink loop dropped the deep-dive reason and the closing insight to nothing. Still a real
-// step up from the pre-redesign sizes (17/12/15) — just not as large as first tried.
-const TITLE_FONT_SIZE = 40;
-const LABEL_FONT_SIZE = 10.5; // all small uppercase mono labels: eyebrow, selfScore, goalLabel, cellLabel, footerText
-const GOAL_FONT_SIZE = 20;
-const GOAL_LINE_HEIGHT = 1.3;
-const DEEP_DIVE_FONT_SIZE = 13.5;
-const DEEP_DIVE_LINE_HEIGHT = 1.28;
-const INSIGHT_FONT_SIZE = 18;
-const INSIGHT_LINE_HEIGHT = 1.35;
+// An earlier pass here (46/23/15/21) caused two real bugs — a long company name overlapping
+// the participant's name, and the shrink loop dropping the deep-dive reason and insight to
+// nothing — because neither the title nor the shrink loop had a floor yet. Both are fixed now
+// (planTitle's own estimate-and-truncate pass; DEEP_DIVE_REASON_MIN_CHARS/INSIGHT_MIN_CHARS
+// below), so these sizes can push past that first attempt with actual confidence: the worst
+// case for a very long submission is now more aggressive truncation, never an overlap or a
+// vanished block. Still re-verified against the same stress fixture after every bump here —
+// "the safety net will catch it" is a reason to push size, not a reason to stop checking.
+const TITLE_FONT_SIZE = 48;
+const LABEL_FONT_SIZE = 12; // all small uppercase mono labels: eyebrow, selfScore, goalLabel, cellLabel, footerText
+const GOAL_FONT_SIZE = 24;
+const GOAL_LINE_HEIGHT = 1.28;
+const DEEP_DIVE_FONT_SIZE = 16;
+const DEEP_DIVE_LINE_HEIGHT = 1.26;
+const INSIGHT_FONT_SIZE = 22;
+const INSIGHT_LINE_HEIGHT = 1.32;
 
 // Named (not inlined) because computeExtras' height estimate below has to match these exactly —
 // the pre-redesign file inlined its own rough approximations of this chrome directly into the
@@ -118,8 +119,8 @@ const styles = StyleSheet.create({
   headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 4 },
   eyebrow: { fontFamily: "JetBrains Mono", fontSize: LABEL_FONT_SIZE, letterSpacing: 2, color: color.mute, textTransform: "uppercase" },
   selfScore: { fontFamily: "JetBrains Mono", fontSize: LABEL_FONT_SIZE, letterSpacing: 2, color: color.mute, textTransform: "uppercase" },
-  divider: { height: 1, backgroundColor: color.line, marginBottom: 20 },
-  titleRow: { flexDirection: "row", alignItems: "baseline", marginBottom: 26 },
+  divider: { height: 1, backgroundColor: color.line, marginBottom: 14 },
+  titleRow: { flexDirection: "row", alignItems: "baseline", marginBottom: 18 },
   titleName: { fontFamily: "Cormorant Garamond", fontWeight: 600, fontSize: TITLE_FONT_SIZE, color: color.ink },
   titleSep: { fontFamily: "Cormorant Garamond", fontWeight: 500, fontSize: TITLE_FONT_SIZE, color: color.brass, marginHorizontal: 8 },
   titleCompany: { fontFamily: "Cormorant Garamond", fontWeight: 500, fontStyle: "italic", fontSize: TITLE_FONT_SIZE, color: color.brass },
@@ -205,8 +206,8 @@ const CELL_WIDTH_PT = CELL_OUTER_WIDTH_PT - CELL_PADDING_PT * 2 - CELL_BORDER_PT
 const GOAL_BOX_WIDTH_PT = CONTENT_WIDTH_PT - 48; // minus its own horizontal padding (24pt each side)
 const CHAR_WIDTH_RATIO = 0.56; // conservative average glyph width for Manrope body copy, as a
 // fraction of font size — deliberately generous so height estimates skew tall, not short.
-const HEADER_CHROME_PT = LABEL_FONT_SIZE * 1.2 + 4 + 21; // headerRow (label line height + margin) + divider
-const TITLE_CHROME_PT = TITLE_FONT_SIZE * 1.15 + 26; // titleRow line height + marginBottom
+const HEADER_CHROME_PT = LABEL_FONT_SIZE * 1.2 + 4 + 15; // headerRow (label line height + margin) + divider
+const TITLE_CHROME_PT = TITLE_FONT_SIZE * 1.15 + 18; // titleRow line height + marginBottom
 const FOOTER_RESERVE_PT = 58; // fixed footer's own box plus breathing room above it
 
 function estimateTextHeight(text: string, fontSize: number, lineHeight: number, widthPt: number): number {
@@ -260,11 +261,11 @@ const MAX_LABEL_RESERVE_PT = Math.max(...ROW_LABEL_RESERVE_PT);
 // to itself (see file header) means most real submissions land on the largest tier outright.
 type DensityTier = { fontSize: number; lineHeight: number; marginBottom: number };
 const DENSITY_TIERS: DensityTier[] = [
-  { fontSize: 17, lineHeight: 1.4, marginBottom: 24 },
-  { fontSize: 15, lineHeight: 1.35, marginBottom: 20 },
-  { fontSize: 13, lineHeight: 1.3, marginBottom: 16 },
-  { fontSize: 11.5, lineHeight: 1.28, marginBottom: 13 },
-  { fontSize: 10, lineHeight: 1.22, marginBottom: 10 },
+  { fontSize: 19, lineHeight: 1.38, marginBottom: 26 },
+  { fontSize: 17, lineHeight: 1.33, marginBottom: 22 },
+  { fontSize: 15, lineHeight: 1.28, marginBottom: 18 },
+  { fontSize: 13, lineHeight: 1.26, marginBottom: 14 },
+  { fontSize: 11, lineHeight: 1.2, marginBottom: 11 },
 ];
 
 // Cell's own padding+border (top+bottom) — real rendered space the bordered-card treatment
@@ -303,17 +304,26 @@ function truncateToChars(text: string, maxChars: number): string {
 // CSS layout property. Participant name itself also gets a generous defensive cap — real names
 // are always far under it, this only exists so a future data anomaly can't reproduce the bug on
 // the one field this function doesn't otherwise touch.
+// CHAR_WIDTH_RATIO itself is calibrated for Manrope body copy and deliberately wide/safe for
+// that use. Reused as-is here it was overcounting Cormorant Garamond's real width badly enough
+// to truncate a plain, short company name ("Abenov Trading", 14 characters) that was nowhere
+// close to actually overflowing — caught rendering the redesign's own "short" fixture after the
+// font-size bump, not by inspection. A tighter, Cormorant-calibrated ratio fixes the false
+// truncation while still leaving real margin before the original overlap bug this whole function
+// exists to prevent (the true worst case — a very long company name — still gets truncated, just
+// later than before).
+const TITLE_CHAR_WIDTH_RATIO = 0.44;
 const TITLE_NAME_MAX_CHARS = 60;
-const TITLE_SEP_WIDTH_PT = TITLE_FONT_SIZE * CHAR_WIDTH_RATIO + 16; // glyph + marginHorizontal:8 both sides
+const TITLE_SEP_WIDTH_PT = TITLE_FONT_SIZE * TITLE_CHAR_WIDTH_RATIO + 16; // glyph + marginHorizontal:8 both sides
 const TITLE_COMPANY_MIN_CHARS = 6; // below this a truncated company reads as noise — drop it instead
 
 function planTitle(participantName: string, company: string | null) {
   const name = truncateToChars(participantName, TITLE_NAME_MAX_CHARS);
   if (!company) return { name, companyText: null };
 
-  const nameWidthPt = name.length * TITLE_FONT_SIZE * CHAR_WIDTH_RATIO;
+  const nameWidthPt = name.length * TITLE_FONT_SIZE * TITLE_CHAR_WIDTH_RATIO;
   const companyBudgetPt = CONTENT_WIDTH_PT - nameWidthPt - TITLE_SEP_WIDTH_PT;
-  const companyMaxChars = Math.floor(companyBudgetPt / (TITLE_FONT_SIZE * CHAR_WIDTH_RATIO));
+  const companyMaxChars = Math.floor(companyBudgetPt / (TITLE_FONT_SIZE * TITLE_CHAR_WIDTH_RATIO));
   if (companyMaxChars < TITLE_COMPANY_MIN_CHARS) return { name, companyText: null };
 
   return { name, companyText: truncateToChars(company, companyMaxChars) };
@@ -412,7 +422,7 @@ function planPage1(d: {
 // Page 2: the 9-cell grid alone on its own page — a single-region fit problem now that it isn't
 // sharing height with goal/deep-dive/insight, so this is just tier selection plus the same
 // last-resort per-cell safety net as before, against a much larger, page-2-only budget.
-const PAGE2_HEADER_CHROME_PT = LABEL_FONT_SIZE * 1.2 + 4 + 21;
+const PAGE2_HEADER_CHROME_PT = LABEL_FONT_SIZE * 1.2 + 4 + 15;
 const GRID_AVAILABLE_HEIGHT_PT = PAGE_HEIGHT_PT - PAGE_PADDING_PT * 2 - PAGE2_HEADER_CHROME_PT - FOOTER_RESERVE_PT;
 
 function planPage2(cellValues: string[]) {
