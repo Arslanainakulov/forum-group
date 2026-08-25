@@ -68,44 +68,56 @@ const color = {
 // feed estimateTextHeight calls directly) so the two can't silently drift apart.
 // An earlier pass here (46/23/15/21) caused two real bugs — a long company name overlapping
 // the participant's name, and the shrink loop dropping the deep-dive reason and insight to
-// nothing — because neither the title nor the shrink loop had a floor yet. Both are fixed now
+// nothing — because neither the title nor the shrink loop had a floor yet. Both got fixed
 // (planTitle's own estimate-and-truncate pass; DEEP_DIVE_REASON_MIN_CHARS/INSIGHT_MIN_CHARS
-// below), so these sizes can push past that first attempt with actual confidence: the worst
-// case for a very long submission is now more aggressive truncation, never an overlap or a
-// vanished block. Still re-verified against the same stress fixture after every bump here —
-// "the safety net will catch it" is a reason to push size, not a reason to stop checking.
-const TITLE_FONT_SIZE = 48;
-const LABEL_FONT_SIZE = 12; // all small uppercase mono labels: eyebrow, selfScore, goalLabel, cellLabel, footerText
-const GOAL_FONT_SIZE = 24;
-const GOAL_LINE_HEIGHT = 1.28;
-const DEEP_DIVE_FONT_SIZE = 16;
-const DEEP_DIVE_LINE_HEIGHT = 1.26;
-const INSIGHT_FONT_SIZE = 22;
-const INSIGHT_LINE_HEIGHT = 1.32;
+// below) — but pushing goal/deep-dive/insight size further still on top of that (to 28/19/26)
+// surfaced a THIRD bug: at that size, the long-content stress fixture's floors (character
+// truncation, holding font size fixed) genuinely couldn't fit all three blocks on one page any
+// more — page 1 itself spilled onto a real second page, pushing the grid to page 3. A fixed
+// font size with only text-length as the lever has a hard ceiling; past it, page 1 needs the
+// same kind of tiered font-size fallback page 2's grid already has (PAGE1_TIERS below), not
+// just a bigger character floor.
+const TITLE_FONT_SIZE = 56;
+const LABEL_FONT_SIZE = 13; // all small uppercase mono labels: eyebrow, selfScore, goalLabel, cellLabel, footerText
+
+type Page1Tier = {
+  goalFontSize: number;
+  goalLineHeight: number;
+  deepDiveFontSize: number;
+  deepDiveLineHeight: number;
+  insightFontSize: number;
+  insightLineHeight: number;
+};
+
+// Tried largest-first with the FULL, untruncated text at each tier — a short/ordinary
+// submission (the common case) lands on PAGE1_TIERS[0] and shows every field at max size with
+// nothing cut. Only once no tier fits the real content in full does planPage1 fall back to the
+// smallest tier here plus character truncation down to the same floors as before — that
+// combination is what the long-content stress fixture is checked against every time these
+// numbers change.
+const PAGE1_TIERS: Page1Tier[] = [
+  { goalFontSize: 28, goalLineHeight: 1.22, deepDiveFontSize: 19, deepDiveLineHeight: 1.2, insightFontSize: 26, insightLineHeight: 1.24 },
+  { goalFontSize: 24, goalLineHeight: 1.24, deepDiveFontSize: 16, deepDiveLineHeight: 1.22, insightFontSize: 22, insightLineHeight: 1.26 },
+  { goalFontSize: 20, goalLineHeight: 1.26, deepDiveFontSize: 14, deepDiveLineHeight: 1.24, insightFontSize: 18, insightLineHeight: 1.28 },
+  { goalFontSize: 17, goalLineHeight: 1.28, deepDiveFontSize: 12, deepDiveLineHeight: 1.26, insightFontSize: 15, insightLineHeight: 1.3 },
+];
 
 // Named (not inlined) because computeExtras' height estimate below has to match these exactly —
 // the pre-redesign file inlined its own rough approximations of this chrome directly into the
 // math (e.g. a bare "24 + 12") that had already drifted from the actual style values by the time
-// this redesign started (caught while chasing the centering bug below, not by inspection).
-// Bigger than the pre-redesign numbers on purpose too: page 1 now only ever holds these three
-// blocks (see file header), so roomier boxes are real, guaranteed page-filling — unlike a
-// computed centering offset, which turned out to need conservative estimates of real text height
-// that this file has no reliable way to produce (see the marginTop comment further down).
-// Deliberately close to the pre-redesign box spacing, not bigger — a first attempt at visibly
-// roomier padding/margins here (paddingVertical 24/20, marginBottom 32) pushed the page-1 fit
-// estimate over PAGE1_BODY_HEIGHT_PT for perfectly ordinary short content and truncated the
-// closing insight ("...потому что боюсь…", dropping "показаться навязчивым" — caught rendering
-// this redesign's own short fixture, not by inspection). Bigger fonts (GOAL_FONT_SIZE etc.,
-// already roughly +35% over the pre-redesign sizes) are what actually deliver "bigger, more
-// visible text" here; stacking generous box padding on top of that too ate the very budget the
-// two-page split freed up, which is a worse trade than a little residual blank space below a
-// short report.
-const GOAL_BOX_PAD_V = 16;
-const GOAL_BOX_MARGIN_B = 22;
-const DEEP_DIVE_PAD_V = 12;
-const DEEP_DIVE_MARGIN_B = 22;
-const INSIGHT_PAD_T = 14;
-const INSIGHT_MARGIN_T = 6;
+// this redesign started (caught while chasing the centering bug below, not by inspection). Kept
+// deliberately lean, not roomy: box padding/margins are a fixed cost paid once regardless of
+// which PAGE1_TIERS entry gets picked, so the more they take, the less room the actual text gets
+// to work with at every tier — a genuinely roomier version of these (paddingVertical 24/20,
+// marginBottom 32, tried once) ate enough of PAGE1_BODY_HEIGHT_PT to truncate perfectly ordinary
+// short content that used to show in full. The font-size tiers are what deliver "bigger, more
+// visible text"; this chrome exists only to separate the three blocks visually, not to fill space.
+const GOAL_BOX_PAD_V = 13;
+const GOAL_BOX_MARGIN_B = 16;
+const DEEP_DIVE_PAD_V = 9;
+const DEEP_DIVE_MARGIN_B = 16;
+const INSIGHT_PAD_T = 11;
+const INSIGHT_MARGIN_T = 4;
 const BOX_LABEL_CHROME_PT = LABEL_FONT_SIZE * 1.2 + 8; // label's own line height + its marginBottom
 
 const styles = StyleSheet.create({
@@ -126,18 +138,20 @@ const styles = StyleSheet.create({
   titleCompany: { fontFamily: "Cormorant Garamond", fontWeight: 500, fontStyle: "italic", fontSize: TITLE_FONT_SIZE, color: color.brass },
   goalBox: { backgroundColor: color.highlightBg, paddingVertical: GOAL_BOX_PAD_V, paddingHorizontal: 24, marginBottom: GOAL_BOX_MARGIN_B },
   goalLabel: { fontFamily: "JetBrains Mono", fontSize: LABEL_FONT_SIZE, letterSpacing: 2, color: color.mute, textTransform: "uppercase", marginBottom: 8 },
-  goalText: { fontFamily: "Cormorant Garamond", fontWeight: 500, fontStyle: "italic", fontSize: GOAL_FONT_SIZE, lineHeight: GOAL_LINE_HEIGHT },
+  // fontSize/lineHeight applied inline per report — see Page1Tier — since goal/deep-dive/insight
+  // now pick from PAGE1_TIERS at render time instead of a single fixed size.
+  goalText: { fontFamily: "Cormorant Garamond", fontWeight: 500, fontStyle: "italic" },
   // Deep-dive callout — only rendered when the participant actually asked for meeting time, so
   // it reads as a flag for whoever preps the meeting, not routine content. Same brass-tint
   // language as goalBox (brand's own restrained highlight treatment) but upright/mono body text
   // instead of the goal's italic serif quote — this is a practical note, not an aspiration.
   deepDiveBox: { backgroundColor: color.highlightBg, paddingVertical: DEEP_DIVE_PAD_V, paddingHorizontal: 24, marginBottom: DEEP_DIVE_MARGIN_B },
-  deepDiveText: { fontFamily: "Manrope", fontSize: DEEP_DIVE_FONT_SIZE, lineHeight: DEEP_DIVE_LINE_HEIGHT, color: color.ink },
+  deepDiveText: { fontFamily: "Manrope", color: color.ink },
   // Closing pull-quote for the week's insight — full width, its own block on page 1 below the
   // goal/deep-dive, bookending the goal quote instead of competing with a 9-cell grid for space.
   insightBlock: { borderTopWidth: 1, borderTopColor: color.line, paddingTop: INSIGHT_PAD_T, marginTop: INSIGHT_MARGIN_T },
   insightLabel: { fontFamily: "JetBrains Mono", fontSize: LABEL_FONT_SIZE, letterSpacing: 2, color: color.mute, textTransform: "uppercase", marginBottom: 8 },
-  insightText: { fontFamily: "Cormorant Garamond", fontWeight: 500, fontStyle: "italic", fontSize: INSIGHT_FONT_SIZE, lineHeight: INSIGHT_LINE_HEIGHT, color: color.ink },
+  insightText: { fontFamily: "Cormorant Garamond", fontWeight: 500, fontStyle: "italic", color: color.ink },
   // Grid cells (page 2): a hairline border box per cell, not just floating text with a right
   // gutter — with the grid now owning a full page to itself, a short answer left a lot of bare
   // paper below it and read as "empty" even though the column technically spanned full width.
@@ -147,7 +161,10 @@ const styles = StyleSheet.create({
   // a no-op), so vertical spreading is computed and applied by hand instead (see planPage2's
   // rowGap, applied as Cell's own marginBottom).
   gridRow: { flexDirection: "row", justifyContent: "space-between" },
-  cell: { width: "31%", padding: 14, borderWidth: 1, borderColor: color.line, borderRadius: 3 },
+  // padding/borderWidth here must match CELL_PADDING_PT/CELL_BORDER_PT below (not referenced
+  // directly — those are declared later, in the layout-math section, and this StyleSheet.create
+  // call runs at module load before they'd be initialized).
+  cell: { width: "31%", padding: 11, borderWidth: 1, borderColor: color.line, borderRadius: 3 },
   cellLabel: { fontFamily: "JetBrains Mono", fontSize: LABEL_FONT_SIZE, letterSpacing: 1.2, color: color.mute, textTransform: "uppercase", marginBottom: 6 },
   footerRow: {
     position: "absolute",
@@ -200,7 +217,7 @@ const PAGE_HEIGHT_PT = 595.28;
 const PAGE_PADDING_PT = 40;
 const CONTENT_WIDTH_PT = PAGE_WIDTH_PT - PAGE_PADDING_PT * 2;
 const CELL_OUTER_WIDTH_PT = CONTENT_WIDTH_PT * 0.31; // matches cell style's width: "31%"
-const CELL_PADDING_PT = 14;
+const CELL_PADDING_PT = 11;
 const CELL_BORDER_PT = 1;
 const CELL_WIDTH_PT = CELL_OUTER_WIDTH_PT - CELL_PADDING_PT * 2 - CELL_BORDER_PT * 2; // inner text width
 const GOAL_BOX_WIDTH_PT = CONTENT_WIDTH_PT - 48; // minus its own horizontal padding (24pt each side)
@@ -261,11 +278,11 @@ const MAX_LABEL_RESERVE_PT = Math.max(...ROW_LABEL_RESERVE_PT);
 // to itself (see file header) means most real submissions land on the largest tier outright.
 type DensityTier = { fontSize: number; lineHeight: number; marginBottom: number };
 const DENSITY_TIERS: DensityTier[] = [
-  { fontSize: 19, lineHeight: 1.38, marginBottom: 26 },
-  { fontSize: 17, lineHeight: 1.33, marginBottom: 22 },
-  { fontSize: 15, lineHeight: 1.28, marginBottom: 18 },
-  { fontSize: 13, lineHeight: 1.26, marginBottom: 14 },
-  { fontSize: 11, lineHeight: 1.2, marginBottom: 11 },
+  { fontSize: 24, lineHeight: 1.28, marginBottom: 20 },
+  { fontSize: 21, lineHeight: 1.26, marginBottom: 17 },
+  { fontSize: 18, lineHeight: 1.24, marginBottom: 14 },
+  { fontSize: 15, lineHeight: 1.22, marginBottom: 12 },
+  { fontSize: 12, lineHeight: 1.18, marginBottom: 10 },
 ];
 
 // Cell's own padding+border (top+bottom) — real rendered space the bordered-card treatment
@@ -364,10 +381,13 @@ function planPage1(d: {
   const hasDeepDiveReason = showDeepDive && d.deepDiveReason !== EMPTY;
   const hasInsight = d.weekInsight !== EMPTY;
 
-  function computeExtras(goalCap: number, deepDiveCap: number, insightCap: number) {
+  function computeExtras(tier: Page1Tier, goalCap: number, deepDiveCap: number, insightCap: number) {
     const goalText = d.primaryGoalText ? truncateToChars(d.primaryGoalText, goalCap) : null;
     const goalHeight = goalText
-      ? GOAL_BOX_PAD_V * 2 + BOX_LABEL_CHROME_PT + GOAL_BOX_MARGIN_B + estimateTextHeight(goalText, GOAL_FONT_SIZE, GOAL_LINE_HEIGHT, GOAL_BOX_WIDTH_PT)
+      ? GOAL_BOX_PAD_V * 2 +
+        BOX_LABEL_CHROME_PT +
+        GOAL_BOX_MARGIN_B +
+        estimateTextHeight(goalText, tier.goalFontSize, tier.goalLineHeight, GOAL_BOX_WIDTH_PT)
       : 0;
 
     const deepDiveReasonText = hasDeepDiveReason && deepDiveCap > 0 ? truncateToChars(d.deepDiveReason, deepDiveCap) : null;
@@ -375,47 +395,62 @@ function planPage1(d: {
       ? DEEP_DIVE_PAD_V * 2 +
         BOX_LABEL_CHROME_PT +
         DEEP_DIVE_MARGIN_B +
-        (deepDiveReasonText ? estimateTextHeight(deepDiveReasonText, DEEP_DIVE_FONT_SIZE, DEEP_DIVE_LINE_HEIGHT, GOAL_BOX_WIDTH_PT) : 0)
+        (deepDiveReasonText ? estimateTextHeight(deepDiveReasonText, tier.deepDiveFontSize, tier.deepDiveLineHeight, GOAL_BOX_WIDTH_PT) : 0)
       : 0;
 
     const insightText = hasInsight && insightCap > 0 ? truncateToChars(d.weekInsight, insightCap) : null;
     const insightHeight = insightText
-      ? INSIGHT_PAD_T + INSIGHT_MARGIN_T + BOX_LABEL_CHROME_PT + estimateTextHeight(insightText, INSIGHT_FONT_SIZE, INSIGHT_LINE_HEIGHT, CONTENT_WIDTH_PT)
+      ? INSIGHT_PAD_T +
+        INSIGHT_MARGIN_T +
+        BOX_LABEL_CHROME_PT +
+        estimateTextHeight(insightText, tier.insightFontSize, tier.insightLineHeight, CONTENT_WIDTH_PT)
       : 0;
 
     return { goalText, goalHeight, deepDiveReasonText, deepDiveHeight, insightText, insightHeight };
   }
 
+  function fits(extras: ReturnType<typeof computeExtras>): boolean {
+    return extras.goalHeight + extras.deepDiveHeight + extras.insightHeight <= PAGE1_BODY_HEIGHT_PT;
+  }
+
+  // Largest tier first, full untruncated text — the common case (an ordinary submission) lands
+  // here on PAGE1_TIERS[0] with nothing cut. Only if NO tier fits the real content in full do we
+  // fall through to the smallest tier's character-truncation safety net below — this is what
+  // stops a fixed, maximized font size from spilling page 1 onto a real extra page the way an
+  // earlier attempt at "as big as possible" did (see the comment on PAGE1_TIERS above).
+  for (const tier of PAGE1_TIERS) {
+    const extras = computeExtras(tier, GOAL_MAX_CHARS, DEEP_DIVE_REASON_MAX_CHARS, INSIGHT_MAX_CHARS);
+    if (fits(extras)) {
+      return { ...extras, tier, ...deepDiveLabelFor(d, showDeepDive), bodyHeight: extras.goalHeight + extras.deepDiveHeight + extras.insightHeight };
+    }
+  }
+
+  // Nothing fit in full even at the smallest tier — shrink toward floors at that smallest,
+  // safest size (insight first, then deep-dive reason, then goal, never past GOAL_MIN_CHARS/
+  // DEEP_DIVE_REASON_MIN_CHARS/INSIGHT_MIN_CHARS — a block truncates, it never disappears).
+  const tier = PAGE1_TIERS[PAGE1_TIERS.length - 1];
   let goalCap = GOAL_MAX_CHARS;
   let deepDiveCap = DEEP_DIVE_REASON_MAX_CHARS;
   let insightCap = INSIGHT_MAX_CHARS;
 
-  let extras = computeExtras(goalCap, deepDiveCap, insightCap);
-  for (let guard = 0; guard < 14 && extras.goalHeight + extras.deepDiveHeight + extras.insightHeight > PAGE1_BODY_HEIGHT_PT; guard++) {
+  let extras = computeExtras(tier, goalCap, deepDiveCap, insightCap);
+  for (let guard = 0; guard < 14 && !fits(extras); guard++) {
     if (insightCap > INSIGHT_MIN_CHARS) insightCap = Math.max(INSIGHT_MIN_CHARS, insightCap - 80);
     else if (deepDiveCap > DEEP_DIVE_REASON_MIN_CHARS) deepDiveCap = Math.max(DEEP_DIVE_REASON_MIN_CHARS, deepDiveCap - 60);
     else if (goalCap > GOAL_MIN_CHARS) goalCap = Math.max(GOAL_MIN_CHARS, goalCap - 60);
     else break; // everything already at its floor — accept as-is, never drop a block to nothing
-    extras = computeExtras(goalCap, deepDiveCap, insightCap);
+    extras = computeExtras(tier, goalCap, deepDiveCap, insightCap);
   }
 
-  const deepDiveLabel = showDeepDive
-    ? `Просит глубокий разбор · 30–45 мин${d.needsDeepDive.startsWith("не увер") ? " (не уверен, решит с ведущим)" : ""}`
-    : null;
+  return { ...extras, tier, ...deepDiveLabelFor(d, showDeepDive), bodyHeight: extras.goalHeight + extras.deepDiveHeight + extras.insightHeight };
+}
 
+function deepDiveLabelFor(d: { needsDeepDive: string }, showDeepDive: boolean) {
   return {
-    goalText: extras.goalText,
     showDeepDive,
-    deepDiveLabel,
-    deepDiveReasonText: extras.deepDiveReasonText,
-    insightText: extras.insightText,
-    // @react-pdf/renderer's justifyContent:"center" is also a no-op here (same Yoga gap as
-    // alignContent above) — centering is done by hand in the JSX via marginTop, using this
-    // estimate. Same conservative-estimate tradeoff as everywhere else in this file: real
-    // rendered content tends to be a little shorter than estimated, so the true centering is
-    // very slightly bottom-heavy rather than exact — imperceptible, and it never overshoots
-    // into the footer, since this is the same total the shrink loop above already bounded.
-    bodyHeight: extras.goalHeight + extras.deepDiveHeight + extras.insightHeight,
+    deepDiveLabel: showDeepDive
+      ? `Просит глубокий разбор · 30–45 мин${d.needsDeepDive.startsWith("не увер") ? " (не уверен, решит с ведущим)" : ""}`
+      : null,
   };
 }
 
@@ -506,8 +541,8 @@ export function WeeklyReportPdf({ data }: { data: WeeklyReportData }) {
 
   const dateLabel = formatDate(data.meetingDate ?? data.submittedAt);
   const { name: titleName, companyText: titleCompanyText } = planTitle(d.participantName, d.company);
-  const { goalText, showDeepDive, deepDiveLabel, deepDiveReasonText, insightText, bodyHeight } = planPage1(d);
-  const { cells, tier, rowGap } = planPage2([
+  const { goalText, showDeepDive, deepDiveLabel, deepDiveReasonText, insightText, bodyHeight, tier: page1Tier } = planPage1(d);
+  const { cells, tier: page2Tier, rowGap } = planPage2([
     d.whatPromised,
     d.whatDid,
     d.whatNotDid,
@@ -558,21 +593,27 @@ export function WeeklyReportPdf({ data }: { data: WeeklyReportData }) {
           {goalText && (
             <View style={styles.goalBox}>
               <Text style={styles.goalLabel}>Первичная цель</Text>
-              <Text style={styles.goalText}>{goalText}</Text>
+              <Text style={[styles.goalText, { fontSize: page1Tier.goalFontSize, lineHeight: page1Tier.goalLineHeight }]}>{goalText}</Text>
             </View>
           )}
 
           {showDeepDive && (
             <View style={styles.deepDiveBox}>
               <Text style={styles.goalLabel}>{deepDiveLabel}</Text>
-              {deepDiveReasonText && <Text style={styles.deepDiveText}>{deepDiveReasonText}</Text>}
+              {deepDiveReasonText && (
+                <Text style={[styles.deepDiveText, { fontSize: page1Tier.deepDiveFontSize, lineHeight: page1Tier.deepDiveLineHeight }]}>
+                  {deepDiveReasonText}
+                </Text>
+              )}
             </View>
           )}
 
           {insightText && (
             <View style={styles.insightBlock}>
               <Text style={styles.insightLabel}>Главный инсайт недели</Text>
-              <Text style={styles.insightText}>{insightText}</Text>
+              <Text style={[styles.insightText, { fontSize: page1Tier.insightFontSize, lineHeight: page1Tier.insightLineHeight }]}>
+                {insightText}
+              </Text>
             </View>
           )}
         </View>
@@ -598,7 +639,7 @@ export function WeeklyReportPdf({ data }: { data: WeeklyReportData }) {
         {[0, 1, 2].map((row) => (
           <View key={row} style={[styles.gridRow, { marginBottom: row < 2 ? rowGap : 0 }]}>
             {cells.slice(row * 3, row * 3 + 3).map((c) => (
-              <Cell key={c.label} label={c.label} text={c.text} tier={tier} />
+              <Cell key={c.label} label={c.label} text={c.text} tier={page2Tier} />
             ))}
           </View>
         ))}
