@@ -26,15 +26,31 @@ export function FieldRenderer({ question, value, onChange, commitmentOptions, me
         />
       );
 
-    case "long_text":
+    case "long_text": {
+      // quickFillOption (weekly's body_and_routine): a one-tap way to answer "nothing to
+      // report" instead of typing it out every week — only shown for the specific questions
+      // that opt in via config, not a default on every long_text field.
+      const quickFillOption = typeof config.quickFillOption === "string" ? config.quickFillOption : null;
       return (
-        <textarea
-          className={inputClass}
-          rows={5}
-          value={(value as string) ?? ""}
-          onChange={(e) => onChange(e.target.value)}
-        />
+        <div className="flex flex-col gap-2">
+          <textarea
+            className={inputClass}
+            rows={5}
+            value={(value as string) ?? ""}
+            onChange={(e) => onChange(e.target.value)}
+          />
+          {quickFillOption && (
+            <button
+              type="button"
+              onClick={() => onChange(quickFillOption)}
+              className="self-start text-xs text-mute hover:text-sand transition-colors underline"
+            >
+              {quickFillOption}
+            </button>
+          )}
+        </div>
       );
+    }
 
     case "number": {
       const min = typeof config.min === "number" ? config.min : undefined;
@@ -75,11 +91,21 @@ export function FieldRenderer({ question, value, onChange, commitmentOptions, me
     case "scale": {
       const min = typeof config.min === "number" ? config.min : 1;
       const max = typeof config.max === "number" ? config.max : 10;
+      const unit = typeof config.unit === "string" ? config.unit : "";
       const current = typeof value === "number" ? value : min;
+      // showHistory (weekly's goal_progress_pct): page.tsx injects config.previousValue at
+      // render time from last week's own answer to this same question — not stored in the
+      // question definition itself, since it's per-participant, per-week. Absent (undefined)
+      // on the very first weekly report of a cycle, when there's nothing to compare against.
+      const previousValue = typeof config.previousValue === "number" ? config.previousValue : null;
+      const hasAnswered = typeof value === "number";
       return (
         <div className="px-1 py-2">
           <div className="flex justify-center mb-3">
-            <span className="font-serif text-3xl text-brass tabular-nums">{current}</span>
+            <span className="font-serif text-3xl text-brass tabular-nums">
+              {current}
+              {unit}
+            </span>
           </div>
           <input
             className="w-full h-2 accent-brass cursor-pointer"
@@ -93,6 +119,18 @@ export function FieldRenderer({ question, value, onChange, commitmentOptions, me
             <span>{min}{config.minLabel ? ` · ${config.minLabel}` : ""}</span>
             <span>{max}{config.maxLabel ? ` · ${config.maxLabel}` : ""}</span>
           </div>
+          {previousValue !== null && !hasAnswered && (
+            <p className="text-center text-xs text-mute mt-4 tabular-nums">Было: {previousValue}{unit}</p>
+          )}
+          {previousValue !== null && hasAnswered && (
+            <p className="text-center text-xs text-mute mt-4 tabular-nums">
+              Было: {previousValue}
+              {unit} → сейчас: {current}
+              {unit} → изменение: {current - previousValue >= 0 ? "+" : ""}
+              {current - previousValue}
+              {unit}
+            </p>
+          )}
         </div>
       );
     }
@@ -284,27 +322,54 @@ export function FieldRenderer({ question, value, onChange, commitmentOptions, me
     case "status_per_commitment": {
       const v = (value as Record<string, string>) ?? {};
       if (commitmentOptions.length === 0) {
-        return <p className="text-sand text-sm">Нет открытых обязательств с прошлой встречи.</p>;
+        return <p className="text-sand text-sm">Нет обязательств с прошлой встречи.</p>;
       }
-      return (
-        <div className="flex flex-col gap-4">
-          {commitmentOptions.map((c) => (
-            <div key={c.id}>
-              <p className="text-sand text-sm mb-1">{c.action}</p>
-              <select
-                className={inputClass}
-                value={v[c.id] ?? ""}
-                onChange={(e) => onChange({ ...v, [c.id]: e.target.value })}
-              >
-                <option value="">Статус…</option>
-                <option value="выполнено">выполнено</option>
-                <option value="выполнено частично">выполнено частично</option>
-                <option value="не выполнено">не выполнено</option>
-              </select>
-            </div>
-          ))}
+
+      const commitmentCard = (c: CommitmentOption) => (
+        <div key={c.id}>
+          <p className="text-sand text-sm mb-1">{c.action}</p>
+          {c.doneCriteria && <p className="text-mute text-xs mb-2">Ожидаемый результат: {c.doneCriteria}</p>}
+          <select
+            className={inputClass}
+            value={v[c.id] ?? ""}
+            onChange={(e) => onChange({ ...v, [c.id]: e.target.value })}
+          >
+            <option value="">Статус…</option>
+            <option value="выполнено">выполнено</option>
+            <option value="выполнено частично">выполнено частично</option>
+            <option value="не выполнено">не выполнено</option>
+          </select>
         </div>
       );
+
+      // groupByCategory (new weekly form only): the post-2026-08-18 post_meeting form always
+      // creates exactly one 'business' and one 'personal' commitment, so this renders as two
+      // clearly-labeled groups instead of a bare list. Commitments predating the category
+      // column (null) fall back to "business" — every commitment before that column existed
+      // came from the old, 100%-business-focused post_meeting form anyway, so that's not a
+      // guess, just the accurate label for what they always were.
+      if (config.groupByCategory === true) {
+        const business = commitmentOptions.filter((c) => (c.category ?? "business") === "business");
+        const personal = commitmentOptions.filter((c) => c.category === "personal");
+        return (
+          <div className="flex flex-col gap-6">
+            {business.length > 0 && (
+              <div className="flex flex-col gap-4">
+                <p className="font-mono text-[11px] tracking-[0.14em] uppercase text-mute">По бизнесу</p>
+                {business.map(commitmentCard)}
+              </div>
+            )}
+            {personal.length > 0 && (
+              <div className="flex flex-col gap-4">
+                <p className="font-mono text-[11px] tracking-[0.14em] uppercase text-mute">По жизни</p>
+                {personal.map(commitmentCard)}
+              </div>
+            )}
+          </div>
+        );
+      }
+
+      return <div className="flex flex-col gap-4">{commitmentOptions.map(commitmentCard)}</div>;
     }
 
     case "result_per_commitment": {
@@ -383,18 +448,67 @@ export function FieldRenderer({ question, value, onChange, commitmentOptions, me
       }
       return (
         <div className="flex flex-col gap-4">
-          {metricOptions.map((m) => (
-            <div key={m.key}>
-              <p className="text-sand text-sm mb-1">{m.name}{m.unit ? ` (${m.unit})` : ""}</p>
-              <input
-                className={inputClass}
-                type="text"
-                inputMode="decimal"
-                value={v[m.key] ?? ""}
-                onChange={(e) => onChange({ ...v, [m.key]: e.target.value })}
-              />
-            </div>
-          ))}
+          {metricOptions.map((m) => {
+            // target/previousValue come from goal.metrics (weeklyTargetValue) and last week's
+            // own metric_values answer respectively — both threaded through from page.tsx,
+            // both null on a metric with no target set or no prior week to compare against.
+            const context = [
+              m.previousValue ? `прошлая неделя: ${m.previousValue}` : null,
+              m.target ? `план: ${m.target}` : null,
+            ].filter(Boolean);
+            return (
+              <div key={m.key}>
+                <p className="text-sand text-sm mb-1">
+                  {m.name}
+                  {m.unit ? ` (${m.unit})` : ""}
+                </p>
+                {context.length > 0 && <p className="text-mute text-xs mb-2">{context.join(" · ")}</p>}
+                <input
+                  className={inputClass}
+                  type="text"
+                  inputMode="decimal"
+                  value={v[m.key] ?? ""}
+                  onChange={(e) => onChange({ ...v, [m.key]: e.target.value })}
+                />
+              </div>
+            );
+          })}
+        </div>
+      );
+    }
+
+    // Weekly's business_scan: 5 named 1-10 zones rated on one screen, stored as one answer
+    // object ({ market_sales: 7, ... }) rather than as 5 separate scale questions — the boss's
+    // spec asks for all 5 on a single screen, and this app's QuizRunner is strictly one
+    // question per step, so a composite type is the only way to do that without changing the
+    // step model itself.
+    case "zone_scan": {
+      const zones = Array.isArray(config.zones) ? (config.zones as { key: string; name: string; description?: string }[]) : [];
+      const min = typeof config.min === "number" ? config.min : 1;
+      const max = typeof config.max === "number" ? config.max : 10;
+      const v = (value as Record<string, number>) ?? {};
+      return (
+        <div className="flex flex-col gap-6">
+          {zones.map((zone) => {
+            const current = typeof v[zone.key] === "number" ? v[zone.key] : min;
+            return (
+              <div key={zone.key}>
+                <p className="text-paper text-sm font-medium mb-0.5">{zone.name}</p>
+                {zone.description && <p className="text-mute text-xs mb-2">{zone.description}</p>}
+                <div className="flex items-center gap-3">
+                  <input
+                    className="w-full h-2 accent-brass cursor-pointer"
+                    type="range"
+                    min={min}
+                    max={max}
+                    value={current}
+                    onChange={(e) => onChange({ ...v, [zone.key]: Number(e.target.value) })}
+                  />
+                  <span className="font-serif text-xl text-brass tabular-nums w-8 text-right">{current}</span>
+                </div>
+              </div>
+            );
+          })}
         </div>
       );
     }

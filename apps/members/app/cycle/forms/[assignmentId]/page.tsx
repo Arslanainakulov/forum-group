@@ -4,8 +4,10 @@ import { getActorRoles } from "../../../../server/auth/authorize";
 import {
   loadFormContext,
   getOrCreateSubmission,
-  getOpenCommitmentsForEnrollment,
+  getLatestCommitmentsForEnrollment,
   getGoalMetricsForEnrollment,
+  getPreviousWeeklyScaleValue,
+  getPreviousMetricValues,
 } from "../../../../server/forms/queries";
 import { formatShortDate } from "../../../../server/format/date";
 import { QuizRunner } from "./QuizRunner";
@@ -79,15 +81,34 @@ export default async function FormPage({ params }: { params: { assignmentId: str
     );
   }
 
-  const interactiveQuestions = context.questions.filter((q) => !NON_INTERACTIVE_TYPES.has(q.type));
-
   const needsWeeklyContext = context.formType === "weekly";
-  const [commitmentOptions, metricOptions] = needsWeeklyContext
+  const [commitmentOptions, metricDefinitions, previousGoalProgress, previousMetricValues] = needsWeeklyContext
     ? await Promise.all([
-        getOpenCommitmentsForEnrollment(context.enrollmentId),
+        getLatestCommitmentsForEnrollment(context.enrollmentId),
         getGoalMetricsForEnrollment(context.enrollmentId),
+        getPreviousWeeklyScaleValue(context.enrollmentId, submission.id, "goal_progress_pct"),
+        getPreviousMetricValues(context.enrollmentId, submission.id),
       ])
-    : [[], []];
+    : ([[], [], null, {}] as [
+        Awaited<ReturnType<typeof getLatestCommitmentsForEnrollment>>,
+        Awaited<ReturnType<typeof getGoalMetricsForEnrollment>>,
+        Awaited<ReturnType<typeof getPreviousWeeklyScaleValue>>,
+        Awaited<ReturnType<typeof getPreviousMetricValues>>,
+      ]);
+
+  // Merge the two "previous value" lookups above into the question/metric shapes the client
+  // already expects, rather than inventing separate props for them — the goal-progress scale
+  // and each metric input show their own history line only when this is present (see
+  // QuizFields.tsx), so a first-ever weekly report (both null/empty) just renders with no
+  // history shown, no special-casing needed downstream.
+  const metricOptions = metricDefinitions.map((m) => ({ ...m, previousValue: previousMetricValues[m.key] ?? null }));
+  const interactiveQuestions = context.questions
+    .filter((q) => !NON_INTERACTIVE_TYPES.has(q.type))
+    .map((q) =>
+      q.key === "goal_progress_pct" && previousGoalProgress !== null
+        ? { ...q, config: { ...q.config, previousValue: previousGoalProgress } }
+        : q
+    );
 
   return (
     <main className="relative min-h-screen flex flex-col items-center justify-center px-4 py-10 sm:px-8 sm:py-16 overflow-hidden">
@@ -116,6 +137,7 @@ export default async function FormPage({ params }: { params: { assignmentId: str
           <QuizRunner
             submissionId={submission.id}
             formName={context.formName}
+            formType={context.formType}
             questions={interactiveQuestions}
             initialAnswers={context.answers}
             initialRevisions={context.answerRevisions}

@@ -348,6 +348,13 @@ export const commitments = pgTable("commitments", {
   action: text("action").notNull(),
   dueOn: date("due_on"),
   doneCriteria: text("done_criteria"),
+  // 'business' | 'personal' | null — null only ever means "predates this column": every
+  // commitment the new (2026-08-18) post_meeting form creates always sets it, since it now
+  // asks for exactly one of each instead of up to 3 undifferentiated actions. Nullable rather
+  // than backfilled because there's no reliable way to classify old free-text commitments
+  // automatically, and it doesn't need to be — the weekly report only ever displays
+  // commitments created after the cutover.
+  category: text("category"),
   // 'open' | 'completed' | 'overdue' | 'cancelled'
   status: text("status").notNull().default("open"),
   sourceSubmissionId: uuid("source_submission_id").references(() => formSubmissions.id),

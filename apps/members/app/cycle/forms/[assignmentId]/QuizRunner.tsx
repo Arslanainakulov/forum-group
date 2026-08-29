@@ -12,9 +12,73 @@ const AUTOSAVE_DEBOUNCE_MS = 800;
 
 type SaveState = "idle" | "saving" | "saved" | "error";
 
+const COMMITMENT_STATUS_PCT: Record<string, number> = {
+  "выполнено": 100,
+  "выполнено частично": 50,
+  "не выполнено": 0,
+};
+
+function keyToId(questions: ClientFormQuestion[], key: string): string | undefined {
+  return questions.find((q) => q.key === key)?.id;
+}
+
+/** The post-submit screen for post_meeting and weekly — every other form type keeps the
+ * generic "Отправлено" screen further down. Both of these come straight from the boss's
+ * 2026-08-18 redesign spec, which gives each of these two forms its own specific final
+ * screen instead of the one generic message every form used before. */
+function CustomSubmittedScreen({
+  formType,
+  questions,
+  answers,
+  commitmentOptions,
+}: {
+  formType: string;
+  questions: ClientFormQuestion[];
+  answers: Record<string, unknown>;
+  commitmentOptions: CommitmentOption[];
+}) {
+  if (formType === "post_meeting") {
+    return (
+      <>
+        <p className="font-serif text-2xl mb-2 text-brass">Зафиксировано</p>
+        <p className="text-sand text-sm mb-7">Это твои обязательства перед собой и группой до следующей встречи.</p>
+      </>
+    );
+  }
+
+  // formType === "weekly": a short personal recap built from the same answers just
+  // submitted — nothing here is refetched, it's all already in local state.
+  const goalPct = answers[keyToId(questions, "goal_progress_pct") ?? ""] as number | undefined;
+  const weeklyProgress = answers[keyToId(questions, "weekly_progress") ?? ""] as number | undefined;
+  const energy = answers[keyToId(questions, "energy_level") ?? ""] as number | undefined;
+  const attentionZone = answers[keyToId(questions, "attention_zone") ?? ""] as string | undefined;
+  const groupRequest = answers[keyToId(questions, "group_request_sentence") ?? ""] as string | undefined;
+  const statusByCommitment = (answers[keyToId(questions, "last_commitments") ?? ""] as Record<string, string> | undefined) ?? {};
+  const statuses = commitmentOptions.map((c) => statusByCommitment[c.id]).filter((s): s is string => Boolean(s));
+  const commitmentPct =
+    statuses.length > 0
+      ? Math.round(statuses.reduce((sum, s) => sum + (COMMITMENT_STATUS_PCT[s] ?? 0), 0) / statuses.length)
+      : null;
+
+  return (
+    <>
+      <p className="font-serif text-2xl mb-5 text-brass">Отчёт отправлен</p>
+      <div className="text-left inline-block text-sand text-sm leading-relaxed mb-7">
+        {typeof goalPct === "number" && <p>Цель: {goalPct}%</p>}
+        {typeof weeklyProgress === "number" && <p>Вклад недели: {weeklyProgress}/10</p>}
+        {commitmentPct !== null && <p>Исполнение обязательств: {commitmentPct}%</p>}
+        {typeof energy === "number" && <p>Энергия: {energy}/10</p>}
+        {attentionZone && <p>Зона внимания: {attentionZone}</p>}
+        {groupRequest && <p>Запрос: {groupRequest}</p>}
+      </div>
+    </>
+  );
+}
+
 export function QuizRunner({
   submissionId,
   formName,
+  formType,
   questions,
   initialAnswers,
   initialRevisions,
@@ -24,6 +88,7 @@ export function QuizRunner({
 }: {
   submissionId: string;
   formName: string;
+  formType: string;
   questions: ClientFormQuestion[];
   initialAnswers: Record<string, unknown>;
   initialRevisions: Record<string, number>;
@@ -66,6 +131,7 @@ export function QuizRunner({
   }
 
   if (submitted) {
+    const hasCustomScreen = formType === "post_meeting" || formType === "weekly";
     return (
       <div className="step-enter text-center py-6">
         <div className="w-12 h-12 rounded-full border border-brass/40 bg-brass/10 flex items-center justify-center mx-auto mb-5 text-brass">
@@ -73,10 +139,16 @@ export function QuizRunner({
             <path d="M4 10.5L8 14.5L16 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </div>
-        <p className="font-serif text-2xl mb-2 text-brass">Отправлено</p>
-        <p className="text-sand text-sm mb-7">Анкета «{formName}» отправлена.</p>
+        {hasCustomScreen ? (
+          <CustomSubmittedScreen formType={formType} questions={questions} answers={answers} commitmentOptions={commitmentOptions} />
+        ) : (
+          <>
+            <p className="font-serif text-2xl mb-2 text-brass">Отправлено</p>
+            <p className="text-sand text-sm mb-7">Анкета «{formName}» отправлена.</p>
+          </>
+        )}
         <a href="/cycle" className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-brass text-ink text-sm font-medium tracking-wide transition-colors hover:bg-[#caa162]">
-          К моему циклу <span aria-hidden>→</span>
+          {hasCustomScreen ? "Вернуться в мой цикл" : "К моему циклу"} <span aria-hidden>→</span>
         </a>
       </div>
     );
@@ -196,12 +268,25 @@ export function QuizRunner({
       </div>
 
       <div key={q.id} className="step-enter">
+        {typeof q.config.section === "string" && (
+          <p className="font-mono text-[11px] tracking-[0.2em] uppercase text-brass mb-3">{q.config.section}</p>
+        )}
         <p className="font-serif text-[22px] sm:text-[26px] leading-snug mb-2" style={{ textWrap: "balance" }}>
           {q.text}
           {qRequired && <span className="text-brass"> *</span>}
         </p>
-        {typeof q.config.helpText === "string" && (
-          <p className="text-sm text-mute mb-6 leading-relaxed">{q.config.helpText}</p>
+        {(typeof q.config.helpText === "string" || typeof q.config.example === "string") && (
+          <div className="mb-6">
+            {typeof q.config.helpText === "string" && <p className="text-sm text-mute leading-relaxed">{q.config.helpText}</p>}
+            {/* config.example existed on some questions (group_request_sentence) before this —
+                declared but never actually rendered anywhere, a pre-existing gap. The new
+                post_meeting form's spec explicitly asks for "пример мелким текстом" under two
+                of its questions, which is what surfaced it — wiring it up here fixes it
+                everywhere it's set, not just the two new questions that prompted the fix. */}
+            {typeof q.config.example === "string" && (
+              <p className="text-xs text-mute/70 mt-1 leading-relaxed italic">Например: {q.config.example}</p>
+            )}
+          </div>
         )}
 
         <div className="mb-6">

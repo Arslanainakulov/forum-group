@@ -15,10 +15,15 @@ export type CommitmentOption = {
   action: string;
   dueOn: string | null;
   doneCriteria: string | null;
+  // 'business' | 'personal' | null — null only for commitments created before this column
+  // existed (see server/db/schema.ts's comment on commitments.category).
+  category: string | null;
 };
 
 export type MetricOption = {
   key: string;
   name: string;
   unit: string;
+  target: string | null;
+  previousValue: string | null;
 };

@@ -1,6 +1,14 @@
-// Анкета 4 · Итог разбора и план действий — real content from files from boss/04_Итог_разбора_и_план.docx
-// Filled at the end of each participant's personal debrief during the meeting. ~3-5 min.
-// P6-P8 feed directly into commitments (07-data-model-and-access.md) and into the next weekly report's W5.
+// Анкета 4 · «Что беру в работу до следующей встречи» — replaces the original 13-question
+// "Итог разбора и план действий" per Arslan's boss's 2026-08-18 redesign request. Filled live
+// during the meeting (facilitator/participant together), right after the personal debrief.
+//
+// Deliberately down to exactly one business commitment and one life/personal commitment —
+// each a plain action + a plain, checkable result — instead of the old "up to 3 flexible
+// action_commitment entries with due date + verifiable result each". submitFormAction's
+// commitment-projection reads these four keys and creates exactly two `commitments` rows,
+// tagged category: 'business' | 'personal' (see server/db/schema.ts) — that tag is what lets
+// the new weekly report show "По бизнесу" / "По жизни" as two separate, always-present
+// groups instead of an arbitrary list.
 import type { QuestionSpec } from "./types";
 
 export const postMeetingQuestions: QuestionSpec[] = [
@@ -21,106 +29,50 @@ export const postMeetingQuestions: QuestionSpec[] = [
     config: { source: "schedule" },
   },
   {
-    key: "reviewed_request",
+    key: "business_action",
     order: 3,
     type: "short_text",
-    text: "Какой запрос разбирали?",
+    text: "Что конкретно ты берёшь в работу по своей главной бизнес-цели?",
     required: true,
-    config: { source: "weekly.group_request_sentence", editable: true },
+    config: {
+      helpText:
+        "Действия, которые реально влияют на движение к цели. Не «подумать», «разобраться», «попробовать», а конкретный шаг.",
+      example: "Провести 5 встреч / провести собеседования на РОПа / согласовать бюджет / закрыть сделку / получить коммерческое предложение.",
+      mapsTo: "commitment.business.action",
+    },
   },
   {
-    key: "main_takeaway",
+    key: "business_result",
     order: 4,
-    type: "long_text",
-    text: "Главный вывод после разбора",
-    required: true,
-    config: { maxLength: 600, helpText: "Что ты теперь видишь иначе или яснее?" },
-  },
-  {
-    key: "week_result",
-    order: 5,
-    type: "long_text",
-    text: "Какой один результат должен быть получен за ближайшие 7 дней?",
-    required: true,
-    config: { maxLength: 500, helpText: "Результат, а не намерение. Он станет главным обязательством перед группой.", mapsTo: "commitment.primary" },
-  },
-  {
-    key: "commitment_action_1",
-    order: 6,
-    type: "action_commitment",
-    text: "Действие 1",
-    required: true,
-    config: { fields: ["what", "dueOn", "verifiableResult"], mapsTo: "commitment.action" },
-  },
-  {
-    key: "commitment_action_2",
-    order: 7,
-    type: "action_commitment",
-    text: "Действие 2",
-    required: false,
-    config: { fields: ["what", "dueOn", "verifiableResult"], mapsTo: "commitment.action" },
-  },
-  {
-    key: "commitment_action_3",
-    order: 8,
-    type: "action_commitment",
-    text: "Действие 3",
-    required: false,
-    config: { fields: ["what", "dueOn", "verifiableResult"], mapsTo: "commitment.action" },
-  },
-  {
-    key: "not_doing",
-    order: 9,
-    type: "long_text",
-    text: "Что ты сознательно НЕ будешь делать на этой неделе?",
-    required: false,
-    config: { helpText: "Что отвлекает от главного или поддерживает старый паттерн." },
-  },
-  {
-    key: "first_step_24h",
-    order: 10,
-    type: "long_text",
-    text: "Какой первый шаг ты сделаешь в ближайшие 24 часа?",
-    required: true,
-    config: { maxLength: 300 },
-  },
-  {
-    key: "support_needed",
-    order: 11,
-    type: "long_text",
-    text: "Какая поддержка нужна от группы или конкретного участника?",
-    required: false,
-    config: { helpText: "Контакт, опыт, проверка промежуточного результата, совместный разговор или другое." },
-  },
-  {
-    key: "check_in_person",
-    order: 12,
     type: "short_text",
-    text: "Кто и когда может проверить промежуточный результат?",
-    required: false,
-  },
-  {
-    key: "plan_confidence",
-    order: 13,
-    type: "scale",
-    text: "Насколько ты уверен, что выполнишь план?",
+    text: "Какой конкретный результат должен быть получен благодаря этим действиям?",
     required: true,
-    config: { min: 1, max: 10, helpText: "Если ниже 8, план, возможно, слишком большой или недостаточно конкретный.", showFollowUpIf: "value <= 7" },
+    config: {
+      helpText: "Сформулируй так, чтобы на следующей встрече можно было однозначно ответить: получилось или нет.",
+      example: "2 заключённых договора / новый РОП в компании / отчёт ОПиУ.",
+      mapsTo: "commitment.business.result",
+    },
   },
   {
-    key: "plan_simplify",
-    order: 14,
-    type: "long_text",
-    text: "Что нужно упростить или изменить, чтобы уверенность стала не ниже 8?",
-    required: false,
-    config: { showIf: "plan_confidence <= 7" },
-  },
-  {
-    key: "commitment_confirmation",
-    order: 15,
-    type: "confirmation_checkbox",
-    text: "Я беру эти договорённости как обязательство перед собой и группой",
+    key: "personal_action",
+    order: 5,
+    type: "short_text",
+    text: "Что одно важное ты берёшь в работу вне бизнеса?",
     required: true,
-    config: { legallySignificant: false },
+    config: {
+      helpText: "Семья, здоровье, спорт, режим, отношения, восстановление или другая важная сфера.",
+      mapsTo: "commitment.personal.action",
+    },
+  },
+  {
+    key: "personal_result",
+    order: 6,
+    type: "short_text",
+    text: "Какой результат ты хочешь получить в этой сфере до следующей встречи?",
+    required: true,
+    config: {
+      helpText: "Конкретный факт или изменение, а не общее намерение.",
+      mapsTo: "commitment.personal.result",
+    },
   },
 ];

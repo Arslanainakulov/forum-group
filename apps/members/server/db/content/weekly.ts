@@ -1,5 +1,19 @@
-// Анкета 3 · Отчёт за неделю — real content from files from boss/03_Еженедельный_отчет.docx
-// Filled before meetings 3-12, due 15:00 the day before the meeting.
+// Анкета 3 · Еженедельный отчёт — shortened/restructured per Arslan's boss's 2026-08-18
+// redesign request. Filled before meetings 3-12, due 15:00 the day before the meeting.
+//
+// Dropped entirely vs. the previous version: the free-text "what_promised" (screen 1 now
+// shows the actual structured commitments instead of asking the participant to retype them),
+// self_satisfaction, week_main_result, goal_change_needed/goal_change_details, needs_deep_dive/
+// deep_dive_reason (a deep-dive request is now just one of the multi-select options on
+// group_request_type), week_insight, next_week_focus. Added: an absolute 0-100% goal-progress
+// estimate with an auto-shown delta from last week (goal_progress_pct), a 5-zone business scan
+// plus a single zone of attention (business_scan/attention_zone/attention_zone_reason).
+//
+// A few keys are reused unchanged from the previous version on purpose (what_did, what_not_did,
+// weekly_progress, metric_values, week_blocker, blocker_attempts, group_request_sentence,
+// energy_level, body_and_routine) — same question, same historical meaning, only wording/labels
+// touched where the new spec asked for it, so a future comparison across the cutover still
+// makes sense for whichever fields didn't change shape.
 import type { QuestionSpec } from "./types";
 
 export const weeklyQuestions: QuestionSpec[] = [
@@ -35,197 +49,195 @@ export const weeklyQuestions: QuestionSpec[] = [
     required: true,
     config: { source: "goals.latest_confirmed_version" },
   },
-  // Three additive questions (2026-08-11): the original paper/Google-Form format this group
-  // ran on before the app existed asked these three directly, as free text — and the PDF
-  // per-participant weekly report (server/reports/weekly-pdf) reads them directly, same as
-  // the historical-progress import for Группа 2 does. The structured commitment mechanic
-  // below (last_commitments/commitment_status/commitment_result/commitment_blocker) stays
-  // exactly as it was — nothing removed, nothing renumbered before this point, nothing here
-  // depends on post_meeting commitments existing.
+
+  // --- Что ты обещал сделать ---------------------------------------------------------------
   {
-    key: "what_promised",
+    key: "last_commitments",
     order: 5,
-    type: "long_text",
-    text: "Что ты обещал сделать за неделю (на прошлой встрече)",
+    type: "status_per_commitment",
+    text: "Что ты обещал сделать",
     required: true,
-    config: { helpText: "Перечисли по пунктам. Если не помнишь — посмотри в чате." },
+    config: {
+      source: "post_meeting.commitments",
+      helpText: "По бизнесу и по жизни — с ожидаемым результатом. Отметь статус по каждому.",
+      options: ["выполнено", "выполнено частично", "не выполнено"],
+      groupByCategory: true,
+    },
   },
+
+  // --- Что получилось / не получилось ------------------------------------------------------
   {
     key: "what_did",
     order: 6,
     type: "long_text",
-    text: "Что сделал из обещанного",
+    text: "Какой фактический результат ты получил по обещанному?",
     required: true,
-    config: { helpText: "Конкретно. С цифрами, если есть. Без обтекаемых формулировок." },
+    config: { helpText: "Конкретно. Цифра, факт, принятое решение, завершённое действие." },
   },
   {
     key: "what_not_did",
     order: 7,
     type: "long_text",
-    text: "Что НЕ сделал — и почему",
-    required: true,
-    config: { helpText: "Прямо. Без оправданий. «Не сделал, потому что…» — само по себе ценная информация." },
-  },
-  {
-    key: "last_commitments",
-    order: 8,
-    type: "dynamic_commitment_list",
-    text: "Что было обещано на прошлой встрече",
-    required: true,
-    config: { source: "post_meeting.commitments", helpText: "Для каждого пункта показать текст, срок и критерий результата." },
-  },
-  {
-    key: "commitment_status",
-    order: 9,
-    type: "status_per_commitment",
-    text: "Статус каждой договорённости",
-    required: true,
-    config: { options: ["выполнено", "выполнено частично", "не выполнено"] },
-  },
-  {
-    key: "commitment_result",
-    order: 10,
-    type: "result_per_commitment",
-    text: "Что получилось в результате?",
-    required: true,
-    config: { helpText: "Факт или цифра по каждому выполненному/частично выполненному пункту." },
-  },
-  {
-    key: "commitment_blocker",
-    order: 11,
-    type: "long_text",
-    text: "Что не сделал и что реально помешало?",
-    required: false,
-    config: { showIf: "any commitment_status in [частично, не выполнено]", helpText: "Без оправданий — назови обстоятельство, решение или повторяющийся паттерн." },
-  },
-  {
-    key: "weekly_progress",
-    order: 12,
-    type: "scale",
-    text: "Насколько продвинулся к главной цели за эту неделю?",
-    required: true,
-    config: { min: 0, max: 10, minLabel: "движения не было", maxLabel: "максимально возможный прогресс за неделю" },
-  },
-  {
-    key: "metric_values",
-    order: 13,
-    type: "dynamic_metric_inputs",
-    text: "Значения ведущих показателей за неделю",
-    required: true,
-    config: { source: "goals.metrics", helpText: "Рядом показывать название, единицу измерения и прошлое значение." },
-  },
-  {
-    key: "week_main_result",
-    order: 14,
-    type: "long_text",
-    text: "Главный результат недели",
-    required: true,
-    config: { maxLength: 500, helpText: "Один наиболее значимый факт, даже если он не был в плане." },
-  },
-  {
-    key: "goal_change_needed",
-    order: 15,
-    type: "single_choice",
-    text: "Нужно ли изменить главную цель цикла?",
-    required: true,
-    config: { options: ["нет", "уточнить формулировку без смены смысла", "существенно изменить цель"] },
-  },
-  {
-    key: "goal_change_details",
-    order: 16,
-    type: "long_text",
-    text: "Новая формулировка и причина изменения",
-    required: false,
-    config: { showIf: "goal_change_needed != нет", helpText: "Отправить ведущему на подтверждение." },
-  },
-  {
-    key: "week_blocker",
-    order: 17,
-    type: "long_text",
-    text: "Главный затык недели",
-    required: true,
-    config: { helpText: "Одна точная формулировка: где остановился, что не решается, в чём внутреннее или внешнее противоречие." },
-  },
-  {
-    key: "blocker_attempts",
-    order: 18,
-    type: "long_text",
-    text: "Что ты уже пробовал сделать с этим?",
-    required: true,
-  },
-  {
-    key: "group_request_type",
-    order: 19,
-    type: "single_choice",
-    text: "Что ты хочешь получить от группы на этой встрече?",
+    text: "Что не сделал или не довёл до результата?",
     required: true,
     config: {
-      options: ["вопросы для прояснения", "личный опыт участников", "обратную связь", "контакты/ресурсы", "поддержку и возможность проговорить", "глубокий разбор", "другое"],
-      otherOption: true,
+      helpText: "Что реально помешало? Не оправдание, а причина: обстоятельство, решение, нехватка ресурса или повторяющийся способ действия.",
+    },
+  },
+
+  // --- Блок: главная цель -------------------------------------------------------------------
+  {
+    key: "goal_progress_pct",
+    order: 8,
+    type: "scale",
+    text: "На сколько процентов, по твоей оценке, главная цель сейчас достигнута?",
+    required: true,
+    config: {
+      section: "Главная цель",
+      min: 0,
+      max: 100,
+      unit: "%",
+      helpText: "Оцени текущее положение относительно конечного результата, а не усилия за неделю.",
+      showHistory: true,
+      historySource: "self.previous_weekly.goal_progress_pct",
     },
   },
   {
-    key: "group_request_sentence",
-    order: 20,
-    type: "long_text",
-    text: "Сформулируй запрос одним предложением",
+    key: "weekly_progress",
+    order: 9,
+    type: "scale",
+    text: "Насколько действия этой недели реально приблизили тебя к главной цели?",
     required: true,
-    config: { maxLength: 400, example: "Хочу увидеть, какие варианты решения я упускаю." },
+    config: {
+      min: 0,
+      max: 10,
+      minLabel: "неделя не приблизила к цели",
+      maxLabel: "сделал максимум возможного для этой недели",
+    },
   },
   {
-    key: "needs_deep_dive",
-    order: 21,
+    key: "metric_values",
+    order: 10,
+    type: "dynamic_metric_inputs",
+    text: "Значения ведущих показателей за неделю",
+    required: true,
+    config: {
+      source: "goals.metrics",
+      helpText: "Рядом показаны название, план и прошлое значение. До 3 показателей максимум.",
+      showTarget: true,
+      showPreviousValue: true,
+    },
+  },
+
+  // --- Блок: бизнес-скан ----------------------------------------------------------------------
+  {
+    key: "business_scan",
+    order: 11,
+    type: "zone_scan",
+    text: "Где сейчас бизнес помогает, а где ограничивает",
+    required: true,
+    config: {
+      section: "Бизнес-скан",
+      helpText: "Оцени каждую зону: насколько сейчас она поддерживает или ограничивает движение к твоей главной цели?",
+      min: 1,
+      max: 10,
+      minLabel: "серьёзно тормозит движение и требует срочного внимания",
+      midLabel: "работает нестабильно / есть заметные ограничения",
+      maxLabel: "работает устойчиво и поддерживает движение к цели",
+      zones: [
+        { key: "market_sales", name: "Рынок и продажи", description: "Маркетинг, поток лидов, продажи, конверсия, клиенты." },
+        { key: "product_execution", name: "Продукт и исполнение", description: "Продукт, качество, операционка, процессы, выполнение обязательств." },
+        { key: "team_management", name: "Команда и управление", description: "Люди, роли, ответственность, найм, управление." },
+        { key: "finance_stability", name: "Финансы и устойчивость", description: "Выручка, прибыль, cash flow, обязательства, долги, риски." },
+        { key: "strategy_owner_role", name: "Стратегия и роль собственника", description: "Фокус, приоритеты, ключевые решения, развитие бизнеса, загрузка собственника." },
+      ],
+    },
+  },
+  {
+    key: "attention_zone",
+    order: 12,
     type: "single_choice",
-    text: "Нужен ли глубокий разбор кейса на 30–45 минут?",
+    text: "Какая одна зона сейчас сильнее всего ограничивает движение к цели и требует твоего внимания?",
     required: true,
-    config: { options: ["нет", "да", "не уверен — решу с ведущим"] },
+    config: {
+      options: ["Рынок и продажи", "Продукт и исполнение", "Команда и управление", "Финансы и устойчивость", "Стратегия и роль собственника"],
+    },
   },
   {
-    key: "deep_dive_reason",
-    order: 22,
-    type: "long_text",
-    text: "Почему этот кейс важно разобрать сейчас?",
-    required: false,
-    config: { showIf: "needs_deep_dive in [да, не уверен — решу с ведущим]" },
+    key: "attention_zone_reason",
+    order: 13,
+    type: "short_text",
+    text: "Почему именно она?",
+    required: true,
   },
+
+  // --- Блок: запрос на встречу -----------------------------------------------------------------
+  {
+    key: "week_blocker",
+    order: 14,
+    type: "long_text",
+    text: "Где именно ты сейчас застрял?",
+    required: true,
+    config: {
+      section: "Запрос на встречу",
+      helpText: "Одна точная формулировка: какое решение не принимается, действие не происходит или противоречие остаётся нерешённым.",
+    },
+  },
+  {
+    key: "blocker_attempts",
+    order: 15,
+    type: "short_text",
+    text: "Что ты уже пробовал с этим делать?",
+    required: true,
+  },
+  {
+    key: "group_request_sentence",
+    order: 16,
+    type: "long_text",
+    text: "С каким конкретным запросом ты приходишь на Совет директоров?",
+    required: true,
+    config: {
+      helpText: "Не «хочу обсудить продажи», а конкретный вопрос, в котором тебе нужна помощь.",
+    },
+  },
+  {
+    key: "group_request_type",
+    order: 17,
+    type: "multi_choice",
+    text: "Что сейчас наиболее полезно получить от группы?",
+    required: true,
+    config: {
+      options: [
+        "вопросы для прояснения",
+        "опыт участников",
+        "обратную связь",
+        "контакты / ресурсы",
+        "глубокий разбор",
+        "просто проговорить и услышать себя",
+        "другое",
+      ],
+      otherOption: true,
+    },
+  },
+
+  // --- Блок: состояние (короткий, в самом конце) ------------------------------------------------
   {
     key: "energy_level",
-    order: 23,
+    order: 18,
     type: "scale",
-    text: "Уровень энергии",
+    text: "Какой у тебя сейчас уровень энергии и ресурса?",
     required: true,
-    config: { min: 1, max: 10, minLabel: "истощение", maxLabel: "высокий ресурс" },
-  },
-  {
-    key: "self_satisfaction",
-    order: 24,
-    type: "scale",
-    text: "Насколько ты доволен собой на этой неделе независимо от результата?",
-    required: true,
-    config: { min: 1, max: 10, minLabel: "совсем не доволен", maxLabel: "полностью доволен тем, как действовал" },
+    config: { section: "Состояние", min: 1, max: 10, minLabel: "истощён", maxLabel: "высокий ресурс" },
   },
   {
     key: "body_and_routine",
-    order: 25,
+    order: 19,
     type: "long_text",
-    text: "Тело и режим — что важно отметить?",
+    text: "Есть ли сейчас что-то в теле, режиме или личной жизни, что заметно влияет на твоё состояние и способность действовать?",
     required: false,
-    config: { maxLength: 500, helpText: "Сон, движение, питание, алкоголь, восстановление. Только то, что влияет на состояние." },
-  },
-  {
-    key: "week_insight",
-    order: 26,
-    type: "long_text",
-    text: "Главный инсайт недели",
-    required: false,
-    config: { maxLength: 500, helpText: "Один конкретный вывод, который меняет дальнейшие действия." },
-  },
-  {
-    key: "next_week_focus",
-    order: 27,
-    type: "long_text",
-    text: "Предварительный фокус на следующую неделю",
-    required: true,
-    config: { maxLength: 500, helpText: "После обсуждения он может быть уточнён в мини-анкете итогов разбора." },
+    config: {
+      helpText: "Сон, здоровье, спорт, питание, семья, отношения, восстановление. Только то, что действительно важно учитывать.",
+      quickFillOption: "Ничего существенного",
+    },
   },
 ];

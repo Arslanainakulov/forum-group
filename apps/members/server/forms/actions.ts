@@ -16,7 +16,7 @@ import { requireAuthenticated } from "../auth/current-actor";
 import { requireParticipantEnrollment } from "../auth/authorize";
 import { ForbiddenError, UnauthenticatedError } from "../auth/errors";
 import { isAnswerEmpty, isEffectivelyRequired } from "./validation";
-import { getOpenCommitmentsForEnrollment, getGoalMetricsForEnrollment } from "./queries";
+import { getLatestCommitmentsForEnrollment, getGoalMetricsForEnrollment } from "./queries";
 
 function logServerError(context: string, err: unknown) {
   // Deliberately logs only the error message, never the answer value or request body (09-security-and-privacy-kz.md).
@@ -149,7 +149,7 @@ export async function submitFormAction(submissionId: string): Promise<SubmitForm
         .limit(1),
       db.select().from(formQuestions).where(eq(formQuestions.versionId, assignment.versionId)),
       db.select().from(formAnswers).where(eq(formAnswers.submissionId, submissionId)),
-      getOpenCommitmentsForEnrollment(submission.enrollmentId),
+      getLatestCommitmentsForEnrollment(submission.enrollmentId),
       getGoalMetricsForEnrollment(submission.enrollmentId),
     ]);
     const answersByQuestion = new Map(answerRows.map((a) => [a.questionId, a.value]));
@@ -214,7 +214,13 @@ export async function submitFormAction(submissionId: string): Promise<SubmitForm
         }
       }
 
-      // Commitment projection: each filled action_commitment becomes its own row.
+      // Commitment projection: each filled action_commitment becomes its own row. Two
+      // independent key sets checked side by side, not branched on version — a given
+      // post_meeting version only ever has the keys its own question set defines, so
+      // byKey.get() on the other set's keys just returns undefined and that loop iteration
+      // is skipped. Keeps this one insertion block working for both the pre-2026-08-18 "up
+      // to 3 flexible action_commitment" shape and the new "exactly one business + one
+      // personal short_text pair" shape without an explicit version check.
       if (template?.type === "post_meeting" && assignment.meetingId) {
         for (const key of ["commitment_action_1", "commitment_action_2", "commitment_action_3"]) {
           const qId = byKey.get(key);
@@ -229,6 +235,24 @@ export async function submitFormAction(submissionId: string): Promise<SubmitForm
               action: val.what,
               dueOn: val.dueOn || null,
               doneCriteria: val.verifiableResult || null,
+              sourceSubmissionId: submissionId,
+            });
+          }
+        }
+
+        for (const category of ["business", "personal"] as const) {
+          const actionQId = byKey.get(`${category}_action`);
+          const resultQId = byKey.get(`${category}_result`);
+          if (!actionQId) continue;
+          const action = answersByQuestion.get(actionQId) as string | undefined;
+          const result = resultQId ? (answersByQuestion.get(resultQId) as string | undefined) : undefined;
+          if (action && action.trim()) {
+            await tx.insert(commitments).values({
+              enrollmentId: submission.enrollmentId,
+              meetingId: assignment.meetingId,
+              action: action.trim(),
+              doneCriteria: result?.trim() || null,
+              category,
               sourceSubmissionId: submissionId,
             });
           }

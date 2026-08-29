@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { db } from "../db/client";
 import {
   formAssignments,
@@ -187,15 +187,38 @@ export async function getOrCreateSubmission(assignmentId: string, enrollmentId: 
   return row;
 }
 
-export async function getOpenCommitmentsForEnrollment(enrollmentId: string) {
-  return db
-    .select({ id: commitments.id, action: commitments.action, dueOn: commitments.dueOn, doneCriteria: commitments.doneCriteria })
+/**
+ * The two commitments (one 'business', one 'personal' — see server/db/schema.ts's comment on
+ * commitments.category) created by the participant's most recent post_meeting submission, not
+ * "every commitment with status='open' ever" (the pre-2026-08-18 behavior): status is never
+ * actually updated anywhere in this codebase once a commitment is created (grep confirms —
+ * only its DB default sets it), so filtering on it alone would show every commitment from
+ * every past meeting forever instead of just last time's two. "Most recent" is the meeting
+ * tied to this enrollment's newest commitment row, not "the newest N meetings' worth" — one
+ * post_meeting submission creates commitments for exactly one meetingId.
+ */
+export async function getLatestCommitmentsForEnrollment(enrollmentId: string) {
+  const [latest] = await db
+    .select({ meetingId: commitments.meetingId })
     .from(commitments)
-    .where(and(eq(commitments.enrollmentId, enrollmentId), eq(commitments.status, "open")))
-    .orderBy(commitments.dueOn);
+    .where(eq(commitments.enrollmentId, enrollmentId))
+    .orderBy(desc(commitments.createdAt))
+    .limit(1);
+  if (!latest) return [];
+
+  return db
+    .select({
+      id: commitments.id,
+      action: commitments.action,
+      dueOn: commitments.dueOn,
+      doneCriteria: commitments.doneCriteria,
+      category: commitments.category,
+    })
+    .from(commitments)
+    .where(and(eq(commitments.enrollmentId, enrollmentId), eq(commitments.meetingId, latest.meetingId)));
 }
 
-type MetricDefinition = { key: string; name: string; unit: string };
+type MetricDefinition = { key: string; name: string; unit: string; target: string | null };
 
 export async function getGoalMetricsForEnrollment(enrollmentId: string): Promise<MetricDefinition[]> {
   const [goal] = await db
@@ -214,8 +237,70 @@ export async function getGoalMetricsForEnrollment(enrollmentId: string): Promise
   const metrics: MetricDefinition[] = [];
   for (const r of allMetricRows) {
     if (!["metric_1", "metric_2", "metric_3"].includes(r.key)) continue;
-    const v = r.value as { name?: string; unit?: string } | null;
-    if (v?.name) metrics.push({ key: r.key, name: v.name, unit: v.unit ?? "" });
+    const v = r.value as { name?: string; unit?: string; weeklyTargetValue?: string } | null;
+    if (v?.name) metrics.push({ key: r.key, name: v.name, unit: v.unit ?? "", target: v.weeklyTargetValue || null });
   }
   return metrics;
+}
+
+/**
+ * The submissionId of this enrollment's most recently SUBMITTED weekly report before
+ * `excludeSubmissionId` (the in-progress one) — null on the very first weekly report of a
+ * cycle. Shared by both "previous value" lookups below so there's exactly one definition of
+ * "the prior week" instead of two queries that could quietly disagree.
+ */
+async function findPreviousWeeklySubmissionId(enrollmentId: string, excludeSubmissionId: string): Promise<string | null> {
+  const rows = await db
+    .select({ id: formSubmissions.id, submittedAt: formSubmissions.submittedAt })
+    .from(formSubmissions)
+    .innerJoin(formAssignments, eq(formSubmissions.assignmentId, formAssignments.id))
+    .innerJoin(formVersions, eq(formAssignments.versionId, formVersions.id))
+    .innerJoin(formTemplates, eq(formVersions.templateId, formTemplates.id))
+    .where(
+      and(
+        eq(formSubmissions.enrollmentId, enrollmentId),
+        eq(formTemplates.type, "weekly"),
+        eq(formSubmissions.status, "submitted")
+      )
+    )
+    .orderBy(desc(formSubmissions.submittedAt));
+
+  const previous = rows.find((r) => r.id !== excludeSubmissionId);
+  return previous?.id ?? null;
+}
+
+/** Numeric answer (e.g. goal_progress_pct) from last week's weekly report, or null if there
+ * wasn't one yet or it wasn't a number — the caller (the goal-progress scale question) treats
+ * null as "no history to show", not an error. */
+export async function getPreviousWeeklyScaleValue(
+  enrollmentId: string,
+  excludeSubmissionId: string,
+  questionKey: string
+): Promise<number | null> {
+  const previousId = await findPreviousWeeklySubmissionId(enrollmentId, excludeSubmissionId);
+  if (!previousId) return null;
+
+  const [row] = await db
+    .select({ value: formAnswers.value })
+    .from(formAnswers)
+    .innerJoin(formQuestions, eq(formAnswers.questionId, formQuestions.id))
+    .where(and(eq(formAnswers.submissionId, previousId), eq(formQuestions.questionKey, questionKey)))
+    .limit(1);
+  return typeof row?.value === "number" ? row.value : null;
+}
+
+/** Last week's metric_values answer ({ metric_1: "7", ... }), for showing "Прошлая неделя: 7"
+ * next to each leading indicator. Empty object (not null) when there's no prior week, so
+ * callers can index it the same way either way without a null check. */
+export async function getPreviousMetricValues(enrollmentId: string, excludeSubmissionId: string): Promise<Record<string, string>> {
+  const previousId = await findPreviousWeeklySubmissionId(enrollmentId, excludeSubmissionId);
+  if (!previousId) return {};
+
+  const [row] = await db
+    .select({ value: formAnswers.value })
+    .from(formAnswers)
+    .innerJoin(formQuestions, eq(formAnswers.questionId, formQuestions.id))
+    .where(and(eq(formAnswers.submissionId, previousId), eq(formQuestions.questionKey, "metric_values")))
+    .limit(1);
+  return (row?.value as Record<string, string> | undefined) ?? {};
 }
