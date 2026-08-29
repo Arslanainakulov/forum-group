@@ -6,12 +6,15 @@ import { db } from "../../../server/db/client";
 import { cycles, groups } from "../../../server/db/schema";
 import { AccountBar } from "../../_components/AccountBar";
 
-export default async function ExportPage() {
+export default async function ExportPage({ searchParams }: { searchParams: { org?: string } }) {
   const actor = await getCurrentActor();
   if (!actor) redirect("/login");
 
   const roles = await getActorRoles(actor!);
-  const org = roles.adminOrganizations[0];
+  // Same org-selection rule as /admin — see the comment there.
+  const org =
+    (searchParams.org ? roles.adminOrganizations.find((o) => o.organizationId === searchParams.org) : undefined) ??
+    roles.adminOrganizations[0];
   if (!org) {
     return (
       <main className="min-h-screen p-8 max-w-[560px] mx-auto">

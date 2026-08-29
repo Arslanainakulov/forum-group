@@ -18,12 +18,19 @@ const GROUP_STATUS_LABELS: Record<string, string> = {
   archived: "архив",
 };
 
-export default async function AdminPage() {
+export default async function AdminPage({ searchParams }: { searchParams: { org?: string } }) {
   const actor = await getCurrentActor();
   if (!actor) redirect("/login");
 
   const roles = await getActorRoles(actor!);
-  const org = roles.adminOrganizations[0];
+
+  // Admin access is organization-wide, and most admins belong to exactly one — [0] is the
+  // right default. An admin of more than one (e.g. a private, fully isolated org set up
+  // alongside a shared one) can switch via ?org=, but only to an org they actually admin —
+  // never trust the query param past that set, and requireAdminOrg below re-checks anyway.
+  const org =
+    (searchParams.org ? roles.adminOrganizations.find((o) => o.organizationId === searchParams.org) : undefined) ??
+    roles.adminOrganizations[0];
 
   if (!org) {
     return (
@@ -44,7 +51,26 @@ export default async function AdminPage() {
       <div className="step-enter">
         <AccountBar actor={actor!} roles={roles} />
         <p className="font-mono text-[11px] tracking-[0.28em] uppercase text-sand mb-1">Админка</p>
-        <h1 className="font-serif text-h3 mb-6">Группы организации</h1>
+        <div className="flex items-center justify-between gap-3 mb-6">
+          <h1 className="font-serif text-h3">Группы организации</h1>
+          {roles.adminOrganizations.length > 1 && (
+            <div className="flex flex-wrap gap-2">
+              {roles.adminOrganizations.map((o) => (
+                <a
+                  key={o.organizationId}
+                  href={`/admin?org=${o.organizationId}`}
+                  className={`text-xs px-2.5 py-1 rounded-full border transition-colors ${
+                    o.organizationId === org.organizationId
+                      ? "border-brass/50 text-paper bg-brass/10"
+                      : "border-line text-mute hover:text-sand"
+                  }`}
+                >
+                  {o.organizationName}
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
 
         {orgGroups.length === 0 && <EmptyState title="В этой организации пока нет групп." />}
 

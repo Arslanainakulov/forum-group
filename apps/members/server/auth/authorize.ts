@@ -5,6 +5,7 @@ import {
   groupMemberships,
   groups,
   organizationMemberships,
+  organizations,
   cycles,
 } from "../db/schema";
 import type { Actor } from "./session";
@@ -31,8 +32,9 @@ export async function getActorRoles(actor: Actor) {
       .innerJoin(groups, eq(groupMemberships.groupId, groups.id))
       .where(and(eq(groupMemberships.profileId, actor.profileId), eq(groupMemberships.status, "active"))),
     db
-      .select({ organizationId: organizationMemberships.organizationId })
+      .select({ organizationId: organizationMemberships.organizationId, organizationName: organizations.name })
       .from(organizationMemberships)
+      .innerJoin(organizations, eq(organizationMemberships.organizationId, organizations.id))
       .where(
         and(
           eq(organizationMemberships.profileId, actor.profileId),
