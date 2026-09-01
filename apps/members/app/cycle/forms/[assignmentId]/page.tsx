@@ -10,12 +10,10 @@ import {
   getPreviousMetricValues,
 } from "../../../../server/forms/queries";
 import { formatShortDate } from "../../../../server/format/date";
+import { isNonInteractiveQuestion } from "../../../../server/forms/validation";
 import { QuizRunner } from "./QuizRunner";
 import { AccountBar } from "../../../_components/AccountBar";
 import { Orbit } from "../../../_components/BrandMark";
-
-// Question types that are auto-populated/informational, not something the participant fills in.
-const NON_INTERACTIVE_TYPES = new Set(["system_field", "read_only_text", "dynamic_commitment_list"]);
 
 const STATUS_MESSAGES: Record<string, string> = {
   unavailable: "Эта анкета ещё не открыта.",
@@ -103,7 +101,7 @@ export default async function FormPage({ params }: { params: { assignmentId: str
   // history shown, no special-casing needed downstream.
   const metricOptions = metricDefinitions.map((m) => ({ ...m, previousValue: previousMetricValues[m.key] ?? null }));
   const interactiveQuestions = context.questions
-    .filter((q) => !NON_INTERACTIVE_TYPES.has(q.type))
+    .filter((q) => !isNonInteractiveQuestion(q))
     .map((q) =>
       q.key === "goal_progress_pct" && previousGoalProgress !== null
         ? { ...q, config: { ...q.config, previousValue: previousGoalProgress } }

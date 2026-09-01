@@ -1,7 +1,16 @@
 // Data layer for the per-participant weekly PDF report (server/reports/weeklyReportPdf.tsx
 // renders it). Deliberately reads directly by question KEY, not by iterating all questions —
 // this report has a fixed, known layout, unlike the generic submission viewer.
-import { and, eq } from "drizzle-orm";
+//
+// Rewritten 2026-09-01 (bug fix): the previous version of this file read the OLD, pre-2026-08-18
+// weekly.ts question keys (self_satisfaction, what_promised, week_main_result, next_week_focus,
+// week_insight, needs_deep_dive, deep_dive_reason). Those keys no longer exist on the current
+// weekly form — questionByKey.get(key) always returned undefined for them, so the PDF silently
+// showed "—"/nothing for those fields on every new-version submission, and none of the actual
+// new content (last_commitments, goal_progress_pct, business_scan, attention_zone,
+// group_request_type) was read at all. This version's field list matches weekly.ts's CURRENT
+// questions — see that file for the source of truth on what the form actually asks.
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "../db/client";
 import {
   formSubmissions,
@@ -12,33 +21,48 @@ import {
   formAnswers,
   meetings,
   goals,
+  commitments,
   cycleEnrollments,
   groupMemberships,
   profiles,
 } from "../db/schema";
 import { formatAnswerForDisplay } from "../forms/displayAnswer";
+import { getPreviousWeeklyScaleValue, getGoalMetricsForEnrollment } from "../forms/queries";
+
+export type CommitmentStatusRow = { action: string; status: string };
+export type ZoneScanEntry = { key: string; name: string; value: number | null };
 
 export type WeeklyReportData = {
   participantName: string;
   company: string | null;
-  selfSatisfaction: number | null;
   energyLevel: number | null;
+  goalProgressPct: number | null;
+  previousGoalProgressPct: number | null;
   primaryGoalText: string | null;
   meetingNumber: number | null;
   meetingDate: Date | null;
   submittedAt: Date | null;
-  whatPromised: string;
+  // "Что обещал" — last_commitments, split by the commitment's own category (falls back to
+  // "business" for a pre-2026-08-18 commitment that predates the category column — same
+  // convention QuizFields.tsx uses when rendering the live quiz).
+  businessCommitments: CommitmentStatusRow[];
+  personalCommitments: CommitmentStatusRow[];
   whatDid: string;
   whatNotDid: string;
-  weekMainResult: string;
-  nextWeekFocus: string;
-  weekBlocker: string;
-  groupRequest: string;
+  weeklyProgress: number | null;
+  // Formatted "Название (юнит): значение" lines, one per leading metric that actually has a
+  // target defined on the goal — not the bare {metric_1: "7"} the raw answer stores.
   metrics: string;
+  businessScan: ZoneScanEntry[];
+  businessScanMin: number;
+  businessScanMax: number;
+  attentionZone: string;
+  attentionZoneReason: string;
+  weekBlocker: string;
+  blockerAttempts: string;
+  groupRequest: string;
+  groupRequestType: string;
   bodyAndRoutine: string;
-  weekInsight: string;
-  needsDeepDive: string;
-  deepDiveReason: string;
 };
 
 export const EMPTY = "—";
@@ -92,50 +116,101 @@ export async function getWeeklyReportData(submissionId: string, enrollmentId: st
     if (!q) return EMPTY;
     const v = answerByQuestionId.get(q.id);
     if (v === undefined) return EMPTY;
-    return formatAnswerForDisplay(v, q.type);
+    return formatAnswerForDisplay(v, q.type, q.config);
+  }
+
+  function rawValue(key: string): unknown {
+    const q = questionByKey.get(key);
+    if (!q) return undefined;
+    return answerByQuestionId.get(q.id);
   }
 
   function scaleValue(key: string): number | null {
-    const q = questionByKey.get(key);
-    if (!q) return null;
-    const v = answerByQuestionId.get(q.id);
+    const v = rawValue(key);
     return typeof v === "number" ? v : null;
   }
 
-  // Метрики: prefer the proper structured field (dynamic_metric_inputs, tied to the goal's own
-  // defined metrics) when a participant answered it — the normal case going forward. Historical
-  // Группа 2 submissions (imported before that mechanism had any metrics to attach to) instead
-  // have the same free-text metrics parked in week_main_result — fall back to that only when
-  // metric_values itself has nothing.
-  const metricValues = text("metric_values");
-  const usingWeekMainResultAsMetricsFallback = metricValues === EMPTY;
-  const metrics = usingWeekMainResultAsMetricsFallback ? text("week_main_result") : metricValues;
-  // When week_main_result is standing in for missing metrics (historical import only — see
-  // above), it isn't actually an answer to "Главный результат недели" and showing it again under
-  // that label would just duplicate the Метрики cell with a misleading caption. Real submissions
-  // never hit this: metric_values and week_main_result are two independently-answered questions.
-  const weekMainResult = usingWeekMainResultAsMetricsFallback ? EMPTY : text("week_main_result");
+  // "Что обещал" — last_commitments answers { [commitmentId]: status }, keyed against actual
+  // commitments rows (not "latest commitments for the enrollment" — that's a live-quiz concept
+  // that can drift after the fact; a submitted answer already names the exact commitment IDs it
+  // was rated against, so look those up directly).
+  const commitmentStatusById = (rawValue("last_commitments") as Record<string, string> | undefined) ?? {};
+  const commitmentIds = Object.keys(commitmentStatusById);
+  const commitmentRows = commitmentIds.length > 0
+    ? await db
+        .select({ id: commitments.id, action: commitments.action, category: commitments.category })
+        .from(commitments)
+        .where(inArray(commitments.id, commitmentIds))
+    : [];
+  const businessCommitments: CommitmentStatusRow[] = [];
+  const personalCommitments: CommitmentStatusRow[] = [];
+  for (const row of commitmentRows) {
+    const status = commitmentStatusById[row.id];
+    if (!status) continue;
+    const entry = { action: row.action, status };
+    if (row.category === "personal") personalCommitments.push(entry);
+    else businessCommitments.push(entry); // null/"business" both fall here — see schema.ts comment
+  }
+
+  // Метрики: format the raw { metric_1: "7" } answer against the goal's own metric definitions
+  // (name/unit), the same source page.tsx threads into the live quiz's "Твои показатели"
+  // question — a bare key/value pair means nothing to a reader without the metric's name.
+  const [previousGoalProgressPct, metricDefs] = await Promise.all([
+    getPreviousWeeklyScaleValue(enrollmentId, submissionId, "goal_progress_pct"),
+    getGoalMetricsForEnrollment(enrollmentId),
+  ]);
+  const rawMetricValues = (rawValue("metric_values") as Record<string, string> | undefined) ?? {};
+  const metricLines = metricDefs
+    .map((m) => {
+      const v = rawMetricValues[m.key];
+      if (v === undefined || v === null || String(v).trim() === "") return null;
+      return `${m.name}${m.unit ? ` (${m.unit})` : ""}: ${v}`;
+    })
+    .filter((l): l is string => l !== null);
+  const metrics = metricLines.length > 0 ? metricLines.join("\n") : EMPTY;
+
+  // Бизнес-скан — zone definitions (key/name/min/max) come off this submission's own question
+  // row config, not a static import of weekly.ts: that keeps a historical submission on an older
+  // form version (e.g. Группа 1 meeting 12, deliberately left on the pre-redesign version) safe
+  // — it simply has no business_scan question row at all, and this reads back an empty list.
+  const businessScanQuestion = questionByKey.get("business_scan");
+  const zoneDefs = Array.isArray(businessScanQuestion?.config?.zones)
+    ? (businessScanQuestion!.config!.zones as { key: string; name: string }[])
+    : [];
+  const businessScanMin = typeof businessScanQuestion?.config?.min === "number" ? (businessScanQuestion!.config!.min as number) : 1;
+  const businessScanMax = typeof businessScanQuestion?.config?.max === "number" ? (businessScanQuestion!.config!.max as number) : 10;
+  const rawZoneValues = (rawValue("business_scan") as Record<string, number> | undefined) ?? {};
+  const businessScan: ZoneScanEntry[] = zoneDefs.map((z) => ({
+    key: z.key,
+    name: z.name,
+    value: typeof rawZoneValues[z.key] === "number" ? rawZoneValues[z.key] : null,
+  }));
 
   return {
     participantName: participant?.fullName ?? EMPTY,
     company: participant?.company ?? null,
-    selfSatisfaction: scaleValue("self_satisfaction"),
     energyLevel: scaleValue("energy_level"),
+    goalProgressPct: scaleValue("goal_progress_pct"),
+    previousGoalProgressPct,
     primaryGoalText: primaryGoal?.text ?? null,
     meetingNumber: meeting?.number ?? null,
     meetingDate: meeting?.scheduledAt ?? null,
     submittedAt: submission.submittedAt,
-    whatPromised: text("what_promised"),
+    businessCommitments,
+    personalCommitments,
     whatDid: text("what_did"),
     whatNotDid: text("what_not_did"),
-    weekMainResult,
-    nextWeekFocus: text("next_week_focus"),
-    weekBlocker: text("week_blocker"),
-    groupRequest: text("group_request_sentence"),
+    weeklyProgress: scaleValue("weekly_progress"),
     metrics,
+    businessScan,
+    businessScanMin,
+    businessScanMax,
+    attentionZone: text("attention_zone"),
+    attentionZoneReason: text("attention_zone_reason"),
+    weekBlocker: text("week_blocker"),
+    blockerAttempts: text("blocker_attempts"),
+    groupRequest: text("group_request_sentence"),
+    groupRequestType: text("group_request_type"),
     bodyAndRoutine: text("body_and_routine"),
-    weekInsight: text("week_insight"),
-    needsDeepDive: text("needs_deep_dive"),
-    deepDiveReason: text("deep_dive_reason"),
   };
 }

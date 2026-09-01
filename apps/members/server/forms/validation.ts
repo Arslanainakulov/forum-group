@@ -1,3 +1,22 @@
+// Question types that are always auto-populated/informational, never something the participant
+// fills in — used by both the participant-facing quiz (to exclude them from the step list) and
+// the submit action (to exclude them from required-answer validation). A question can ALSO opt
+// into this by setting config.editable === false regardless of its type (see
+// isNonInteractiveQuestion below) — weekly.ts's meeting_date is a "date"-typed question marked
+// that way on purpose (source: "schedule", editable: false) since it's meant to just reflect the
+// meeting's own scheduled date, not something the participant enters. Before that flag was
+// checked here, meeting_date fell through as a normal required interactive step with no
+// pre-filled value — a real participant got stuck on it, entirely blank, as literally the first
+// question of the form (caught live in the DB: a draft submission stalled at step 0 with only a
+// manually-typed meeting_date answer and nothing else, matching a boss-reported "error while
+// filling out the form"). "date" itself isn't in this type set because goals.ts's genuinely
+// participant-editable goal_due_date uses the same type.
+const NON_INTERACTIVE_TYPES = new Set(["system_field", "read_only_text", "dynamic_commitment_list"]);
+
+export function isNonInteractiveQuestion(question: { type: string; config?: Record<string, unknown> | null }): boolean {
+  return NON_INTERACTIVE_TYPES.has(question.type) || question.config?.editable === false;
+}
+
 // Shared by the client QuizRunner (UX-level check) and the server submit action (the
 // authoritative check). No framework/db imports — safe for both bundles.
 export function isAnswerEmpty(value: unknown, questionType: string): boolean {

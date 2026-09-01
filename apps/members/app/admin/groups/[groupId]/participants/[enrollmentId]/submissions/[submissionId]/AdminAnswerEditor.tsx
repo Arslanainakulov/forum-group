@@ -33,7 +33,7 @@ export function AdminAnswerEditor({ submissionId, questionId, type, config, valu
   const [draft, setDraft] = useState<unknown>(value);
 
   const editable = EDITABLE_TYPES.has(type);
-  const display = formatAnswerForDisplay(value, type);
+  const display = formatAnswerForDisplay(value, type, config);
 
   if (!editable) return <p className="text-sand text-sm">{display}</p>;
 

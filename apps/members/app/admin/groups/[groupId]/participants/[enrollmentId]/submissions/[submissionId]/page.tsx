@@ -117,7 +117,7 @@ export default async function AdminSubmissionViewerPage({
                     metricOptions={q.questionKey === "metric_values" ? metricOptions : []}
                   />
                 ) : (
-                  <p className="text-sand text-sm">{formatAnswerForDisplay(answersByQuestion.get(q.id), q.type)}</p>
+                  <p className="text-sand text-sm">{formatAnswerForDisplay(answersByQuestion.get(q.id), q.type, q.config)}</p>
                 )}
               </div>
             ))}

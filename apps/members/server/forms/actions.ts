@@ -15,7 +15,7 @@ import {
 import { requireAuthenticated } from "../auth/current-actor";
 import { requireParticipantEnrollment } from "../auth/authorize";
 import { ForbiddenError, UnauthenticatedError } from "../auth/errors";
-import { isAnswerEmpty, isEffectivelyRequired } from "./validation";
+import { isAnswerEmpty, isEffectivelyRequired, isNonInteractiveQuestion } from "./validation";
 import { getLatestCommitmentsForEnrollment, getGoalMetricsForEnrollment } from "./queries";
 
 function logServerError(context: string, err: unknown) {
@@ -159,7 +159,7 @@ export async function submitFormAction(submissionId: string): Promise<SubmitForm
 
     const missing: string[] = [];
     for (const q of questionRows) {
-      if (q.type === "system_field" || q.type === "read_only_text" || q.type === "dynamic_commitment_list") continue;
+      if (isNonInteractiveQuestion(q)) continue;
       if (!isEffectivelyRequired(q, requiredContext)) continue;
       const v = answersByQuestion.get(q.id);
       if (q.type === "consent_checkbox" || q.type === "confirmation_checkbox") {

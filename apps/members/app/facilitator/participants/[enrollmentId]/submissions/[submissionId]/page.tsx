@@ -81,7 +81,7 @@ export default async function SubmissionViewerPage({
               <div key={q.id} className="border-b border-line pb-3">
                 <p className="text-xs text-mute mb-1">{q.text}</p>
                 <p className="text-sand text-sm">
-                  {formatAnswerForDisplay(answersByQuestion.get(q.id), q.type)}
+                  {formatAnswerForDisplay(answersByQuestion.get(q.id), q.type, q.config)}
                 </p>
               </div>
             ))}
