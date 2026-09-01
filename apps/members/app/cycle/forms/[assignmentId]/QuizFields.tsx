@@ -1,7 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import type { ClientFormQuestion, CommitmentOption, MetricOption } from "./types";
 import { inputClass } from "../../../_components/ui/Input";
+
+const optionLabelClass = (active: boolean) =>
+  `flex items-center gap-3 px-4 py-3 rounded-lg border text-sm cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-brass focus-within:ring-offset-2 focus-within:ring-offset-ink ${
+    active ? "border-brass bg-brass/10 text-paper" : "border-line bg-ink text-sand hover:border-sand"
+  }`;
 
 type FieldProps = {
   question: ClientFormQuestion;
@@ -138,77 +144,20 @@ export function FieldRenderer({ question, value, onChange, commitmentOptions, me
     case "single_choice": {
       const options = Array.isArray(config.options) ? (config.options as string[]) : [];
       return (
-        <div className="flex flex-col gap-2">
-          {options.map((opt) => {
-            const active = value === opt;
-            return (
-              <label
-                key={opt}
-                className={`flex items-center gap-3 px-4 py-3 rounded-lg border text-sm cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-brass focus-within:ring-offset-2 focus-within:ring-offset-ink ${
-                  active ? "border-brass bg-brass/10 text-paper" : "border-line bg-ink text-sand hover:border-sand"
-                }`}
-              >
-                <span
-                  className={`flex-none w-4 h-4 rounded-full border flex items-center justify-center ${
-                    active ? "border-brass" : "border-mute"
-                  }`}
-                >
-                  {active && <span className="w-2 h-2 rounded-full bg-brass" />}
-                </span>
-                <input
-                  type="radio"
-                  name={question.id}
-                  checked={active}
-                  onChange={() => onChange(opt)}
-                  className="sr-only"
-                />
-                {opt}
-              </label>
-            );
-          })}
-        </div>
+        <SingleChoiceField
+          questionId={question.id}
+          options={options}
+          hasOther={config.otherOption === true}
+          value={(value as string) ?? ""}
+          onChange={onChange}
+        />
       );
     }
 
     case "multi_choice": {
       const options = Array.isArray(config.options) ? (config.options as string[]) : [];
       const selected = Array.isArray(value) ? (value as string[]) : [];
-      return (
-        <div className="flex flex-col gap-2">
-          {options.map((opt) => {
-            const active = selected.includes(opt);
-            return (
-              <label
-                key={opt}
-                className={`flex items-center gap-3 px-4 py-3 rounded-lg border text-sm cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-brass focus-within:ring-offset-2 focus-within:ring-offset-ink ${
-                  active ? "border-brass bg-brass/10 text-paper" : "border-line bg-ink text-sand hover:border-sand"
-                }`}
-              >
-                <span
-                  className={`flex-none w-4 h-4 rounded border flex items-center justify-center ${
-                    active ? "border-brass bg-brass" : "border-mute"
-                  }`}
-                >
-                  {active && (
-                    <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                      <path d="M1.5 5L4 7.5L8.5 2" stroke="#14110D" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  )}
-                </span>
-                <input
-                  type="checkbox"
-                  checked={active}
-                  onChange={(e) =>
-                    onChange(e.target.checked ? [...selected, opt] : selected.filter((o) => o !== opt))
-                  }
-                  className="sr-only"
-                />
-                {opt}
-              </label>
-            );
-          })}
-        </div>
-      );
+      return <MultiChoiceField options={options} hasOther={config.otherOption === true} value={selected} onChange={onChange} />;
     }
 
     case "money":
@@ -523,4 +472,142 @@ export function FieldRenderer({ question, value, onChange, commitmentOptions, me
         />
       );
   }
+}
+
+// hasOther (single_choice's company_role, multi_choice's group_request_type/easiest_support/
+// willing_to_invest/support_needed): every question that sets config.otherOption:true already
+// lists its own free-text trigger as the LAST entry in config.options ("другое"/"другая" — the
+// convention every one of those questions' own content file already follows, not something these
+// components invent), so treating the last option as that trigger works without hardcoding either
+// literal spelling. Before this, "другое"/"другая" was rendered as a completely ordinary
+// choice — selectable, but with nowhere to say what it actually meant, so a participant picking
+// it could never actually tell the group/facilitator what "other" was (caught live: weekly's
+// group_request_type reported this way, but every sibling question sharing this same otherOption
+// config had the identical gap).
+function OtherTextInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <input
+      className={`${inputClass} ml-7`}
+      placeholder="Уточни…"
+      autoFocus
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  );
+}
+
+function RadioOption({ questionId, label, active, onSelect }: { questionId: string; label: string; active: boolean; onSelect: () => void }) {
+  return (
+    <label className={optionLabelClass(active)}>
+      <span className={`flex-none w-4 h-4 rounded-full border flex items-center justify-center ${active ? "border-brass" : "border-mute"}`}>
+        {active && <span className="w-2 h-2 rounded-full bg-brass" />}
+      </span>
+      <input type="radio" name={questionId} checked={active} onChange={onSelect} className="sr-only" />
+      {label}
+    </label>
+  );
+}
+
+function CheckboxOption({ label, active, onChange }: { label: string; active: boolean; onChange: (checked: boolean) => void }) {
+  return (
+    <label className={optionLabelClass(active)}>
+      <span className={`flex-none w-4 h-4 rounded border flex items-center justify-center ${active ? "border-brass bg-brass" : "border-mute"}`}>
+        {active && (
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+            <path d="M1.5 5L4 7.5L8.5 2" stroke="#14110D" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        )}
+      </span>
+      <input type="checkbox" checked={active} onChange={(e) => onChange(e.target.checked)} className="sr-only" />
+      {label}
+    </label>
+  );
+}
+
+function SingleChoiceField({
+  questionId,
+  options,
+  hasOther,
+  value,
+  onChange,
+}: {
+  questionId: string;
+  options: string[];
+  hasOther: boolean;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const knownOptions = hasOther ? options.slice(0, -1) : options;
+  const otherLabel = hasOther ? options[options.length - 1] : null;
+  // "Other" is in effect whenever the saved value is non-empty and isn't one of the known
+  // options — covers both "just picked другое, hasn't typed anything yet" (value === otherLabel
+  // itself) and "picked другое and elaborated" (value === the typed text).
+  const isOther = hasOther && value !== "" && !knownOptions.includes(value);
+  const [otherText, setOtherText] = useState(isOther && value !== otherLabel ? value : "");
+
+  function selectOther() {
+    onChange(otherText.trim() || otherLabel!);
+  }
+  function changeOtherText(text: string) {
+    setOtherText(text);
+    onChange(text.trim() || otherLabel!);
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      {knownOptions.map((opt) => (
+        <RadioOption key={opt} questionId={questionId} label={opt} active={value === opt} onSelect={() => onChange(opt)} />
+      ))}
+      {hasOther && (
+        <>
+          <RadioOption questionId={questionId} label={otherLabel!} active={isOther} onSelect={selectOther} />
+          {isOther && <OtherTextInput value={otherText} onChange={changeOtherText} />}
+        </>
+      )}
+    </div>
+  );
+}
+
+function MultiChoiceField({
+  options,
+  hasOther,
+  value,
+  onChange,
+}: {
+  options: string[];
+  hasOther: boolean;
+  value: string[];
+  onChange: (v: string[]) => void;
+}) {
+  const knownOptions = hasOther ? options.slice(0, -1) : options;
+  const otherLabel = hasOther ? options[options.length - 1] : null;
+  const otherEntry = hasOther ? value.find((v) => !knownOptions.includes(v)) : undefined;
+  const otherActive = otherEntry !== undefined;
+  const [otherText, setOtherText] = useState(otherActive && otherEntry !== otherLabel ? otherEntry! : "");
+
+  function toggleKnown(opt: string, checked: boolean) {
+    onChange(checked ? [...value, opt] : value.filter((v) => v !== opt));
+  }
+  function toggleOther(checked: boolean) {
+    if (checked) onChange([...value, otherText.trim() || otherLabel!]);
+    else onChange(value.filter((v) => v !== otherEntry));
+  }
+  function changeOtherText(text: string) {
+    setOtherText(text);
+    if (otherEntry !== undefined) onChange(value.map((v) => (v === otherEntry ? text.trim() || otherLabel! : v)));
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      {knownOptions.map((opt) => (
+        <CheckboxOption key={opt} label={opt} active={value.includes(opt)} onChange={(checked) => toggleKnown(opt, checked)} />
+      ))}
+      {hasOther && (
+        <>
+          <CheckboxOption label={otherLabel!} active={otherActive} onChange={toggleOther} />
+          {otherActive && <OtherTextInput value={otherText} onChange={changeOtherText} />}
+        </>
+      )}
+    </div>
+  );
 }
