@@ -1,6 +1,7 @@
 // Data layer for the per-participant weekly PDF report (server/reports/weeklyReportPdf.tsx
-// renders it). Deliberately reads directly by question KEY, not by iterating all questions —
-// this report has a fixed, known layout, unlike the generic submission viewer.
+// renders it). Deliberately reads directly by question KEY (or, for the one field where the key
+// itself changed — see statusPerCommitmentQuestion below — by question TYPE), not by iterating
+// all questions: this report has a fixed, known layout, unlike the generic submission viewer.
 //
 // Rewritten 2026-09-01 (bug fix): the previous version of this file read the OLD, pre-2026-08-18
 // weekly.ts question keys (self_satisfaction, what_promised, week_main_result, next_week_focus,
@@ -10,6 +11,21 @@
 // new content (last_commitments, goal_progress_pct, business_scan, attention_zone,
 // group_request_type) was read at all. This version's field list matches weekly.ts's CURRENT
 // questions — see that file for the source of truth on what the form actually asks.
+//
+// Second pass, same day: that rewrite over-corrected — it dropped the old-version fields
+// entirely instead of keeping them as a fallback, so a real participant's older, already-
+// SUBMITTED weekly reports (Группа 1's Абай, meetings 3-5, all still legitimately on the
+// pre-redesign form version — nothing was retroactively repointed, confirmed by checking that
+// every submission's answers still match its own assignment's current version) started looking
+// mostly blank too: the commitments box (old version's structured status lookup lives under the
+// key commitment_status, not last_commitments — reading "last_commitments" on an old submission
+// silently hit a completely different, unrelated question of type dynamic_commitment_list
+// instead), the header's self-assessment stat (self_satisfaction, dropped with no replacement),
+// and "Главный инсайт недели" (week_insight, dropped with nothing shown in its place) all went
+// silently empty even though the real answers are still sitting in the DB. Old-only fields below
+// (selfSatisfaction/weekInsight/needsDeepDive/deepDiveReason) are EMPTY/null on a current-version
+// submission (those questions don't exist there) — weeklyReportPdf.tsx only shows them when
+// present, so this changes nothing for new-version submissions.
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "../db/client";
 import {
@@ -47,6 +63,12 @@ export type WeeklyReportData = {
   // convention QuizFields.tsx uses when rendering the live quiz).
   businessCommitments: CommitmentStatusRow[];
   personalCommitments: CommitmentStatusRow[];
+  // Old-version-only (weekly.ts pre-2026-08-18) — EMPTY/null whenever this submission's own
+  // version doesn't have the question, which is every current-version submission.
+  selfSatisfaction: number | null;
+  weekInsight: string;
+  needsDeepDive: string;
+  deepDiveReason: string;
   whatDid: string;
   whatNotDid: string;
   weeklyProgress: number | null;
@@ -130,11 +152,19 @@ export async function getWeeklyReportData(submissionId: string, enrollmentId: st
     return typeof v === "number" ? v : null;
   }
 
-  // "Что обещал" — last_commitments answers { [commitmentId]: status }, keyed against actual
-  // commitments rows (not "latest commitments for the enrollment" — that's a live-quiz concept
-  // that can drift after the fact; a submitted answer already names the exact commitment IDs it
-  // was rated against, so look those up directly).
-  const commitmentStatusById = (rawValue("last_commitments") as Record<string, string> | undefined) ?? {};
+  // "Что обещал" — found by TYPE (status_per_commitment), not a fixed key name: the new weekly
+  // form calls this question last_commitments, but the pre-2026-08-18 version has the same
+  // { [commitmentId]: status } answer shape under commitment_status instead (last_commitments
+  // still exists on that version too, but as a different, unrelated question type,
+  // dynamic_commitment_list — reading it as if it were the status map returned garbage keys that
+  // matched no real commitment, which is why this box went blank for older submissions). Keyed
+  // against actual commitments rows (not "latest commitments for the enrollment" — that's a
+  // live-quiz concept that can drift after the fact; a submitted answer already names the exact
+  // commitment IDs it was rated against, so look those up directly).
+  const statusPerCommitmentQuestion = questionRows.find((q) => q.type === "status_per_commitment");
+  const commitmentStatusById = statusPerCommitmentQuestion
+    ? ((answerByQuestionId.get(statusPerCommitmentQuestion.id) as Record<string, string> | undefined) ?? {})
+    : {};
   const commitmentIds = Object.keys(commitmentStatusById);
   const commitmentRows = commitmentIds.length > 0
     ? await db
@@ -198,6 +228,10 @@ export async function getWeeklyReportData(submissionId: string, enrollmentId: st
     submittedAt: submission.submittedAt,
     businessCommitments,
     personalCommitments,
+    selfSatisfaction: scaleValue("self_satisfaction"),
+    weekInsight: text("week_insight"),
+    needsDeepDive: text("needs_deep_dive"),
+    deepDiveReason: text("deep_dive_reason"),
     whatDid: text("what_did"),
     whatNotDid: text("what_not_did"),
     weeklyProgress: scaleValue("weekly_progress"),
