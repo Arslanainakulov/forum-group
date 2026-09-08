@@ -26,7 +26,10 @@ export function AccountBar({ actor, roles }: { actor: Actor; roles: Roles }) {
   const links: { href: string; label: string }[] = [];
   if (roles.participantGroups.length > 0) links.push({ href: "/cycle", label: "Мой цикл" });
   if (roles.facilitatorGroups.length > 0) links.push({ href: "/facilitator", label: "Ведущий" });
-  if (roles.adminOrganizations.length > 0) links.push({ href: "/admin", label: "Админка" });
+  if (roles.adminOrganizations.length > 0) {
+    links.push({ href: "/admin", label: "Админка" });
+    links.push({ href: "/admin/contracts", label: "Договоры" });
+  }
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 mb-6 pb-4 border-b border-line">
