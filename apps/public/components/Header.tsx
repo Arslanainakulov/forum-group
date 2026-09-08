@@ -9,10 +9,10 @@ export function Header() {
           <LogoMark size={36} />
           <span className="flex flex-col leading-none">
             <span className="font-mono text-caption tracking-caption uppercase text-paper">
-              Forum Group
+              Совет Директоров
             </span>
             <span className="mt-1.5 font-mono text-[9px] tracking-[0.25em] uppercase text-mute">
-              By · Arslan Ainakulov
+              Private Advisory Board
             </span>
           </span>
         </a>

@@ -69,7 +69,7 @@ export function Vision() {
         <div className="mt-16 rounded-2xl border border-line px-8 py-7 flex items-start gap-5">
           <span className="text-brass font-serif text-[28px] leading-none pt-1">✳</span>
           <p className="font-serif italic text-[20px] md:text-[24px] leading-snug text-paper/85 max-w-3xl">
-            Форум-группа — это когда бизнес в центре, а люди вокруг создают объёмное понимание
+            Здесь бизнес в центре, а люди вокруг создают объёмное понимание
             и лучшие решения.
           </p>
         </div>

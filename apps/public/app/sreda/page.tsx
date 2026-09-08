@@ -101,6 +101,11 @@ const CSS = `
   .agg .host .role{color:var(--accent);font-size:14px;margin:4px 0 14px}
   .agg .host ul{padding-left:18px}
   .agg .host li{font-size:15px;color:#D9D4C9;margin-bottom:6px}
+  .agg .host .ig{display:inline-flex;align-items:center;gap:7px;margin-top:16px;color:var(--grey);font-family:var(--font-u-mono),monospace;font-size:12px;letter-spacing:.04em;text-decoration:none;transition:color .16s ease}
+  .agg .host .ig svg{width:15px;height:15px;stroke:currentColor;fill:none;flex:0 0 auto}
+  .agg .host .ig:hover{color:var(--accent)}
+  .agg .paper .host .ig{color:#6E6A64}
+  .agg .paper .host .ig:hover{color:var(--accent)}
 
   .agg .hosts-sec{background:var(--bg-2)}
 
@@ -338,24 +343,51 @@ export default function SredaPage() {
               <h3>Танат Сарсенов</h3>
               <div className="role">Методология, групповая терапия</div>
               <ul>
-                <li>Агрессия — моя специализация</li>
                 <li>Психолог, гештальт-терапевт МГИ, групповой терапевт</li>
                 <li>CEPMLP, University of Dundee</li>
                 <li>Учредитель производственной компании Metako</li>
               </ul>
+              <a
+                className="ig"
+                href="https://instagram.com/tanat.sars"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Instagram Таната"
+              >
+                <svg viewBox="0 0 24 24" strokeWidth="1.6">
+                  <rect x="3" y="3" width="18" height="18" rx="5" />
+                  <circle cx="12" cy="12" r="4" />
+                  <circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none" />
+                </svg>
+                @tanat.sars
+              </a>
             </div>
             <div className="host">
               <div className="ph ph--photo">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/arslan.jpg" alt="Арслан — форум-группы, работа с предпринимателями" />
+                <img src="/arslan.jpg" alt="Арслан — работа с предпринимателями" />
               </div>
               <h3>Арслан Айнакулов</h3>
               <div className="role">Развитие проекта, практическая часть</div>
               <ul>
                 <li>МГИ — 2 ступень гештальт-терапии</li>
                 <li>Серийный предприниматель</li>
-                <li>Провожу закрытые форум-группы</li>
+                <li>Провожу закрытые группы предпринимателей</li>
               </ul>
+              <a
+                className="ig"
+                href="https://instagram.com/arslanainakulov"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Instagram Арслана"
+              >
+                <svg viewBox="0 0 24 24" strokeWidth="1.6">
+                  <rect x="3" y="3" width="18" height="18" rx="5" />
+                  <circle cx="12" cy="12" r="4" />
+                  <circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none" />
+                </svg>
+                @arslanainakulov
+              </a>
             </div>
           </div>
         </div>
@@ -399,12 +431,12 @@ export default function SredaPage() {
           <div className="terms">
             <div className="t">
               <div className="k">Дата и время</div>
-              <div className="v">14 августа · 10:00–21:00</div>
+              <div className="v">14 августа · 11:00–18:00</div>
             </div>
             <div className="t">
               <div className="k">Место</div>
               <div className="v">
-                <span className="placeholder">адрес уточняется</span>
+                <span className="placeholder">адрес предоставится после внесения предоплаты</span>
               </div>
             </div>
             <div className="t">
@@ -413,7 +445,10 @@ export default function SredaPage() {
             </div>
             <div className="t">
               <div className="k">Участники</div>
-              <div className="v">Мужчины и женщины старше 25 лет</div>
+              <div className="v">
+                Зрелые, готовые люди, которые сталкиваются с вызовами в бизнесе, на работе, в семье и
+                личной жизни
+              </div>
             </div>
             <div className="t">
               <div className="k">Стоимость</div>
@@ -502,7 +537,7 @@ export default function SredaPage() {
         </div>
       </section>
 
-      <footer>SREDA · Forum Group · Астана · 2026</footer>
+      <footer>SREDA · Совет Директоров · Астана · 2026</footer>
 
       {/* STICKY MOBILE CTA */}
       <div className="sticky">

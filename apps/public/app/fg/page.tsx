@@ -13,9 +13,9 @@ import { FAQ } from "../../components/sections/FAQ";
 import { Organizer } from "../../components/sections/Organizer";
 
 export const metadata: Metadata = {
-  title: "FORUM GROUP — Закрытая форум-группа",
+  title: "Совет Директоров — Private Advisory Board",
   description:
-    "Закрытая форум-группа для зрелых предпринимателей. 5–12 равных. Раз в месяц. Конфиденциально.",
+    "Закрытый совет директоров для зрелых предпринимателей. 5–12 равных. Раз в месяц. Конфиденциально.",
   alternates: { canonical: "/fg" },
 };
 

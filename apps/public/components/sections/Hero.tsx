@@ -26,12 +26,12 @@ export function Hero() {
           — Закрытый формат · по приглашению
         </p>
 
-        <h1 className="mt-12 font-serif font-medium leading-[0.9] text-[88px] md:text-[176px] tracking-[-0.02em]">
-          Форум-<span className="italic text-brass">группа</span>
+        <h1 className="mt-12 font-serif font-medium leading-[0.9] text-[72px] md:text-[152px] tracking-[-0.02em]">
+          Совет <span className="italic text-brass">Директоров</span>
         </h1>
 
         <p className="mt-6 font-mono text-caption tracking-caption uppercase text-mute">
-          By · Arslan Ainakulov
+          Private Advisory Board · By Arslan Ainakulov
         </p>
 
         <p className="mt-14 max-w-2xl font-sans text-[18px] md:text-[20px] leading-[1.6] text-paper/90">

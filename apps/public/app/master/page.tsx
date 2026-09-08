@@ -7,7 +7,7 @@ import { Orbit } from "../../components/Orbit";
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.forumgroups.kz"),
   title:
-    "Психологически здоровый предприниматель · 30 мая · Астана · Forum Group",
+    "Психологически здоровый предприниматель · 30 мая · Астана · Совет Директоров",
   description:
     "Закрытый мастер-класс Арслана Айнакулова. 30 мая 2026, Sheraton Astana. Циклы контакта, контейнирование, работа с тенью. Без теории — только практика и правда.",
   alternates: { canonical: "/master" },
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     description:
       "Закрытая встреча. Место, где красивые объяснения заканчиваются.",
     url: "/master",
-    siteName: "Forum Group",
+    siteName: "Совет Директоров",
     locale: "ru_RU",
     type: "website",
   },
@@ -64,7 +64,7 @@ export default function MasterPage() {
           <Link href="/" className="flex items-center gap-3">
             <LogoMark size={32} />
             <span className="font-mono text-caption tracking-caption uppercase text-paper">
-              Forum Group
+              Совет Директоров
             </span>
           </Link>
           <span className="hidden md:inline font-mono text-caption tracking-caption uppercase text-mute">
@@ -477,7 +477,7 @@ export default function MasterPage() {
       {/* ── FOOTER ─────────────────────────── */}
       <footer className="border-t border-line">
         <div className="mx-auto max-w-[1280px] px-6 md:px-12 h-20 flex items-center justify-between font-mono text-caption tracking-caption uppercase text-mute">
-          <span>Forum Group · By Arslan Ainakulov · 2026 · Астана</span>
+          <span>Совет Директоров · By Arslan Ainakulov · 2026 · Астана</span>
           <Link href="/" className="hover:text-paper transition-colors">
             forumgroups.kz
           </Link>
