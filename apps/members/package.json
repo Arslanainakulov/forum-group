@@ -12,7 +12,8 @@
     "db:seed": "tsx server/db/seed.ts",
     "import:participants": "tsx scripts/import-participants/run.ts",
     "import:progress": "tsx scripts/import-progress/run.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit --incremental false"
   },
   "dependencies": {
     "@forum-group/brand": "workspace:*",

@@ -445,3 +445,65 @@ export const anonymousFeedbackResponses = pgTable("anonymous_feedback_responses"
   answers: jsonb("answers").notNull(),
   submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// Contracts: snapshots and evidence are append-only (enforced by migration triggers).
+export const contracts = pgTable("contracts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  organizationId: uuid("organization_id")
+    .notNull()
+    .references(() => organizations.id),
+  createdBy: uuid("created_by")
+    .notNull()
+    .references(() => profiles.id),
+  content: jsonb("content").$type<import("../contracts/core").Content>().notNull(),
+  status: text("status").notNull().default("draft"),
+  tokenHash: text("token_hash").unique(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+export const contractVersions = pgTable("contract_versions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  contractId: uuid("contract_id")
+    .notNull()
+    .unique()
+    .references(() => contracts.id),
+  version: integer("version").notNull().default(1),
+  payload: text("payload").notNull(),
+  documentHash: text("document_hash").notNull(),
+  snapshotHash: text("snapshot_hash").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+export const contractOtps = pgTable("contract_otps", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  contractId: uuid("contract_id")
+    .notNull()
+    .unique()
+    .references(() => contracts.id),
+  digest: text("digest").notNull(),
+  attempts: integer("attempts").notNull().default(0),
+  sends: integer("sends").notNull().default(1),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
+  consumedAt: timestamp("consumed_at", { withTimezone: true }),
+});
+export const contractSignatures = pgTable("contract_signatures", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  contractId: uuid("contract_id")
+    .notNull()
+    .unique()
+    .references(() => contracts.id),
+  versionId: uuid("version_id")
+    .notNull()
+    .references(() => contractVersions.id),
+  evidence: jsonb("evidence").$type<Record<string, unknown>>().notNull(),
+  signedAt: timestamp("signed_at", { withTimezone: true }).notNull().defaultNow(),
+});
+export const contractEvents = pgTable("contract_events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  contractId: uuid("contract_id")
+    .notNull()
+    .references(() => contracts.id),
+  action: text("action").notNull(),
+  actorProfileId: uuid("actor_profile_id").references(() => profiles.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

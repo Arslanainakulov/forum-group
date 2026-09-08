@@ -19,3 +19,7 @@ pnpm dev
 ## Стек
 
 Next.js 14 · TypeScript · Tailwind · pnpm workspaces. Деплой — Vercel.
+
+## Договоры (MVP)
+
+Локальный запуск, схема данных и ограничения: [docs/CONTRACTS_MVP.md](docs/CONTRACTS_MVP.md).

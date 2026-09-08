@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
-import { LogoMark } from "../../components/LogoMark";
-import { Orbit } from "../../components/Orbit";
+import { LogoMark } from "../../../components/LogoMark";
+import { Orbit } from "../../../components/Orbit";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.forumgroups.kz"),

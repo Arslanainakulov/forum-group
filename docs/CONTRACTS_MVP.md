@@ -1,0 +1,224 @@
+# Contracts MVP
+
+Ветка `feat/contracts-mvp` основана на production кабинета `bb37555` и объединена
+с `main` (`daff01a`), чтобы сохранить актуальный публичный сайт. Production не
+развёртывался, миграции на Tencent не выполнялись.
+
+## Архитектура
+
+- `apps/public/app/contracts`: `/contracts`, `/contracts/[token]`.
+- `apps/public/next.config.mjs`: проксирует только `/api/contracts/*` в кабинет.
+- `apps/members/app/admin/contracts`: создание, фиксация, реестр и журнал.
+- `apps/members/app/api/contracts/[token]/route.ts`: публичный API с token-scoped доступом.
+- `apps/members/server/contracts`: доменные операции, криптография, OTP transport.
+- Существующая PostgreSQL/Drizzle, те же организации и права администратора.
+- Авторизация кабинета не изменена. На публичной странице не нужна cookie кабинета.
+- В MVP один клиент-подписант; подписи организатора и eGov/ЭЦП не реализованы.
+
+Маркетинговые маршруты перемещены под `(marketing)` без изменения URL. У договоров
+отдельный root layout без Meta Pixel и Webvisor. Переход между root layouts приводит
+к полной загрузке страницы, чтобы ранее загруженная аналитика не осталась активной.
+
+## Документ и состояния
+
+Администратор создаёт черновик с реквизитами и **текстом ИЛИ PDF до 1 МБ**.
+На первом этапе PDF хранится base64 в PostgreSQL, отдельное файловое хранилище не нужно.
+Текст ограничен 200 000 символами. Сумма — десятичная строка в KZT.
+
+Кнопка «Зафиксировать версию и получить ссылку» в транзакции создаёт версию 1,
+замораживает реквизиты, сохраняет хеш случайного 256-битного токена и выставляет `sent`.
+Это создание приглашения, не фактическая отправка уведомления: ссылку передаёт администратор.
+**Ссылка показывается один раз. Скопируйте её до обновления страницы.** В базе нет
+открытого токена. Восстановление/перевыпуск ссылки в этот MVP не входит.
+
+- `documentHash`: SHA-256 точных байтов UTF-8 текста или исходного PDF.
+- `snapshotHash`: SHA-256 JSON snapshot, включающего реквизиты, документ и `documentHash`.
+- Клиент видит оба хеша и номер версии.
+- Изменение имени/телефона профиля не меняет подписанный snapshot.
+- Для исправленного договора нужно создать новый черновик; редактирование версий отсутствует.
+
+Состояния: `draft → sent → viewed → otp_sent → signed`.
+Неподписанное приглашение истекает через 7 дней (`expired`). В админке просроченность
+вычисляется при чтении; при обращении к публичному API статус и событие `expired`
+фиксируются в БД. `signed` не истекает, документ остаётся доступен по той же секретной ссылке.
+
+## OTP
+
+6 цифр из криптографического генератора, срок 5 минут, повторная отправка не чаще
+раза в минуту, максимум 5 выдач и 5 ошибочных проверок на договор. Повторная выдача
+не обнуляет счётчик ошибок и заменяет старый код.
+
+В БД хранится HMAC-SHA256 кода, связанный с договором, версией, snapshot hash и телефоном.
+Сравнение constant-time; блокировка строки договора сериализует выдачу/проверку.
+Проверка, погашение кода, подпись, статус и audit event записываются атомарно.
+Повторное подтверждение уже подписанного договора идемпотентно.
+
+Транспорт `developmentDelivery` вызывается только при `NODE_ENV=development`:
+
+```
+[contracts development OTP] contract=<uuid> code=<6 цифр>
+```
+
+Код не возвращается в HTTP/Server Action, не хранится открытым в БД, не выводится
+в браузер или audit trail. В `production` и `test` fake SMS отключена; тесты явно
+включают development только в изолированных кейсах и перехватывают журнал.
+Подпись имеет `method=development_otp`: это тестовое подтверждение.
+
+Интерфейс `OtpDelivery` уже принимает телефон, код и идентификатор договора.
+Реальное подключение потребует production adapter, обработки результата доставки,
+provider message ID, распределённых лимитов по IP/телефону и согласованного размещения данных.
+Автоматически включать development transport в production нельзя.
+
+## Таблицы
+
+Отдельная миграция: `apps/members/server/db/migrations/0010_contracts_mvp.sql`.
+Существующие таблицы не перестраиваются; добавлены внешние ключи к профилям/организациям.
+
+| Таблица | Поля |
+|---|---|
+| `contracts` | `id UUID PK`, `organization_id UUID FK`, `created_by UUID FK`, `content JSONB`, `status TEXT CHECK`, `token_hash TEXT UNIQUE NULL`, `expires_at TIMESTAMPTZ NULL`, `created_at TIMESTAMPTZ` |
+| `contract_versions` | `id UUID PK`, `contract_id UUID UNIQUE FK`, `version INTEGER`, `payload TEXT`, `document_hash TEXT`, `snapshot_hash TEXT`, `created_at TIMESTAMPTZ` |
+| `contract_otps` | `id UUID PK`, `contract_id UUID UNIQUE FK`, `digest TEXT`, `attempts INTEGER`, `sends INTEGER`, `expires_at TIMESTAMPTZ`, `sent_at TIMESTAMPTZ`, `consumed_at TIMESTAMPTZ NULL` |
+| `contract_signatures` | `id UUID PK`, `contract_id UUID UNIQUE FK`, `version_id UUID FK`, `evidence JSONB`, `signed_at TIMESTAMPTZ` |
+| `contract_events` | `id UUID PK`, `contract_id UUID FK`, `action TEXT`, `actor_profile_id UUID FK NULL`, `created_at TIMESTAMPTZ` |
+
+`evidence`: телефон, ФИО/название клиента, IP, user-agent, UTC-время, хеш документа,
+хеш snapshot, версия, точный текст согласия, статус и метод подтверждения.
+В локальном loopback-сценарии IP — `127.0.0.1`; при Vercel используется платформенный
+`x-vercel-forwarded-for`. Обычный пользовательский `x-forwarded-for` не считается
+доверенным. Для другого reverse proxy потребуется отдельная настройка доверенных адресов;
+в неизвестном окружении IP записывается как `unknown`.
+
+SQL triggers запрещают UPDATE/DELETE версий, подписей и событий. После `sent`
+запрещено менять snapshot-реквизиты, организацию, токен или срок договора;
+`signed` нельзя вернуть в другое состояние. Это защита от обычных операций приложения,
+не защита от суперпользователя PostgreSQL, способного отключить triggers.
+Существующий `audit_events` не заменён: договоры имеют отдельный append-only журнал.
+
+## Локальный запуск
+
+Нужны Node >=20, pnpm 10.33.2, локальный PostgreSQL (или Docker).
+Все следующие действия — **только с отдельной локальной БД синтетических данных**.
+Не подставляйте production DATABASE_URL, особенно в seed/tests.
+
+Из корня проекта:
+
+```sh
+pnpm install --frozen-lockfile
+docker compose -f compose.contracts.yml up -d --wait
+export DATABASE_URL='postgres://forum_group:forum_group_dev_only@127.0.0.1:5433/forum_group_members'
+pnpm --filter @forum-group/members db:migrate
+# Только один раз для пустой локальной БД: создаёт синтетические аккаунты.
+pnpm --filter @forum-group/members db:seed
+cp apps/members/.env.example apps/members/.env.local
+cp apps/public/.env.example apps/public/.env.local
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+В `apps/members/.env.local` задайте тот же локальный `DATABASE_URL`, вставьте сгенерированный
+секрет в `CONTRACTS_OTP_SECRET`, оставьте `CONTRACTS_PUBLIC_ORIGIN=http://localhost:3000`.
+В `apps/public/.env.local`: `CONTRACTS_BACKEND_ORIGIN=http://localhost:3001`.
+Next читает `.env.local`, но CLI миграций и тестов использует экспортированный `DATABASE_URL`.
+
+Терминал 1:
+
+```sh
+pnpm --filter @forum-group/members exec next dev -p 3001 -H 127.0.0.1
+```
+
+Терминал 2:
+
+```sh
+pnpm --filter @forum-group/public exec next dev -p 3000 -H 127.0.0.1
+```
+
+Открывайте именно `localhost`, как в `CONTRACTS_PUBLIC_ORIGIN`: проверка Origin точная.
+
+1. Открыть `http://localhost:3001/login`. Синтетический администратор:
+   телефон `+77010000001`, пароль `forum-dev-2026`.
+2. Если показан onboarding — заполнить тестовую компанию и пройти локальную форму.
+3. Открыть `http://localhost:3001/admin/contracts`.
+4. Создать договор с тестовыми данными и текстом либо PDF.
+5. Зафиксировать версию, скопировать появившуюся ссылку.
+6. Открыть ссылку в другом браузере/инкогнито: вход в кабинет не требуется.
+7. Прочитать документ, отметить согласие, запросить код.
+8. Взять код из **терминала 1**, ввести на странице договора.
+9. Обновить админку: статус `signed`, раскрыть журнал и подтверждение.
+10. Повторная отправка подтверждения не создаёт вторую подпись. Неверный код,
+    истёкший код и превышенный лимит не подписывают документ.
+
+## Проверки
+
+```sh
+# DATABASE_URL по-прежнему указывает только на локальную синтетическую БД.
+pnpm --filter @forum-group/members test
+pnpm lint
+pnpm --filter @forum-group/members typecheck
+pnpm --filter @forum-group/public typecheck
+```
+
+Новые тесты проверяют полный жизненный цикл, запрет чужой организации, неизменяемость
+на уровне SQL, конкурентное подтверждение, лимиты, срок, production guard, точность
+байтов PDF, Origin, отсутствие OTP в API и сохранение серверного контекста.
+
+Миграция проверена на отдельном реальном PostgreSQL, не на mock. Для проверки на этой
+машине PostgreSQL был временно запущен из `/tmp` на порту 55439; он не является частью
+production-инфраструктуры или обязательной runtime-зависимостью проекта.
+
+## Деплой
+
+Не выполнен. Будущий деплой требует отдельно настроить переменные обоих Vercel проектов,
+проверить backup и миграцию, реальный SMS transport и защиту публичного API.
+В текущем MVP `next build`/`next start` не дают тестово подписывать договоры: OTP намеренно
+работает только при `next dev`.
+
+## Полный список файлов MVP
+
+Относительно объединённой базы сайта и кабинета; публичные URL при перемещении не изменены.
+
+| Изменение | Файл |
+|---|---|
+| Изменён | `.gitignore` |
+| Изменён | `README.md` |
+| Изменён | `apps/members/.env.example` |
+| Добавлен | `apps/members/app/admin/contracts/Forms.tsx` |
+| Добавлен | `apps/members/app/admin/contracts/actions.ts` |
+| Добавлен | `apps/members/app/admin/contracts/page.tsx` |
+| Изменён | `apps/members/app/admin/page.tsx` |
+| Добавлен | `apps/members/app/api/contracts/[token]/route.ts` |
+| Изменён | `apps/members/next.config.mjs` |
+| Изменён | `apps/members/package.json` |
+| Добавлен | `apps/members/server/contracts/core.ts` |
+| Добавлен | `apps/members/server/contracts/provider.ts` |
+| Добавлен | `apps/members/server/contracts/service.ts` |
+| Добавлен | `apps/members/server/db/migrations/0010_contracts_mvp.sql` |
+| Добавлен | `apps/members/server/db/migrations/meta/0010_snapshot.json` |
+| Изменён | `apps/members/server/db/migrations/meta/_journal.json` |
+| Изменён | `apps/members/server/db/schema.ts` |
+| Добавлен | `apps/members/tests/contracts/api.test.ts` |
+| Добавлен | `apps/members/tests/contracts/contracts.test.ts` |
+| Добавлен | `apps/public/.env.example` |
+| Добавлен | `apps/public/.eslintrc.json` |
+| Перемещён | `apps/public/app/(marketing)/fg/page.tsx` |
+| Перемещён | `apps/public/app/(marketing)/layout.tsx` |
+| Перемещён | `apps/public/app/(marketing)/master/opengraph-image.tsx` |
+| Перемещён | `apps/public/app/(marketing)/master/page.tsx` |
+| Перемещён | `apps/public/app/(marketing)/page.tsx` |
+| Перемещён | `apps/public/app/(marketing)/sreda/fonts.ts` |
+| Перемещён | `apps/public/app/(marketing)/sreda/page.tsx` |
+| Перемещён | `apps/public/app/(marketing)/sreda/quiz/Quiz.tsx` |
+| Перемещён | `apps/public/app/(marketing)/sreda/quiz/page.tsx` |
+| Добавлен | `apps/public/app/contracts/SigningForm.tsx` |
+| Добавлен | `apps/public/app/contracts/[token]/page.tsx` |
+| Добавлен | `apps/public/app/contracts/layout.tsx` |
+| Добавлен | `apps/public/app/contracts/page.tsx` |
+| Изменён | `apps/public/next.config.mjs` |
+| Изменён | `apps/public/package.json` |
+| Добавлен | `compose.contracts.yml` |
+| Добавлен | `docs/CONTRACTS_MVP.md` |
+| Изменён | `pnpm-lock.yaml` |
+
+Проверено: 132 теста в 23 файлах; lint и typecheck обоих приложений;
+ручной локальный browser-flow от создания черновика до signed с проверкой evidence.
+Пять прежних публичных маршрутов и оба маршрута договоров возвращают HTTP 200;
+маркетинговая аналитика присутствует только на прежних страницах.

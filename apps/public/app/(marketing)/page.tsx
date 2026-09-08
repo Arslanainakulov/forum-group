@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { BoardHeader } from "../components/board/BoardHeader";
-import { BoardFooter } from "../components/board/BoardFooter";
-import { BoardFAQ } from "../components/board/BoardFAQ";
+import { BoardHeader } from "../../components/board/BoardHeader";
+import { BoardFooter } from "../../components/board/BoardFooter";
+import { BoardFAQ } from "../../components/board/BoardFAQ";
 import {
   BoardHero,
   Problem,
@@ -20,7 +20,7 @@ import {
   Selection,
   Facilitator,
   FinalCTA,
-} from "../components/board/sections";
+} from "../../components/board/sections";
 
 export const metadata: Metadata = {
   title: "Совет Директоров — Private Advisory Board для предпринимателей",

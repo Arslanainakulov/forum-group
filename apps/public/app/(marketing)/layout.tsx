@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import { fontVariables } from "@forum-group/brand/fonts";
-import "./globals.css";
+import "../globals.css";
 
 const FB_PIXEL_ID = "1096633809702555";
 const YM_ID = 111393520;

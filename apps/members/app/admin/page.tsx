@@ -110,6 +110,7 @@ export default async function AdminPage({ searchParams }: { searchParams: { org?
             Анонимная обратная связь
           </a>
         </p>
+        <a href="/admin/contracts" className="underline">Договоры</a>
         <CreateGroupForm />
       </div>
     </main>
