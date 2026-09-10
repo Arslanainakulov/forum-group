@@ -11,7 +11,7 @@ const ERROR_MESSAGES: Record<string, string> = {
 export default async function ChangePasswordPage({
   searchParams,
 }: {
-  searchParams: { error?: string };
+  searchParams: { error?: string; next?: string };
 }) {
   const actor = await getCurrentActor();
   if (!actor) redirect("/login");
@@ -38,11 +38,12 @@ export default async function ChangePasswordPage({
         <h1 className="font-serif text-h2 mb-2">Смена пароля</h1>
         <p className="text-sm text-sand mb-8">
           {actor.mustChangePassword
-            ? "Это первый вход по паролю, который выдал администратор. Задайте свой постоянный пароль."
+            ? "Это первый вход в личный кабинет. Задайте свой постоянный пароль."
             : "Задайте новый пароль для входа."}
         </p>
 
         <form action={changePasswordAction}>
+          <input type="hidden" name="next" value={searchParams.next ?? ""} />
           {errorMessage && <p className="text-sm text-bordeaux mb-4">{errorMessage}</p>}
           <label htmlFor="newPassword" className="block font-mono text-[11px] tracking-[0.14em] uppercase text-mute mb-2">
             Новый пароль

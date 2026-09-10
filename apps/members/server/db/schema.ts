@@ -455,10 +455,50 @@ export const contracts = pgTable("contracts", {
   createdBy: uuid("created_by")
     .notNull()
     .references(() => profiles.id),
+  groupId: uuid("group_id")
+    .notNull()
+    .references(() => groups.id),
+  templateId: uuid("template_id").references(() => contractTemplates.id),
+  sequenceNumber: integer("sequence_number"),
   content: jsonb("content").$type<import("../contracts/core").Content>().notNull(),
   status: text("status").notNull().default("draft"),
   tokenHash: text("token_hash").unique(),
   expiresAt: timestamp("expires_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+export const contractTemplates = pgTable(
+  "contract_templates",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id),
+    type: text("type").notNull(),
+    name: text("name").notNull(),
+    pdf: text("pdf").notNull(),
+    documentHash: text("document_hash").notNull(),
+    version: integer("version").notNull(),
+    uploadedBy: uuid("uploaded_by")
+      .notNull()
+      .references(() => profiles.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    orgTypeVersionUnique: unique().on(t.organizationId, t.type, t.version),
+  }),
+);
+export const contractAccessTokens = pgTable("contract_access_tokens", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  contractId: uuid("contract_id")
+    .notNull()
+    .unique()
+    .references(() => contracts.id),
+  profileId: uuid("profile_id")
+    .notNull()
+    .references(() => profiles.id),
+  tokenHash: text("token_hash").notNull().unique(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  consumedAt: timestamp("consumed_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 export const contractVersions = pgTable("contract_versions", {

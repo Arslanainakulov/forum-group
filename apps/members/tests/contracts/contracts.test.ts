@@ -1,5 +1,6 @@
 import { beforeEach, afterEach, describe, it, expect, vi } from "vitest";
-import { eq } from "drizzle-orm";
+import { PDFDocument } from "pdf-lib";
+import { and, eq } from "drizzle-orm";
 import { db } from "../../server/db/client";
 import {
   contracts,
@@ -7,19 +8,36 @@ import {
   contractOtps,
   contractSignatures,
   contractEvents,
+  contractAccessTokens,
   organizations,
+  groups,
+  profiles,
+  groupMemberships,
 } from "../../server/db/schema";
 import { actorByEmail } from "../helpers/fixtures";
-import { createContract, sendContract, publicContract } from "../../server/contracts/service";
+import { createContract, sendContract, publicContract, uploadContractTemplate } from "../../server/contracts/service";
 import { CONSENT, newToken, sha256, snapshot, validateContent, type Content } from "../../server/contracts/core";
 const content: Content = {
+  type: "participant",
   title: "Участие",
   number: "MVP-1",
   clientName: "Тестовый клиент",
+  iin: "900101300001",
   phone: "+77012345678",
+  email: "client@example.test",
+  address: "г. Астана",
   amount: "12000.50",
+  firstPayment: "6000.25",
+  secondPayment: "3000.12",
+  thirdPayment: "3000.13",
   text: "Неизменяемый текст договора",
   pdf: null,
+  groupId: "00000000-0000-0000-0000-000000000001",
+  groupNumber: 3,
+  groupName: "Тестовая группа",
+  templateId: "00000000-0000-0000-0000-000000000002",
+  templateVersion: 1,
+  templateHash: "a".repeat(64),
 };
 let log: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
@@ -34,8 +52,21 @@ afterEach(() => {
 async function fixture() {
   const actor = await actorByEmail("admin@example.test");
   const [org] = await db.select().from(organizations).limit(1);
-  const id = await createContract(actor, org.id, content);
-  return { actor, id, token: await sendContract(actor, id) };
+  const [group] = await db.select().from(groups).where(eq(groups.organizationId, org.id)).limit(1);
+  const template = await PDFDocument.create();
+  for (let page = 0; page < 10; page++) template.addPage([595.275591, 841.889764]);
+  await uploadContractTemplate(actor, org.id, "participant", "test-template.pdf", Buffer.from(await template.save()));
+  const id = await createContract(actor, org.id, {
+    type: "participant",
+    clientName: content.clientName,
+    iin: content.iin,
+    phone: content.phone,
+    email: content.email,
+    address: content.address,
+    amount: content.amount,
+    groupId: group.id,
+  });
+  return { actor, group, id, token: await sendContract(actor, id) };
 }
 function loggedCode() {
   const line = String(log.mock.calls.at(-1)?.[0]);
@@ -48,6 +79,37 @@ describe("contracts MVP", () => {
     expect(() => validateContent({ ...content, pdf: Buffer.from("%PDF-test").toString("base64") })).toThrow();
     expect(() => validateContent({ ...content, text: "", pdf: Buffer.from("not pdf").toString("base64") })).toThrow();
   });
+  it("assigns consecutive numbers inside a group and calculates 50/25/25 payments", async () => {
+    const actor = await actorByEmail("admin@example.test");
+    const [org] = await db.select().from(organizations).limit(1);
+    const [group] = await db.select().from(groups).where(eq(groups.organizationId, org.id)).limit(1);
+    const template = await PDFDocument.create();
+    for (let page = 0; page < 10; page++) template.addPage([595.275591, 841.889764]);
+    await uploadContractTemplate(actor, org.id, "participant", "numbering-template.pdf", Buffer.from(await template.save()));
+    const input = {
+      type: "participant" as const,
+      clientName: content.clientName,
+      iin: content.iin,
+      phone: content.phone,
+      email: content.email,
+      address: content.address,
+      amount: "1000000",
+      groupId: group.id,
+    };
+    const firstId = await createContract(actor, org.id, input);
+    const secondId = await createContract(actor, org.id, input);
+    const [first] = await db.select().from(contracts).where(eq(contracts.id, firstId));
+    const [second] = await db.select().from(contracts).where(eq(contracts.id, secondId));
+    expect(second.sequenceNumber).toBe(first.sequenceNumber! + 1);
+    expect(first.content.number).toBe(`${group.number}-${first.sequenceNumber}`);
+    expect(first.content).toMatchObject({
+      amount: "1000000",
+      firstPayment: "500000",
+      secondPayment: "250000",
+      thirdPayment: "250000",
+      groupId: group.id,
+    });
+  });
   it("enforces org isolation for create and send", async () => {
     const { actor, id } = await fixture();
     const [other] = await db.insert(organizations).values({ name: "Contracts isolated org" }).returning();
@@ -56,7 +118,7 @@ describe("contracts MVP", () => {
     await expect(sendContract(participant, id)).rejects.toThrow();
   });
   it("runs full flow, hides OTP, captures evidence and prevents concurrent replay", async () => {
-    const { id, token } = await fixture();
+    const { group, id, token } = await fixture();
     const view = await publicContract(token, "view");
     expect(view.status).toBe("viewed");
     await expect(publicContract(token, "otp", { consent: false })).rejects.toThrow();
@@ -71,15 +133,29 @@ describe("contracts MVP", () => {
     expect(result.every((r) => r.status === "signed")).toBe(true);
     const signatures = await db.select().from(contractSignatures).where(eq(contractSignatures.contractId, id));
     expect(signatures).toHaveLength(1);
+    const [version] = await db.select().from(contractVersions).where(eq(contractVersions.contractId, id));
     expect(signatures[0].evidence).toMatchObject({
       phone: content.phone,
       fullName: content.clientName,
-      documentHash: sha256(content.text),
+      documentHash: version.documentHash,
       version: 1,
       consentText: CONSENT,
       status: "signed",
       method: "development_otp",
+      iin: content.iin,
+      contractType: content.type,
+      groupNumber: group.number,
     });
+    expect(version.documentHash).toMatch(/^[a-f0-9]{64}$/);
+    const [participant] = await db.select().from(profiles).where(eq(profiles.phone, content.phone));
+    expect(participant).toBeTruthy();
+    const memberships = await db
+      .select()
+      .from(groupMemberships)
+      .where(and(eq(groupMemberships.profileId, participant.id), eq(groupMemberships.groupId, group.id)));
+    expect(memberships).toHaveLength(1);
+    const accessTokens = await db.select().from(contractAccessTokens).where(eq(contractAccessTokens.contractId, id));
+    expect(accessTokens).toHaveLength(1);
     const audit = await db.select().from(contractEvents).where(eq(contractEvents.contractId, id));
     expect(audit.map((x) => x.action)).toEqual(
       expect.arrayContaining(["draft_created", "sent", "viewed", "otp_sent", "signed"]),
@@ -128,7 +204,20 @@ describe("contracts MVP", () => {
   it("rejects expired links and audits expiry", async () => {
     const actor = await actorByEmail("admin@example.test");
     const [org] = await db.select().from(organizations).limit(1);
-    const id = await createContract(actor, org.id, content);
+    const [group] = await db.select().from(groups).where(eq(groups.organizationId, org.id)).limit(1);
+    const template = await PDFDocument.create();
+    for (let page = 0; page < 10; page++) template.addPage([595.275591, 841.889764]);
+    await uploadContractTemplate(actor, org.id, "participant", "expired-template.pdf", Buffer.from(await template.save()));
+    const id = await createContract(actor, org.id, {
+      type: "participant",
+      clientName: content.clientName,
+      iin: content.iin,
+      phone: content.phone,
+      email: content.email,
+      address: content.address,
+      amount: content.amount,
+      groupId: group.id,
+    });
     // Construct an already expired sent fixture while still draft; guard freezes it afterward.
     await db.insert(contractVersions).values({ contractId: id, ...snapshot(content) });
     const token = newToken();

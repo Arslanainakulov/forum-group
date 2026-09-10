@@ -55,8 +55,11 @@ export async function changePasswordAction(formData: FormData): Promise<void> {
   const actor = await requireAuthenticated();
   const newPassword = String(formData.get("newPassword") ?? "");
   const confirmPassword = String(formData.get("confirmPassword") ?? "");
+  const requestedNext = String(formData.get("next") ?? "");
+  const next = /^\/cycle(?:\?group=[0-9a-f-]{36})?$/.test(requestedNext) ? requestedNext : "/account";
 
-  const fail = (error: string) => redirect(`/account/change-password?error=${encodeURIComponent(error)}`);
+  const fail = (error: string) =>
+    redirect(`/account/change-password?error=${encodeURIComponent(error)}&next=${encodeURIComponent(next)}`);
 
   if (newPassword.length < 8) fail("too_short");
   if (newPassword !== confirmPassword) fail("mismatch");
@@ -67,5 +70,5 @@ export async function changePasswordAction(formData: FormData): Promise<void> {
     .set({ passwordHash, mustChangePassword: false })
     .where(eq(profiles.id, actor.profileId));
 
-  redirect("/account");
+  redirect(next);
 }

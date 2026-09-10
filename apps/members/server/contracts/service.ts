@@ -1,12 +1,27 @@
 import { developmentDelivery } from "./provider";
-import { eq } from "drizzle-orm";
+import { and, desc, eq, max } from "drizzle-orm";
+import { fillParticipantTemplate } from "./template-pdf";
 import { db } from "../db/client";
-import { contracts, contractVersions, contractOtps, contractSignatures, contractEvents } from "../db/schema";
+import {
+  contracts,
+  contractAccessTokens,
+  contractVersions,
+  contractOtps,
+  contractSignatures,
+  contractEvents,
+  contractTemplates,
+  profiles,
+  groups,
+  groupMemberships,
+  cycles,
+  cycleEnrollments,
+} from "../db/schema";
 import { requireAdminOrg } from "../auth/authorize";
 import type { Actor } from "../auth/session";
 import {
   CONSENT,
   ContractError,
+  CONTRACT_TYPE_LABELS,
   sha256,
   newToken,
   newOtp,
@@ -16,15 +31,110 @@ import {
   effectiveStatus,
   snapshot,
   validateContent,
+  type ContractInput,
   type Content,
 } from "./core";
-export async function createContract(actor: Actor, organizationId: string, content: Content) {
+
+function splitPayments(amount: string) {
+  if (!/^\d{1,10}(\.\d{1,2})?$/.test(amount)) throw new ContractError("Укажите корректную сумму");
+  const [whole, fraction = ""] = amount.split(".");
+  const total = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
+  const first = (total * 50n) / 100n;
+  const second = (total * 25n) / 100n;
+  const third = total - first - second;
+  const format = (value: bigint) =>
+    value % 100n === 0n ? String(value / 100n) : `${value / 100n}.${String(value % 100n).padStart(2, "0")}`;
+  return { amount: format(total), firstPayment: format(first), secondPayment: format(second), thirdPayment: format(third) };
+}
+
+export async function uploadContractTemplate(
+  actor: Actor,
+  organizationId: string,
+  type: keyof typeof CONTRACT_TYPE_LABELS,
+  name: string,
+  pdf: Buffer,
+) {
   await requireAdminOrg(actor, organizationId);
-  const clean = validateContent(content);
+  if (!Object.hasOwn(CONTRACT_TYPE_LABELS, type)) throw new ContractError("Неизвестный вид договора");
+  if (!pdf.subarray(0, 5).equals(Buffer.from("%PDF-")) || pdf.length > 5 * 1024 * 1024)
+    throw new ContractError("Нужен PDF размером до 5 МБ");
   return db.transaction(async (tx) => {
+    const [{ value }] = await tx
+      .select({ value: max(contractTemplates.version) })
+      .from(contractTemplates)
+      .where(and(eq(contractTemplates.organizationId, organizationId), eq(contractTemplates.type, type)));
+    const [row] = await tx
+      .insert(contractTemplates)
+      .values({
+        organizationId,
+        type,
+        name: name.trim() || `${CONTRACT_TYPE_LABELS[type]}.pdf`,
+        pdf: pdf.toString("base64"),
+        documentHash: sha256(pdf),
+        version: (value ?? 0) + 1,
+        uploadedBy: actor.profileId,
+      })
+      .returning({ id: contractTemplates.id, version: contractTemplates.version });
+    return row;
+  });
+}
+
+export async function createContract(actor: Actor, organizationId: string, content: ContractInput) {
+  await requireAdminOrg(actor, organizationId);
+  return db.transaction(async (tx) => {
+    const [group] = await tx
+      .select({ id: groups.id, number: groups.number, name: groups.name })
+      .from(groups)
+      .where(and(eq(groups.id, content.groupId), eq(groups.organizationId, organizationId)))
+      .for("update")
+      .limit(1);
+    if (!group) throw new ContractError("Выбранная группа не найдена");
+    const [template] = await tx
+      .select()
+      .from(contractTemplates)
+      .where(and(eq(contractTemplates.organizationId, organizationId), eq(contractTemplates.type, content.type)))
+      .orderBy(desc(contractTemplates.version))
+      .limit(1);
+    if (!template) throw new ContractError("Сначала загрузите шаблон выбранного вида договора");
+    const [{ value }] = await tx
+      .select({ value: max(contracts.sequenceNumber) })
+      .from(contracts)
+      .where(eq(contracts.groupId, group.id));
+    const sequenceNumber = (value ?? 0) + 1;
+    const number = `${group.number}-${sequenceNumber}`;
+    const payments = splitPayments(content.amount.trim());
+    const pdf = await fillParticipantTemplate(Buffer.from(template.pdf, "base64"), {
+      number,
+      clientName: content.clientName.trim(),
+      iin: content.iin.replace(/\s/g, ""),
+      phone: content.phone.replace(/[\s()-]/g, ""),
+      email: content.email.trim(),
+      address: content.address.trim(),
+      ...payments,
+    });
+    const clean = validateContent({
+      ...content,
+      ...payments,
+      title: CONTRACT_TYPE_LABELS[content.type],
+      number,
+      text: "",
+      pdf: pdf.toString("base64"),
+      groupNumber: group.number,
+      groupName: group.name,
+      templateId: template.id,
+      templateVersion: template.version,
+      templateHash: template.documentHash,
+    });
     const [row] = await tx
       .insert(contracts)
-      .values({ organizationId, createdBy: actor.profileId, content: clean })
+      .values({
+        organizationId,
+        groupId: group.id,
+        templateId: template.id,
+        sequenceNumber,
+        createdBy: actor.profileId,
+        content: clean,
+      })
       .returning();
     await tx
       .insert(contractEvents)
@@ -123,6 +233,66 @@ export async function publicContract(
     // Development transport must never complete a production signature.
     assertDevelopment();
     const signedAt = new Date();
+    let [profile] = await tx.select().from(profiles).where(eq(profiles.phone, content.phone)).limit(1);
+    let participantCreated = false;
+    if (!profile) {
+      const requestedEmail = content.email.trim().toLowerCase();
+      const [emailOwner] = requestedEmail
+        ? await tx.select({ id: profiles.id }).from(profiles).where(eq(profiles.email, requestedEmail)).limit(1)
+        : [];
+      [profile] = await tx
+        .insert(profiles)
+        .values({
+          fullName: content.clientName,
+          email: emailOwner
+            ? `contract-${row.id}@no-email.forumgroups.kz`
+            : requestedEmail || `contract-${row.id}@no-email.forumgroups.kz`,
+          phone: content.phone,
+          passwordHash: null,
+          mustChangePassword: true,
+          accessStatus: "active",
+        })
+        .returning();
+      participantCreated = true;
+    }
+    let [membership] = await tx
+      .select()
+      .from(groupMemberships)
+      .where(
+        and(
+          eq(groupMemberships.groupId, row.groupId),
+          eq(groupMemberships.profileId, profile.id),
+          eq(groupMemberships.role, "participant"),
+        ),
+      )
+      .limit(1);
+    if (!membership) {
+      [membership] = await tx
+        .insert(groupMemberships)
+        .values({ groupId: row.groupId, profileId: profile.id, role: "participant", status: "active" })
+        .returning();
+      participantCreated = true;
+    } else if (membership.status !== "active") {
+      [membership] = await tx
+        .update(groupMemberships)
+        .set({ status: "active" })
+        .where(eq(groupMemberships.id, membership.id))
+        .returning();
+    }
+    const [activeCycle] = await tx
+      .select({ id: cycles.id })
+      .from(cycles)
+      .where(and(eq(cycles.groupId, row.groupId), eq(cycles.status, "active")))
+      .limit(1);
+    if (activeCycle) {
+      await tx
+        .insert(cycleEnrollments)
+        .values({ cycleId: activeCycle.id, groupMembershipId: membership.id, status: "active" })
+        .onConflictDoUpdate({
+          target: [cycleEnrollments.cycleId, cycleEnrollments.groupMembershipId],
+          set: { status: "active" },
+        });
+    }
     await tx.insert(contractSignatures).values({
       contractId: row.id,
       versionId: version.id,
@@ -130,6 +300,11 @@ export async function publicContract(
       evidence: {
         phone: content.phone,
         fullName: content.clientName,
+        iin: content.iin,
+        contractType: content.type,
+        groupId: content.groupId,
+        groupNumber: content.groupNumber,
+        groupName: content.groupName,
         ip: input.ip ?? "unknown",
         userAgent: (input.userAgent ?? "").slice(0, 1024),
         signedAt: signedAt.toISOString(),
@@ -144,7 +319,16 @@ export async function publicContract(
     await tx.update(contractOtps).set({ consumedAt: signedAt }).where(eq(contractOtps.id, otp.id));
     await tx.update(contracts).set({ status: "signed" }).where(eq(contracts.id, row.id));
     await event("signed");
-    return { status: "signed" };
+    if (participantCreated) await event("participant_provisioned");
+    const accessToken = newToken();
+    await tx.insert(contractAccessTokens).values({
+      contractId: row.id,
+      profileId: profile.id,
+      tokenHash: sha256(accessToken),
+      expiresAt: new Date(Date.now() + 10 * 60000),
+    });
+    await event("cabinet_access_issued");
+    return { status: "signed", accessToken };
   });
   if ("developmentCode" in result) {
     await developmentDelivery.send({
@@ -153,6 +337,15 @@ export async function publicContract(
       code: result.developmentCode!,
     });
     return { status: result.status };
+  }
+  if ("accessToken" in result) {
+    const origin = process.env.MEMBERS_APP_ORIGIN ?? (process.env.NODE_ENV === "development" ? "http://localhost:3001" : null);
+    return {
+      status: result.status,
+      cabinetUrl: origin
+        ? `${origin.replace(/\/$/, "")}/contracts/access/${encodeURIComponent(result.accessToken!)}`
+        : undefined,
+    };
   }
   return result;
 }

@@ -2,13 +2,17 @@
 import { useEffect, useState } from "react";
 type Contract = {
   content: {
+    type: "participant" | "addendum" | "other";
     title: string;
     number: string;
     clientName: string;
+    iin: string;
     phone: string;
     amount: string;
     text: string;
     pdf: string | null;
+    groupNumber: number;
+    groupName: string;
   };
   status: string;
   hash: string;
@@ -39,7 +43,10 @@ export function SigningForm({ token }: { token: string }) {
       });
       const value = await r.json();
       if (value.error) setError(value.error);
-      else setData((d) => (d ? { ...d, status: value.status } : d));
+      else if (value.cabinetUrl) {
+        setData((d) => (d ? { ...d, status: value.status } : d));
+        window.location.assign(value.cabinetUrl);
+      } else setData((d) => (d ? { ...d, status: value.status } : d));
     } catch {
       setError("Ошибка соединения. Повторите запрос.");
     } finally {
@@ -57,8 +64,16 @@ export function SigningForm({ token }: { token: string }) {
             {data.content.title} · № {data.content.number}
           </h2>
           <p>
-            {data.content.clientName} · {data.content.phone} · {data.content.amount} ₸
+            {data.content.type === "participant"
+              ? "Договор участника"
+              : data.content.type === "addendum"
+                ? "Дополнительное соглашение"
+                : "Другой договор"}
           </p>
+          <p>
+            {data.content.clientName} · ИИН/БИН {data.content.iin} · {data.content.phone} · {data.content.amount} ₸
+          </p>
+          <p>Группа №{data.content.groupNumber} — {data.content.groupName}</p>
           {data.content.pdf ? (
             <a className="underline" href={`${url}?pdf=1`}>
               Скачать PDF договора
@@ -71,7 +86,7 @@ export function SigningForm({ token }: { token: string }) {
           </p>
           <p className="text-xs break-all">SHA-256 версии с реквизитами: {data.snapshotHash}</p>
           {data.status === "signed" ? (
-            <p role="status">Договор подтверждён. В этом MVP использовано тестовое подтверждение OTP.</p>
+            <p role="status">Договор подписан. Открываем личный кабинет участника…</p>
           ) : (
             <>
               <label className="flex gap-3">

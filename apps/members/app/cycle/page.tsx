@@ -31,12 +31,17 @@ import { AccountBar } from "../_components/AccountBar";
 import { Orbit } from "../_components/BrandMark";
 import { GoalActions } from "./GoalActions";
 
-export default async function CyclePage() {
+export default async function CyclePage({ searchParams }: { searchParams: { group?: string } }) {
   const actor = await getCurrentActor();
   if (!actor) redirect("/login");
+  if (actor.mustChangePassword) {
+    const next = searchParams.group ? `/cycle?group=${searchParams.group}` : "/cycle";
+    redirect(`/account/change-password?next=${encodeURIComponent(next)}`);
+  }
 
   const roles = await getActorRoles(actor!);
-  const membership = roles.participantGroups[0];
+  const membership =
+    roles.participantGroups.find((candidate) => candidate.groupId === searchParams.group) ?? roles.participantGroups[0];
 
   if (!membership) {
     return (

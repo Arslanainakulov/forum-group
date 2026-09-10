@@ -78,6 +78,20 @@
       "when": 1788895526187,
       "tag": "0010_contracts_mvp",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1788924000000,
+      "tag": "0011_contract_groups_and_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1788927600000,
+      "tag": "0012_contract_templates_and_numbering",
+      "breakpoints": true
     }
   ]
 }
