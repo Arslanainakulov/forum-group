@@ -11,3 +11,20 @@
     color: #EDE3CA;
   }
 }
+
+.board-members-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #a8874b #272118;
+}
+
+.board-members-scroll::-webkit-scrollbar {
+  height: 3px;
+}
+
+.board-members-scroll::-webkit-scrollbar-track {
+  background: #272118;
+}
+
+.board-members-scroll::-webkit-scrollbar-thumb {
+  background: #a8874b;
+}
