@@ -7,7 +7,7 @@ export const WA_APPLY =
 export const NAV = [
   { href: "#problem", label: "О формате" },
   { href: "#how", label: "Как работает" },
-  { href: "#composition", label: "Состав" },
+  { href: "#members", label: "Участники" },
   { href: "#arslan", label: "Арслан" },
   { href: "#faq", label: "FAQ" },
 ];

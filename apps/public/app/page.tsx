@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { BoardHeader } from "../components/board/BoardHeader";
 import { BoardFooter } from "../components/board/BoardFooter";
 import { BoardFAQ } from "../components/board/BoardFAQ";
+import { BoardMembers } from "../components/board/BoardMembers";
 import {
   BoardHero,
   Problem,
@@ -49,6 +50,7 @@ export default function HomePage() {
         <Dimension />
         <Competencies />
         <Composition />
+        <BoardMembers />
         <Decisions />
         <BeyondBusiness />
         <Mechanics />
