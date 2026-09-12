@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { PDFDocument } from "pdf-lib";
 import { GET, POST } from "../../app/api/contracts/[token]/route";
 import { GET as GET_CABINET_ACCESS } from "../../app/contracts/access/[token]/route";
+import { POST as POST_TELEGRAM } from "../../app/api/telegram/contracts/route";
 import { createContract, sendContract, uploadContractTemplate } from "../../server/contracts/service";
 import { actorByEmail } from "../helpers/fixtures";
 import { getActorRoles } from "../../server/auth/authorize";
@@ -18,6 +19,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 async function fixture() {
@@ -99,5 +101,68 @@ describe("contracts HTTP boundary", () => {
 
     const replay = await GET_CABINET_ACCESS(new NextRequest(signedBody.cabinetUrl), { params: { token: accessToken } });
     expect(replay.headers.get("location")).toContain("/login?error=invalid");
+  });
+  it("binds the matching Telegram contact and delivers the code without exposing it to the browser", async () => {
+    const { token, id } = await fixture();
+    vi.stubEnv("TELEGRAM_BOT_TOKEN", "123456:test-token");
+    vi.stubEnv("TELEGRAM_BOT_USERNAME", "ForumGroupsContractsBot");
+    vi.stubEnv("TELEGRAM_WEBHOOK_SECRET", "telegram-webhook-secret");
+    const telegramFetch = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      new Response(JSON.stringify({ ok: true, result: {} }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", telegramFetch);
+
+    const linkResponse = await POST(
+      postRequest(token, { action: "telegram_link", consent: true }),
+      { params: { token } },
+    );
+    const linkBody = await linkResponse.json();
+    expect(linkBody.botUrl).toMatch(/^https:\/\/t\.me\/ForumGroupsContractsBot\?start=[a-f0-9]{64}$/);
+    const bindingToken = new URL(linkBody.botUrl).searchParams.get("start")!;
+    const webhook = (message: unknown, secret = "telegram-webhook-secret") =>
+      POST_TELEGRAM(
+        new NextRequest("http://localhost:3001/api/telegram/contracts", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-telegram-bot-api-secret-token": secret,
+          },
+          body: JSON.stringify({ message }),
+        }),
+      );
+
+    expect((await webhook({ text: `/start ${bindingToken}`, chat: { id: 42 }, from: { id: 7 } })).status).toBe(200);
+    expect(
+      (
+        await webhook({
+          chat: { id: 42 },
+          from: { id: 7 },
+          contact: { user_id: 7, phone_number: "77012345678" },
+        })
+      ).status,
+    ).toBe(200);
+    const status = await POST(postRequest(token, { action: "telegram_status" }), { params: { token } });
+    expect(await status.json()).toEqual({ telegramStatus: "verified" });
+
+    const otp = await POST(postRequest(token, { action: "otp", consent: true }), { params: { token } });
+    expect(await otp.json()).toEqual({ status: "otp_sent" });
+    expect(log).not.toHaveBeenCalled();
+    const deliveredBodies = telegramFetch.mock.calls.map((call) => JSON.parse(String(call[1]?.body ?? "{}")));
+    const codeMessage = deliveredBodies.find((body) => String(body.text).includes("Код подтверждения договора"));
+    const code = String(codeMessage?.text).match(/(\d{6})/)?.[1];
+    expect(code).toMatch(/^\d{6}$/);
+    const signed = await POST(postRequest(token, { action: "verify", consent: true, code }), { params: { token } });
+    expect((await signed.json()).status).toBe("signed");
+    const [signature] = await db.select().from(contractSignatures).where(eq(contractSignatures.contractId, id));
+    expect(signature.evidence).toMatchObject({
+      method: "telegram_otp",
+      phone: "+77012345678",
+      telegramUserId: "7",
+      telegramVerifiedPhone: "+77012345678",
+    });
+    expect((await webhook({}, "wrong-secret")).status).toBe(403);
   });
 });

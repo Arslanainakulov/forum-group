@@ -47,7 +47,7 @@ PDF хранится в PostgreSQL в base64; отдельное файлово�
 вычисляется при чтении; при обращении к публичному API статус и событие `expired`
 фиксируются в БД. `signed` не истекает, документ остаётся доступен по той же секретной ссылке.
 
-## OTP
+## Коды подтверждения
 
 6 цифр из криптографического генератора, срок 5 минут, повторная отправка не чаще
 раза в минуту, максимум 5 выдач и 5 ошибочных проверок на договор. Повторная выдача
@@ -58,7 +58,7 @@ PDF хранится в PostgreSQL в base64; отдельное файлово�
 Проверка, погашение кода, подпись, статус и audit event записываются атомарно.
 Повторное подтверждение уже подписанного договора идемпотентно.
 
-Транспорт `developmentDelivery` вызывается только при `NODE_ENV=development`:
+Без настроенного Telegram транспорт `developmentDelivery` вызывается только при `NODE_ENV=development`:
 
 ```
 [contracts development OTP] contract=<uuid> code=<6 цифр>
@@ -69,15 +69,22 @@ PDF хранится в PostgreSQL в base64; отдельное файлово�
 включают development только в изолированных кейсах и перехватывают журнал.
 Подпись имеет `method=development_otp`: это тестовое подтверждение.
 
-Интерфейс `OtpDelivery` уже принимает телефон, код и идентификатор договора.
-Реальное подключение потребует production adapter, обработки результата доставки,
-provider message ID, распределённых лимитов по IP/телефону и согласованного размещения данных.
-Автоматически включать development transport в production нельзя.
+При настроенном Telegram участник получает одноразовую ссылку `t.me/...?...`, запускает
+бота и передаёт свой контакт штатной кнопкой Telegram. Webhook принимает только запросы
+с `X-Telegram-Bot-Api-Secret-Token`, проверяет, что контакт принадлежит отправителю,
+и сравнивает нормализованный номер с телефоном договора. После привязки код отправляется
+в личный чат ботом; в доказательствах подписи сохраняется `method=telegram_otp`.
+Бот не может первым начать диалог, поэтому запуск по ссылке обязателен.
+
+Для локальной проверки без публичного webhook добавлена команда `telegram:poll`.
+В production используется `/api/telegram/contracts`; development transport автоматически
+не включается в production.
 
 ## Таблицы
 
 Схема добавляется отдельными миграциями `0010_contracts_mvp.sql`,
-`0011_contract_groups_and_access.sql` и `0012_contract_templates_and_numbering.sql`.
+`0011_contract_groups_and_access.sql`, `0012_contract_templates_and_numbering.sql`
+и `0013_contract_telegram.sql`.
 Существующие таблицы не перестраиваются; добавлены внешние ключи к профилям/организациям.
 
 | Таблица | Поля |
@@ -85,10 +92,11 @@ provider message ID, распределённых лимитов по IP/тел�
 | `contracts` | `id UUID PK`, `organization_id UUID FK`, `group_id UUID FK`, `template_id UUID FK`, `sequence_number INTEGER`, `created_by UUID FK`, `content JSONB`, `status TEXT CHECK`, `token_hash TEXT UNIQUE NULL`, `expires_at TIMESTAMPTZ NULL`, `created_at TIMESTAMPTZ` |
 | `contract_templates` | `id UUID PK`, `organization_id UUID FK`, `type TEXT`, `name TEXT`, `pdf TEXT`, `document_hash TEXT`, `version INTEGER`, `uploaded_by UUID FK`, `created_at TIMESTAMPTZ` |
 | `contract_versions` | `id UUID PK`, `contract_id UUID UNIQUE FK`, `version INTEGER`, `payload TEXT`, `document_hash TEXT`, `snapshot_hash TEXT`, `created_at TIMESTAMPTZ` |
-| `contract_otps` | `id UUID PK`, `contract_id UUID UNIQUE FK`, `digest TEXT`, `attempts INTEGER`, `sends INTEGER`, `expires_at TIMESTAMPTZ`, `sent_at TIMESTAMPTZ`, `consumed_at TIMESTAMPTZ NULL` |
+| `contract_otps` | `id UUID PK`, `contract_id UUID UNIQUE FK`, `digest TEXT`, `attempts INTEGER`, `sends INTEGER`, `delivery_channel TEXT`, `expires_at TIMESTAMPTZ`, `sent_at TIMESTAMPTZ`, `consumed_at TIMESTAMPTZ NULL` |
 | `contract_signatures` | `id UUID PK`, `contract_id UUID UNIQUE FK`, `version_id UUID FK`, `evidence JSONB`, `signed_at TIMESTAMPTZ` |
 | `contract_events` | `id UUID PK`, `contract_id UUID FK`, `action TEXT`, `actor_profile_id UUID FK NULL`, `created_at TIMESTAMPTZ` |
-| `contract_access_tokens` | `id UUID PK`, `contract_id UUID FK`, `profile_id UUID FK`, `token_hash TEXT UNIQUE`, `expires_at TIMESTAMPTZ`, `used_at TIMESTAMPTZ NULL`, `created_at TIMESTAMPTZ` |
+| `contract_access_tokens` | `id UUID PK`, `contract_id UUID FK`, `profile_id UUID FK`, `token_hash TEXT UNIQUE`, `expires_at TIMESTAMPTZ`, `consumed_at TIMESTAMPTZ NULL`, `created_at TIMESTAMPTZ` |
+| `contract_telegram_bindings` | `id UUID PK`, `contract_id UUID UNIQUE FK`, `token_hash TEXT UNIQUE`, `telegram_user_id TEXT`, `chat_id TEXT`, `verified_phone TEXT`, `expires_at TIMESTAMPTZ`, `verified_at TIMESTAMPTZ NULL`, `created_at TIMESTAMPTZ`, `updated_at TIMESTAMPTZ` |
 
 `evidence`: телефон, ФИО/название клиента, IP, user-agent, UTC-время, хеш документа,
 хеш snapshot, версия, точный текст согласия, статус и метод подтверждения.
@@ -125,6 +133,8 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 
 В `apps/members/.env.local` задайте тот же локальный `DATABASE_URL`, вставьте сгенерированный
 секрет в `CONTRACTS_OTP_SECRET`, оставьте `CONTRACTS_PUBLIC_ORIGIN=http://localhost:3000`.
+Для Telegram также задайте `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` и случайный
+`TELEGRAM_WEBHOOK_SECRET`. Эти значения хранятся только в `.env.local`.
 В `apps/public/.env.local`: `CONTRACTS_BACKEND_ORIGIN=http://localhost:3001`.
 Next читает `.env.local`, но CLI миграций и тестов использует экспортированный `DATABASE_URL`.
 
@@ -140,6 +150,12 @@ pnpm --filter @forum-group/members exec next dev -p 3001 -H 127.0.0.1
 pnpm --filter @forum-group/public exec next dev -p 3000 -H 127.0.0.1
 ```
 
+Терминал 3 для реального Telegram при локальной проверке:
+
+```sh
+pnpm --filter @forum-group/members telegram:poll
+```
+
 Открывайте именно `localhost`, как в `CONTRACTS_PUBLIC_ORIGIN`: проверка Origin точная.
 
 1. Открыть `http://localhost:3001/login`. Синтетический администратор:
@@ -150,12 +166,14 @@ pnpm --filter @forum-group/public exec next dev -p 3000 -H 127.0.0.1
 5. Нажать нужную группу и создать договор. Номер и транши появятся автоматически.
 6. Зафиксировать версию, скопировать появившуюся ссылку.
 7. Открыть ссылку в другом браузере/инкогнито: вход в кабинет не требуется.
-8. Скачать сформированный PDF, отметить согласие и запросить код.
-9. Взять код из **терминала 1**, ввести на странице договора.
-10. После подтверждения откроется кабинет участника в выбранной группе. Для нового
+8. Скачать сформированный PDF и отметить согласие.
+9. Если Telegram настроен: открыть бота, поделиться своим номером, проверить привязку
+   на странице и запросить код. Без Telegram взять тестовый код из **терминала 1**.
+10. Ввести полученный код на странице договора.
+11. После подтверждения откроется кабинет участника в выбранной группе. Для нового
     участника штатная авторизация сначала попросит задать пароль.
-11. Обновить админку: статус «Подписан», раскрыть журнал и данные подтверждения.
-12. Повторная отправка подтверждения не создаёт вторую подпись. Неверный код,
+12. Обновить админку: статус «Подписан», раскрыть журнал и данные подтверждения.
+13. Повторная отправка подтверждения не создаёт вторую подпись. Неверный код,
     истёкший код и превышенный лимит не подписывают документ.
 
 ## Проверки
@@ -171,7 +189,8 @@ pnpm --filter @forum-group/public typecheck
 Новые тесты проверяют полный жизненный цикл, автоматическую нумерацию, расчёт траншей,
 создание PDF, запрет чужой организации, неизменяемость на уровне SQL, конкурентное
 подтверждение, лимиты, срок, production guard, Origin, отсутствие OTP в API,
-одноразовый вход в кабинет и сохранение серверного контекста.
+одноразовый вход в кабинет, Telegram webhook, сверку собственного контакта,
+отсутствие кода в браузере и сохранение серверного контекста.
 
 Миграция проверена на отдельном реальном PostgreSQL, не на mock. Для проверки на этой
 машине PostgreSQL был временно запущен из `/tmp` на порту 55439; он не является частью
@@ -204,15 +223,19 @@ production-инфраструктуры или обязательной runtime-
 | Добавлен | `apps/members/server/contracts/provider.ts` |
 | Добавлен | `apps/members/server/contracts/service.ts` |
 | Добавлен | `apps/members/server/contracts/template-pdf.ts` |
+| Добавлен | `apps/members/server/contracts/telegram.ts` |
 | Добавлен | `apps/members/server/db/migrations/0010_contracts_mvp.sql` |
 | Добавлен | `apps/members/server/db/migrations/0011_contract_groups_and_access.sql` |
 | Добавлен | `apps/members/server/db/migrations/0012_contract_templates_and_numbering.sql` |
+| Добавлен | `apps/members/server/db/migrations/0013_contract_telegram.sql` |
 | Добавлен | `apps/members/server/db/migrations/meta/0010_snapshot.json` |
 | Изменён | `apps/members/server/db/migrations/meta/_journal.json` |
 | Изменён | `apps/members/server/db/schema.ts` |
 | Добавлен | `apps/members/tests/contracts/api.test.ts` |
 | Добавлен | `apps/members/tests/contracts/contracts.test.ts` |
 | Добавлен | `apps/members/app/contracts/access/[token]/route.ts` |
+| Добавлен | `apps/members/app/api/telegram/contracts/route.ts` |
+| Добавлен | `apps/members/scripts/telegram-poll.ts` |
 | Изменён | `apps/members/app/cycle/page.tsx` |
 | Добавлен | `apps/public/.env.example` |
 | Добавлен | `apps/public/.eslintrc.json` |
@@ -235,7 +258,7 @@ production-инфраструктуры или обязательной runtime-
 | Добавлен | `docs/CONTRACTS_MVP.md` |
 | Изменён | `pnpm-lock.yaml` |
 
-Проверено: 133 теста в 23 файлах; lint и typecheck обоих приложений;
+Проверено: 134 теста в 23 файлах; lint и typecheck обоих приложений;
 ручной локальный browser-flow от создания черновика до signed с проверкой evidence.
 Пять прежних публичных маршрутов и оба маршрута договоров возвращают HTTP 200;
 маркетинговая аналитика присутствует только на прежних страницах.

@@ -1,4 +1,4 @@
-import { developmentDelivery } from "./provider";
+import { developmentDelivery, telegramConfiguration, telegramDelivery } from "./provider";
 import { and, desc, eq, max } from "drizzle-orm";
 import { fillParticipantTemplate } from "./template-pdf";
 import { db } from "../db/client";
@@ -10,6 +10,7 @@ import {
   contractSignatures,
   contractEvents,
   contractTemplates,
+  contractTelegramBindings,
   profiles,
   groups,
   groupMemberships,
@@ -195,6 +196,7 @@ export async function publicContract(
         hash: version.documentHash,
         snapshotHash: version.snapshotHash,
         version: version.version,
+        telegramAvailable: Boolean(telegramConfiguration()),
       };
     }
     if (row.status === "signed") return { status: "signed" };
@@ -202,7 +204,18 @@ export async function publicContract(
     const [otp] = await tx.select().from(contractOtps).where(eq(contractOtps.contractId, row.id));
     const context = `${row.id}:${version.id}:${version.snapshotHash}:${content.phone}`;
     if (operation === "otp") {
-      assertDevelopment();
+      const telegram = telegramConfiguration();
+      const [binding] = telegram
+        ? await tx
+            .select({ chatId: contractTelegramBindings.chatId, verifiedAt: contractTelegramBindings.verifiedAt })
+            .from(contractTelegramBindings)
+            .where(eq(contractTelegramBindings.contractId, row.id))
+            .limit(1)
+        : [];
+      if (telegram && (!binding?.chatId || !binding.verifiedAt))
+        throw new ContractError("Сначала подтвердите телефон через Telegram");
+      if (!telegram) assertDevelopment();
+      const deliveryChannel = telegram ? "telegram" : "development";
       if (otp && (otp.attempts >= 5 || otp.sends >= 5))
         throw new ContractError("Лимит попыток исчерпан. Обратитесь к администратору.");
       if (otp && Date.now() - otp.sentAt.getTime() < 60000) throw new ContractError("Повторите через минуту");
@@ -213,12 +226,20 @@ export async function publicContract(
         sentAt: new Date(),
         consumedAt: null,
         sends: (otp?.sends ?? 0) + 1,
+        deliveryChannel,
       };
       if (otp) await tx.update(contractOtps).set(values).where(eq(contractOtps.id, otp.id));
       else await tx.insert(contractOtps).values({ contractId: row.id, ...values });
       await tx.update(contracts).set({ status: "otp_sent" }).where(eq(contracts.id, row.id));
       await event("otp_sent");
-      return { status: "otp_sent", developmentCode: code, contractId: row.id, phone: content.phone };
+      return {
+        status: "otp_sent",
+        deliveryCode: code,
+        deliveryChannel,
+        telegramChatId: binding?.chatId ?? undefined,
+        contractId: row.id,
+        phone: content.phone,
+      };
     }
     if (!otp || otp.consumedAt || otp.expiresAt.getTime() <= Date.now() || otp.attempts >= 5)
       return { error: "Код истёк или лимит попыток исчерпан" };
@@ -230,8 +251,19 @@ export async function publicContract(
       await event("otp_rejected");
       return { error: "Неверный код" };
     }
-    // Development transport must never complete a production signature.
-    assertDevelopment();
+    // A code printed to a development log must never complete a production signature.
+    if (otp.deliveryChannel === "development") assertDevelopment();
+    const [verifiedTelegram] =
+      otp.deliveryChannel === "telegram"
+        ? await tx
+            .select({
+              telegramUserId: contractTelegramBindings.telegramUserId,
+              verifiedPhone: contractTelegramBindings.verifiedPhone,
+            })
+            .from(contractTelegramBindings)
+            .where(eq(contractTelegramBindings.contractId, row.id))
+            .limit(1)
+        : [];
     const signedAt = new Date();
     let [profile] = await tx.select().from(profiles).where(eq(profiles.phone, content.phone)).limit(1);
     let participantCreated = false;
@@ -313,7 +345,9 @@ export async function publicContract(
         version: version.version,
         consentText: CONSENT,
         status: "signed",
-        method: "development_otp",
+        method: otp.deliveryChannel === "telegram" ? "telegram_otp" : "development_otp",
+        telegramUserId: verifiedTelegram?.telegramUserId ?? null,
+        telegramVerifiedPhone: verifiedTelegram?.verifiedPhone ?? null,
       },
     });
     await tx.update(contractOtps).set({ consumedAt: signedAt }).where(eq(contractOtps.id, otp.id));
@@ -330,12 +364,25 @@ export async function publicContract(
     await event("cabinet_access_issued");
     return { status: "signed", accessToken };
   });
-  if ("developmentCode" in result) {
-    await developmentDelivery.send({
-      contractId: result.contractId!,
-      phone: result.phone!,
-      code: result.developmentCode!,
-    });
+  if ("deliveryCode" in result) {
+    try {
+      const delivery = result.deliveryChannel === "telegram" ? telegramDelivery : developmentDelivery;
+      await delivery.send({
+        contractId: result.contractId!,
+        phone: result.phone!,
+        code: result.deliveryCode!,
+        chatId: result.telegramChatId,
+      });
+    } catch {
+      await db.transaction(async (tx) => {
+        await tx
+          .update(contractOtps)
+          .set({ sentAt: new Date(0) })
+          .where(eq(contractOtps.contractId, result.contractId!));
+        await tx.insert(contractEvents).values({ contractId: result.contractId!, action: "otp_delivery_failed" });
+      });
+      throw new ContractError("Не удалось отправить код. Повторите попытку.");
+    }
     return { status: result.status };
   }
   if ("accessToken" in result) {

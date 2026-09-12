@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { publicContract } from "../../../../server/contracts/service";
 import { ContractError } from "../../../../server/contracts/core";
+import { createTelegramBinding, telegramBindingStatus } from "../../../../server/contracts/telegram";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const headers = {
@@ -36,7 +37,14 @@ export async function POST(request: NextRequest, { params }: { params: { token: 
     const body = await request.text();
     if (body.length > 2048) throw new Error("Запрос слишком большой");
     const input = JSON.parse(body);
-    if (!["otp", "verify"].includes(input.action)) throw new Error("Неизвестная операция");
+    if (!["otp", "verify", "telegram_link", "telegram_status"].includes(input.action))
+      throw new Error("Неизвестная операция");
+    if (input.action === "telegram_link" && input.consent !== true)
+      throw new ContractError("Подтвердите согласие с условиями");
+    if (input.action === "telegram_link")
+      return NextResponse.json(await createTelegramBinding(params.token), { headers });
+    if (input.action === "telegram_status")
+      return NextResponse.json(await telegramBindingStatus(params.token), { headers });
     // Vercel overwrites x-vercel-forwarded-for. Never trust arbitrary x-forwarded-for.
     const ip =
       process.env.VERCEL === "1"
@@ -44,7 +52,7 @@ export async function POST(request: NextRequest, { params }: { params: { token: 
         : process.env.NODE_ENV === "development"
           ? "127.0.0.1"
           : "unknown";
-    const result = await publicContract(params.token, input.action, {
+    const result = await publicContract(params.token, input.action as "otp" | "verify", {
       code: typeof input.code === "string" ? input.code : "",
       consent: input.consent === true,
       ip,

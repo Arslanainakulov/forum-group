@@ -113,7 +113,9 @@ export default async function Page({ searchParams }: { searchParams: { org?: str
                   <div>Группа: №{String(s.evidence.groupNumber ?? "—")}</div>
                   <div>Дата и время: {String(s.evidence.signedAt ?? "—")}</div>
                   <div>Статус: {CONTRACT_STATUS_LABELS[String(s.evidence.status)] ?? "Подписан"}</div>
-                  <div>Способ: тестовый SMS-код</div>
+                  <div>
+                    Способ: {s.evidence.method === "telegram_otp" ? "Код в Telegram" : "Тестовый код из серверного журнала"}
+                  </div>
                   <div className="break-all">Хеш документа: {String(s.evidence.documentHash ?? "—")}</div>
                   <div className="break-all">IP-адрес: {String(s.evidence.ip ?? "—")}</div>
                   <div className="break-all">Браузер: {String(s.evidence.userAgent ?? "—")}</div>

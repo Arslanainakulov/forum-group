@@ -82,7 +82,14 @@ describe("contracts MVP", () => {
   it("assigns consecutive numbers inside a group and calculates 50/25/25 payments", async () => {
     const actor = await actorByEmail("admin@example.test");
     const [org] = await db.select().from(organizations).limit(1);
-    const [group] = await db.select().from(groups).where(eq(groups.organizationId, org.id)).limit(1);
+    const [group] = await db
+      .insert(groups)
+      .values({ organizationId: org.id, number: 9999, name: "Группа проверки нумерации" })
+      .onConflictDoUpdate({
+        target: [groups.organizationId, groups.number],
+        set: { name: "Группа проверки нумерации" },
+      })
+      .returning();
     const template = await PDFDocument.create();
     for (let page = 0; page < 10; page++) template.addPage([595.275591, 841.889764]);
     await uploadContractTemplate(actor, org.id, "participant", "numbering-template.pdf", Buffer.from(await template.save()));

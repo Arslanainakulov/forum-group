@@ -8,6 +8,7 @@ import {
   timestamp,
   jsonb,
   unique,
+  index,
 } from "drizzle-orm/pg-core";
 
 // ---------------------------------------------------------------------------
@@ -501,6 +502,28 @@ export const contractAccessTokens = pgTable("contract_access_tokens", {
   consumedAt: timestamp("consumed_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+export const contractTelegramBindings = pgTable(
+  "contract_telegram_bindings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    contractId: uuid("contract_id")
+      .notNull()
+      .unique()
+      .references(() => contracts.id),
+    tokenHash: text("token_hash").notNull().unique(),
+    telegramUserId: text("telegram_user_id"),
+    chatId: text("chat_id"),
+    verifiedPhone: text("verified_phone"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    verifiedAt: timestamp("verified_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    tokenIndex: index("contract_telegram_bindings_token_idx").on(t.tokenHash),
+    chatIndex: index("contract_telegram_bindings_chat_idx").on(t.chatId, t.telegramUserId),
+  }),
+);
 export const contractVersions = pgTable("contract_versions", {
   id: uuid("id").primaryKey().defaultRandom(),
   contractId: uuid("contract_id")
@@ -525,6 +548,7 @@ export const contractOtps = pgTable("contract_otps", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
   consumedAt: timestamp("consumed_at", { withTimezone: true }),
+  deliveryChannel: text("delivery_channel").notNull().default("development"),
 });
 export const contractSignatures = pgTable("contract_signatures", {
   id: uuid("id").primaryKey().defaultRandom(),

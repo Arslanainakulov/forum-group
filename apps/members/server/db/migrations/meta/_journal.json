@@ -92,6 +92,13 @@
       "when": 1788927600000,
       "tag": "0012_contract_templates_and_numbering",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1789185600000,
+      "tag": "0013_contract_telegram",
+      "breakpoints": true
     }
   ]
 }

@@ -12,6 +12,7 @@
     "db:seed": "tsx server/db/seed.ts",
     "import:participants": "tsx scripts/import-participants/run.ts",
     "import:progress": "tsx scripts/import-progress/run.ts",
+    "telegram:poll": "tsx scripts/telegram-poll.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit --incremental false"
   },

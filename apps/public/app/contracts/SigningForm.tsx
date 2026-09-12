@@ -18,6 +18,7 @@ type Contract = {
   hash: string;
   snapshotHash: string;
   version: number;
+  telegramAvailable: boolean;
 };
 export function SigningForm({ token }: { token: string }) {
   const [data, setData] = useState<Contract | null>(null);
@@ -25,6 +26,8 @@ export function SigningForm({ token }: { token: string }) {
   const [consent, setConsent] = useState(false);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  const [botUrl, setBotUrl] = useState("");
+  const [telegramVerified, setTelegramVerified] = useState(false);
   const url = `/api/contracts/${encodeURIComponent(token)}`;
   useEffect(() => {
     fetch(url, { cache: "no-store" })
@@ -49,6 +52,42 @@ export function SigningForm({ token }: { token: string }) {
       } else setData((d) => (d ? { ...d, status: value.status } : d));
     } catch {
       setError("Ошибка соединения. Повторите запрос.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function connectTelegram() {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "telegram_link", consent }),
+      });
+      const value = await response.json();
+      if (value.error) setError(value.error);
+      else setBotUrl(value.botUrl);
+    } catch {
+      setError("Не удалось подготовить Telegram. Повторите запрос.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function checkTelegram() {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "telegram_status" }),
+      });
+      const value = await response.json();
+      if (value.telegramStatus === "verified") setTelegramVerified(true);
+      else setError("Телефон ещё не подтверждён в Telegram. Откройте бота и поделитесь своим номером.");
+    } catch {
+      setError("Не удалось проверить Telegram. Повторите запрос.");
     } finally {
       setBusy(false);
     }
@@ -93,9 +132,36 @@ export function SigningForm({ token }: { token: string }) {
                 <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />Я ознакомился
                 и принимаю условия договора
               </label>
-              <button className="border border-brass p-3" disabled={!consent || busy} onClick={() => submit("otp")}>
-                Получить SMS-код
-              </button>
+              {data.telegramAvailable ? (
+                <div className="space-y-3">
+                  {!telegramVerified && (
+                    <>
+                      <button className="border border-brass p-3" disabled={!consent || busy} onClick={connectTelegram}>
+                        Подключить Telegram
+                      </button>
+                      {botUrl && (
+                        <div className="space-y-3">
+                          <a className="block underline" href={botUrl} target="_blank" rel="noreferrer">
+                            Открыть бота в Telegram
+                          </a>
+                          <button className="border border-line p-3" disabled={busy} onClick={checkTelegram}>
+                            Проверить подтверждение телефона
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  )}
+                  {telegramVerified && data.status !== "otp_sent" && (
+                    <button className="border border-brass p-3" disabled={busy} onClick={() => submit("otp")}>
+                      Получить код в Telegram
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <button className="border border-brass p-3" disabled={!consent || busy} onClick={() => submit("otp")}>
+                  Получить тестовый код
+                </button>
+              )}
               {data.status === "otp_sent" && (
                 <form
                   className="space-y-3"
@@ -104,9 +170,13 @@ export function SigningForm({ token }: { token: string }) {
                     void submit("verify");
                   }}
                 >
-                  <p>Тестовый режим: код доступен только в серверном журнале разработчика.</p>
+                  <p>
+                    {data.telegramAvailable
+                      ? "Код отправлен вам в Telegram."
+                      : "Тестовый режим: код доступен только в серверном журнале разработчика."}
+                  </p>
                   <label>
-                    SMS-код
+                    Код подтверждения
                     <input
                       className="block bg-ink border border-line p-3"
                       inputMode="numeric"
