@@ -42,8 +42,8 @@ export function BoardHero() {
 
         <div className="mt-12 flex flex-wrap items-center gap-4">
           <CTAButton href="#apply">Пройти отбор</CTAButton>
-          <CTAButton href="#how" variant="ghost">
-            Как это работает
+          <CTAButton href="#members" variant="ghost">
+            Члены Совета Директоров
           </CTAButton>
         </div>
 
