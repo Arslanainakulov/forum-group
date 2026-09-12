@@ -1,5 +1,5 @@
 import { developmentDelivery, telegramConfiguration, telegramDelivery } from "./provider";
-import { and, desc, eq, max } from "drizzle-orm";
+import { and, desc, eq, max, sql } from "drizzle-orm";
 import { fillParticipantTemplate } from "./template-pdf";
 import { db } from "../db/client";
 import {
@@ -60,6 +60,9 @@ export async function uploadContractTemplate(
   if (!pdf.subarray(0, 5).equals(Buffer.from("%PDF-")) || pdf.length > 5 * 1024 * 1024)
     throw new ContractError("Нужен PDF размером до 5 МБ");
   return db.transaction(async (tx) => {
+    // Version allocation must stay serial when two admins (or parallel test
+    // workers) upload the same contract type at the same time.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${organizationId}), hashtext(${type}))`);
     const [{ value }] = await tx
       .select({ value: max(contractTemplates.version) })
       .from(contractTemplates)
