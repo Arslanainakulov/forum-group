@@ -1,8 +1,8 @@
 # MVP договоров
 
-Ветка `feat/contracts-mvp` основана на production кабинета `bb37555` и объединена
-с `main` (`daff01a`), чтобы сохранить актуальный публичный сайт. Production не
-развёртывался, миграции на Tencent не выполнялись.
+Ветка `feat/contracts-mvp` объединена с `main` через PR #3 (`44dd276`), сохранив
+актуальную главную страницу и работающий кабинет. Production развёрнут на Vercel;
+миграции `0010`–`0013` применены к PostgreSQL на Tencent.
 
 ## Архитектура
 
@@ -198,29 +198,23 @@ production-инфраструктуры или обязательной runtime-
 
 ## Деплой
 
-Ветка `feat/contracts-mvp` опубликована в GitHub. Vercel собрал её в двух отдельных
-preview-проектах (`members` и `forum-group-public`). Маршрут `/admin/contracts` в preview
-перенаправляет на штатный вход. Публичный `/contracts/[token]` собран, но preview
-публичного проекта пока не имеет `CONTRACTS_BACKEND_ORIGIN`, поэтому запрос документа
-через `/api/contracts/*` в этом окружении не работает. Это не сквозная проверка preview.
-
-Production **не переключён**; миграции `0010`–`0013` на Tencent не применялись.
-Текущий production кабинет и публичный сайт развёртываются разными проектами Vercel:
-кабинет использует `apps/members`, сайт — `apps/public`. Последняя работающая production
-сборка кабинета — `bb37555` из `feat/members-pilot`. Последующие сборки `main` для кабинета
-ошибочны, потому что публичный `main` содержит только `apps/public`; работающий домен
-пока остаётся на прежней сборке. Выпуск требует осознанно перевести каждый проект на
-подготовленный commit и его переменные; отправка feature-ветки создаёт только preview.
-
-Перед выпуском: создать и проверить резервную копию production PostgreSQL, затем
-применить миграции и убедиться, что существующие таблицы и вход в кабинет работают.
-В кабинете настроить `CONTRACTS_OTP_SECRET`, `CONTRACTS_PUBLIC_ORIGIN`,
+Проекты Vercel `members` (`apps/members`) и `forum-group-public` (`apps/public`)
+собрали preview и production из PR #3; обе production-сборки имеют статус Ready.
+В production настроены `CONTRACTS_OTP_SECRET`, `CONTRACTS_PUBLIC_ORIGIN`,
 `MEMBERS_APP_ORIGIN`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`,
-`TELEGRAM_WEBHOOK_SECRET`; на публичном проекте — `CONTRACTS_BACKEND_ORIGIN`.
-После выпуска кабинета установить webhook Telegram на
-`https://app.forumgroups.kz/api/telegram/contracts` с тем же секретом заголовка,
-проверить подпись отдельным тестовым участником и только после этого открыть
-`/contracts/[token]` на публичном домене.
+`TELEGRAM_WEBHOOK_SECRET`; у сайта настроен `CONTRACTS_BACKEND_ORIGIN`.
+Telegram API подтвердил установку webhook
+`https://app.forumgroups.kz/api/telegram/contracts` и отсутствие ожидающих обновлений.
+
+Перед миграциями создана и проверена резервная копия PostgreSQL:
+`/private/tmp/forum-group-members-before-contracts-2026-09-13.dump` (custom format,
+SHA-256 `70f48f83445afc2c8779a53cd280b5248e439ecfdaa5631bd67729927019fe86`).
+После миграций проверено 14 записей Drizzle и 30 таблиц; количество организаций,
+профилей и групп сохранилось. `/contracts` на публичном домене открывается,
+`/admin/contracts` без сессии перенаправляет на штатный вход; главная страница
+и галерея участников работают. Сквозная подпись на production ещё не проверялась:
+для неё нужны загруженный администратором PDF-шаблон и тестовый участник со своим
+Telegram-контактом. Не следует отправлять настоящий договор ради smoke-теста.
 
 В `production` тестовый код в журнале отключён. Реальная SMS-отправка не нужна для
 Telegram-подтверждения, но eGov/ЭЦП и SMS-провайдер в эту поставку не входят.
