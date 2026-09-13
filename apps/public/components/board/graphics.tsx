@@ -16,22 +16,19 @@ const COMPETENCIES = [
   "New Ventures",
 ];
 
-// Матрица компетенций — «портфель опыта за одним столом».
+// Матрица компетенций — опыт участников одного круга.
 export function CompetencyMatrix() {
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 border-t border-l border-line">
+    <div className="grid grid-cols-3 lg:grid-cols-4 border-t border-l border-line">
       {COMPETENCIES.map((c, i) => {
         const accent = i === 2 || i === 7 || i === 10; // редкие латунные акценты
         return (
           <div
             key={c}
-            className="group relative border-b border-r border-line px-5 py-8 md:px-6 md:py-10 flex flex-col justify-between min-h-[132px]"
+            className="border-b border-r border-line px-2 py-4 md:px-4 md:py-5 min-h-[72px] flex items-end"
           >
-            <span className="font-mono text-caption tracking-caption text-mute">
-              {String(i + 1).padStart(2, "0")}
-            </span>
             <span
-              className={`mt-8 font-mono text-caption tracking-caption uppercase ${
+              className={`font-mono text-[9px] sm:text-[11px] md:text-caption tracking-[0.03em] uppercase break-words ${
                 accent ? "text-brass" : "text-paper"
               }`}
             >

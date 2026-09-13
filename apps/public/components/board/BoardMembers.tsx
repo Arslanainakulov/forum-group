@@ -104,17 +104,17 @@ export function BoardMembers() {
   };
 
   return (
-    <section ref={section} id="members" className="border-t border-line/50 py-28 md:py-40 overflow-hidden">
+    <section ref={section} id="members" className="border-t border-line/50 py-20 md:py-28 overflow-hidden">
       <div className="mx-auto max-w-[1240px] px-6 md:px-12">
         <div className="flex items-end justify-between gap-8">
           <div className="max-w-4xl">
             <SectionLabel index="03" name="Члены Совета" />
-            <h2 className="mt-10 font-serif text-[44px] md:text-[80px] leading-[0.95] tracking-[-0.01em]">
+            <h2 className="mt-8 font-serif text-[44px] md:text-[80px] leading-[0.95] tracking-[-0.01em]">
               Члены <span className="italic text-brass">Совета Директоров.</span>
             </h2>
-            <p className="mt-8 max-w-[58ch] font-sans text-[17px] leading-[1.65] text-sand md:text-[19px]">
-              Предприниматели из разных отраслей, которые приносят за стол свой
-              практический опыт, сильные вопросы и ответственность за решения.
+            <p className="mt-6 max-w-[58ch] font-sans text-[17px] leading-[1.65] text-sand md:text-[19px]">
+              Предприниматели из разных отраслей. В кругу — их опыт,
+              сильные вопросы и ответственность за решения.
             </p>
           </div>
 
@@ -138,7 +138,7 @@ export function BoardMembers() {
           onPointerDown={() => {
             pausedUntil.current = Date.now() + 9000;
           }}
-          className="board-members-scroll mt-16 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-6 md:gap-6"
+          className="board-members-scroll mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-6 md:gap-6"
         >
           {MEMBERS.map((member) => (
             <article key={member.name} className="group w-[82vw] max-w-[330px] shrink-0 snap-start sm:w-[44vw] lg:w-[calc((100%-72px)/4)] lg:max-w-none">
@@ -165,7 +165,7 @@ export function BoardMembers() {
           <button type="button" onClick={() => move(-1)} aria-label="Предыдущие участники" className="h-12 flex-1 border border-line text-xl text-paper">←</button>
           <button type="button" onClick={() => move(1)} aria-label="Следующие участники" className="h-12 flex-1 border border-line text-xl text-paper">→</button>
         </div>
-        <p className="mt-5 font-sans text-[13px] leading-relaxed text-mute">Что участники разбирают за столом и к каким решениям приходят — в аккаунте Совета: <TrackedInstagramLink place="members" className="text-brass underline underline-offset-4">@private_advisory_board</TrackedInstagramLink></p>
+        <p className="mt-5 font-sans text-[13px] leading-relaxed text-mute">Цели и процесс их достижения остаются конфиденциальными. Публичную информацию о Совете можно посмотреть в Instagram: <TrackedInstagramLink place="members" className="text-brass underline underline-offset-4">@private_advisory_board</TrackedInstagramLink></p>
       </div>
     </section>
   );

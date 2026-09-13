@@ -14,7 +14,7 @@ import { ApplyForm } from "./ApplyForm";
 // Пока доставка заявок и политика не настроены, показываем только WhatsApp.
 const BOARD_FORM_ENABLED = process.env.BOARD_FORM_ENABLED === "true";
 
-const SECTION = "py-28 md:py-40 border-t border-line/50";
+const SECTION = "py-20 md:py-28 border-t border-line/50";
 const WRAP = "mx-auto max-w-[1240px] px-6 md:px-12";
 const H2 = "font-serif text-[44px] md:text-[80px] leading-[0.95] tracking-[-0.01em]";
 
@@ -22,7 +22,7 @@ const H2 = "font-serif text-[44px] md:text-[80px] leading-[0.95] tracking-[-0.01
 // HERO
 export function BoardHero() {
   return (
-    <section id="top" className="relative overflow-hidden pt-40 pb-28 md:pt-52 md:pb-40">
+    <section id="top" className="relative overflow-hidden pt-32 pb-20 md:pt-40 md:pb-28">
       <Orbit
         size={720}
         rings={3}
@@ -30,45 +30,31 @@ export function BoardHero() {
         className="pointer-events-none absolute -right-40 -top-24 hidden md:block"
       />
       <div className={`${WRAP} relative`}>
-        <div className="font-mono text-caption tracking-caption uppercase text-mute">
-          Астана · Private Advisory Board · By Arslan Ainakulov
+        <div className="whitespace-nowrap font-mono text-[9px] tracking-[0.04em] uppercase text-mute sm:text-caption sm:tracking-caption">
+          Private Advisory Board · By Arslan Ainakulov
         </div>
 
-        <h1 className="mt-10 font-serif text-[52px] sm:text-[72px] md:text-[104px] leading-[0.92] tracking-[-0.02em] max-w-[15ch]">
-          Совет <span className="italic text-brass">Директоров</span> для
-          твоего бизнеса.
+        <h1 className="mt-10 font-serif text-[52px] sm:text-[72px] md:text-[104px] leading-[0.92] tracking-[-0.02em]">
+          Совет <span className="italic text-brass">Директоров</span>
         </h1>
 
-        <p className="mt-10 font-sans text-[18px] md:text-[21px] leading-[1.6] text-sand max-w-[54ch]">
-          Закрытый стол из 8–12 предпринимателей, которые неделя за неделей
-          разбирают твой бизнес как свой. Не клуб и не нетворкинг — постоянный
-          состав, глубокие разборы и честная обратная связь.
+        <div className="mt-10 grid max-w-[760px] grid-cols-3 gap-3 border-y border-line py-6 md:gap-10 md:py-8">
+          {[["1", "цель"], ["3", "месяца"], ["12", "зрелых предпринимателей"]].map(([number, label]) => (
+            <div key={number} className="min-w-0">
+              <div className="font-serif text-[42px] leading-none text-paper md:text-[62px]">{number}</div>
+              <div className="mt-2 font-mono text-[10px] uppercase leading-snug tracking-[0.08em] text-mute md:text-caption md:tracking-caption">{label}</div>
+            </div>
+          ))}
+        </div>
+        <p className="mt-7 max-w-[53ch] font-sans text-[17px] leading-[1.6] text-sand md:text-[20px]">
+          Поле правды · Дисциплина · Постоянный состав · Глубокие разборы · Честная обратная связь
         </p>
 
-        <div className="mt-12 flex flex-wrap items-center gap-4">
+        <div className="mt-9 flex flex-wrap items-center gap-4">
           <CTAButton href="#apply" place="hero">Пройти отбор</CTAButton>
           <CTAButton href="#members" variant="ghost">
             Члены Совета Директоров
           </CTAButton>
-        </div>
-        <p className="mt-3 max-w-[54ch] font-sans text-[12px] leading-relaxed text-mute">Личный разговор с Арсланом, 30 минут. Без презентаций. По итогу вы оба решаете, ваш это стол или нет.</p>
-
-        <div className="mt-20 grid grid-cols-2 md:grid-cols-4 gap-y-8 border-t border-line pt-10">
-          {[
-            ["8–12", "предпринимателей за столом"],
-            ["12", "недель одним составом"],
-            ["1 / нед", "встреча по 4 часа"],
-            ["NDA", "всё остаётся за столом"],
-          ].map(([big, small]) => (
-            <div key={small}>
-              <div className="font-serif text-[34px] md:text-[44px] leading-none text-paper">
-                {big}
-              </div>
-              <div className="mt-3 font-mono text-caption tracking-caption uppercase text-mute max-w-[18ch]">
-                {small}
-              </div>
-            </div>
-          ))}
         </div>
       </div>
     </section>
@@ -99,12 +85,12 @@ export function Problem() {
               же ограниченном взгляде. Не потому что не хватает ума. Потому что
               не хватает угла зрения.
             </p>
-            <p className="mt-6 font-sans text-[17px] leading-[1.65] text-sand max-w-[52ch]">Один взгляд показывает одну сторону задачи. За столом восемь–двенадцать взглядов складывают объёмную картину.</p>
+            <p className="mt-6 font-sans text-[17px] leading-[1.65] text-sand max-w-[52ch]">Один взгляд показывает одну сторону задачи. В кругу разные взгляды складывают объёмную картину.</p>
           </div>
         </div>
-        <div className="mt-20 grid grid-cols-1 md:grid-cols-2 gap-14 md:gap-8 items-center">
-          <figure><div className="mx-auto max-w-[360px]"><Diagram2D /></div><figcaption className="mt-8 text-center font-mono text-caption tracking-caption uppercase text-mute">Один взгляд · плоско</figcaption></figure>
-          <figure><div className="mx-auto max-w-[360px]"><Diagram3D /></div><figcaption className="mt-8 text-center font-mono text-caption tracking-caption uppercase text-brass">Совет · объём</figcaption></figure>
+        <div className="mt-12 grid grid-cols-2 items-center gap-4 md:mt-16 md:gap-8">
+          <figure><div className="mx-auto max-w-[300px]"><Diagram2D /></div><figcaption className="mt-3 text-center font-mono text-[10px] uppercase tracking-[0.08em] text-mute md:mt-6 md:text-caption md:tracking-caption">Один взгляд · плоско</figcaption></figure>
+          <figure><div className="mx-auto max-w-[300px]"><Diagram3D /></div><figcaption className="mt-3 text-center font-mono text-[10px] uppercase tracking-[0.08em] text-brass md:mt-6 md:text-caption md:tracking-caption">Совет · объём</figcaption></figure>
         </div>
       </div>
     </section>
@@ -112,23 +98,20 @@ export function Problem() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 02 · КТО ЗА СТОЛОМ
+// 02 · КТО В КРУГУ
 export function Competencies() {
   return (
     <section className={SECTION}>
       <div className={WRAP}>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
           <div className="lg:col-span-5">
-            <SectionLabel index="02" name="Кто за столом" />
+            <SectionLabel index="02" name="Кто в кругу" />
             <h2 className={`mt-10 ${H2}`}>
-              Портфель <span className="italic text-brass">опыта</span> за
-              одним столом.
+              Опыт <span className="italic text-brass">в одном круге.</span>
             </h2>
             <p className="mt-8 font-sans text-[18px] leading-[1.65] text-sand max-w-[46ch]">
-              За столом не консультанты и не наёмные эксперты, а предприниматели,
-              которые сами прошли найм, финансы, партнёрства, масштабирование и
-              переговоры. Каждый закрывает свою сильную сторону — вместе это
-              портфель компетенций, который в одиночку не купить.
+              В кругу — предприниматели из разных отраслей. Они прошли найм,
+              финансы, партнёрства и масштабирование на собственном опыте.
             </p>
           </div>
           <div className="lg:col-span-6 lg:col-start-7 flex items-center">
@@ -136,13 +119,6 @@ export function Competencies() {
               <CompetencyMatrix />
             </div>
           </div>
-        </div>
-        <div className="mt-14 grid grid-cols-1 md:grid-cols-3 gap-px bg-line border border-line">
-          {[
-            ["Предприниматели", "Каждый отвечает за свои деньги и решения — говорит из опыта."],
-            ["Разные отрасли", "Взгляд со стороны замечает то, что внутри отрасли считают нормой."],
-            ["Сопоставимый уровень", "Состав собирается по уровню и взаимодополняющим сильным сторонам."],
-          ].map(([title, body]) => <div key={title} className="bg-ink p-8"><h3 className="font-serif text-[25px] text-paper">{title}</h3><p className="mt-4 font-sans text-[16px] leading-relaxed text-sand">{body}</p></div>)}
         </div>
       </div>
     </section>
@@ -153,12 +129,12 @@ export function Competencies() {
 // 04 · МЕХАНИКА
 export function Mechanics() {
   const steps = [
-    ["Запрос", "Один участник кладёт на стол реальную задачу или решение."],
+    ["Запрос", "Один участник выносит в круг реальную задачу или решение."],
     ["Контекст", "Коротко — цифры, ставки, что уже пробовал. Остальные слушают."],
-    ["Вопросы", "Стол задаёт неудобные вопросы, вскрывает допущения и слепые зоны."],
+    ["Вопросы", "Участники задают неудобные вопросы, вскрывают допущения и слепые зоны."],
     ["Взгляды", "Каждый делится опытом: «у меня было похоже», «я вижу противоречие»."],
     ["Решение", "Ты формулируешь ход, за который берёшь ответственность."],
-    ["Возврат", "Через встречу-две стол спрашивает, что сделал и что вышло."],
+    ["Возврат", "Через встречу-две круг возвращается к результату."],
   ];
   return (
     <section id="how" className={SECTION}>
@@ -169,25 +145,25 @@ export function Mechanics() {
             Механика <span className="italic text-brass">разбора.</span>
           </h2>
         </div>
-        <p className="mt-8 max-w-[58ch] font-sans text-[18px] leading-relaxed text-sand">Ты приносишь решение, которое стоит дорого. Стол проверяет логику, задаёт вопросы и делится прожитым опытом. Выбор и ответственность остаются за тобой.</p>
+        <p className="mt-8 max-w-[58ch] font-sans text-[18px] leading-relaxed text-sand">Ты приносишь важное решение. Круг проверяет логику, задаёт вопросы и делится опытом. Выбор и ответственность остаются за тобой.</p>
 
-        <div className="mt-16 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-px bg-line border border-line">
+        <div className="mt-12 grid grid-cols-2 lg:grid-cols-3 gap-px bg-line border border-line">
           {steps.map(([t, d], i) => (
-            <div key={t} className="bg-ink p-8 md:p-10 min-h-[220px] flex flex-col">
+            <div key={t} className="bg-ink p-5 md:p-8 min-h-[180px] flex flex-col">
               <span className="font-mono text-caption tracking-caption text-mute">
                 {String(i + 1).padStart(2, "0")}
               </span>
-              <h3 className="mt-8 font-serif text-[26px] text-paper leading-snug">
+              <h3 className="mt-5 font-serif text-[21px] md:text-[26px] text-paper leading-snug">
                 {t}
               </h3>
-              <p className="mt-3 font-sans text-[15px] leading-[1.6] text-sand">
+              <p className="mt-2 font-sans text-[13px] md:text-[15px] leading-[1.5] text-sand">
                 {d}
               </p>
             </div>
           ))}
         </div>
 
-        <div className="mt-16 border-t border-line pt-10">
+        <div className="mt-12 border-t border-line pt-8">
           <div className="font-mono text-caption tracking-caption uppercase text-mute mb-6">
             Цикл Совета
           </div>
@@ -223,11 +199,11 @@ export function Methods() {
           </p>
         </div>
 
-        <div className="mt-16 border-t border-line">
+        <div className="mt-12 border-t border-line">
           {methods.map(([t, d], i) => (
             <div
               key={t}
-              className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-8 border-b border-line py-8"
+              className="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-8 border-b border-line py-5 md:py-6"
             >
               <div className="md:col-span-1 font-mono text-caption tracking-caption text-mute">
                 {String(i + 1).padStart(2, "0")}
@@ -247,36 +223,36 @@ export function Methods() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 05 · РАМКА СТОЛА
+// 05 · РАМКА КРУГА
 export function Principles() {
   const items = [
-    ["Конфиденциальность", "NDA и правило: всё, что прозвучало за столом, остаётся за столом."],
+    ["Конфиденциальность", "NDA и правило: всё, что прозвучало в кругу, остаётся в кругу."],
     ["Честность", "Без вежливой лжи. Говорим то, что видим, — даже если это неудобно."],
     ["Ответственность", "Каждый отвечает за свои решения. Совет не решает за тебя."],
-    ["Равенство", "За столом нет главных и второстепенных. Место нельзя купить статусом."],
+    ["Равенство", "В кругу нет главных и второстепенных. Место нельзя купить статусом."],
   ];
   return (
     <section className={SECTION}>
       <div className={WRAP}>
         <div className="max-w-2xl">
-          <SectionLabel index="05" name="Рамка стола" />
+          <SectionLabel index="05" name="Рамка круга" />
           <h2 className={`mt-10 ${H2}`}>
-            Правила <span className="italic text-brass">стола.</span>
+            Правила <span className="italic text-brass">круга.</span>
           </h2>
         </div>
         <p className="mt-8 font-mono text-[11px] leading-relaxed tracking-caption text-mute">Не бизнес-клуб · не нетворкинг · не коучинг · не лекции · не мотивация.</p>
         <p className="mt-4 font-sans text-[15px] leading-relaxed text-mute">70% работы — бизнес; 30% — то, что влияет на решения собственника.</p>
-        <div className="mt-16 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-px bg-line border border-line">
+        <div className="mt-12 grid grid-cols-2 lg:grid-cols-4 gap-px bg-line border border-line">
           {items.map(([t, d], i) => (
-            <div key={t} className="bg-ink p-8 min-h-[240px] flex flex-col justify-between">
+            <div key={t} className="bg-ink p-5 md:p-8 min-h-[210px] flex flex-col justify-between">
               <span className="font-mono text-caption tracking-caption text-mute">
                 {String(i + 1).padStart(2, "0")}
               </span>
               <div>
-                <h3 className="font-serif text-[24px] text-paper leading-snug">
+                <h3 className="font-serif text-[20px] md:text-[24px] text-paper leading-snug">
                   {t}
                 </h3>
-                <p className="mt-3 font-sans text-[15px] leading-[1.6] text-sand">
+                <p className="mt-2 font-sans text-[13px] md:text-[15px] leading-[1.5] text-sand">
                   {d}
                 </p>
               </div>
@@ -292,7 +268,7 @@ export function Principles() {
 // 07 · ФОРМАТ
 export function Format() {
   const facts = [
-    ["Участников", "8–12"],
+    ["Участников", "12"],
     ["Длительность", "12 недель"],
     ["Периодичность", "1 раз в неделю"],
     ["Встреча", "4 часа"],
@@ -310,11 +286,11 @@ export function Format() {
             Как устроено <span className="italic text-brass">по факту.</span>
           </h2>
         </div>
-        <p className="mt-8 font-sans text-[17px] leading-relaxed text-sand">Состав не меняется весь цикл — к двенадцатой встрече стол держит контекст твоего бизнеса без пересказа.</p>
+        <p className="mt-8 font-sans text-[17px] leading-relaxed text-sand">Состав не меняется весь цикл — к двенадцатой встрече круг знает контекст твоего бизнеса без пересказа.</p>
         <p className="mt-4 font-mono text-caption tracking-caption uppercase text-brass">Ближайший старт — {BOARD_START_LABEL}</p>
-        <div className="mt-16 grid grid-cols-2 md:grid-cols-4 border-t border-l border-line">
+        <div className="mt-12 grid grid-cols-2 md:grid-cols-4 border-t border-l border-line">
           {facts.map(([k, v]) => (
-            <div key={k} className="border-b border-r border-line px-6 py-8 md:py-10">
+            <div key={k} className="border-b border-r border-line px-4 py-5 md:px-6 md:py-7">
               <div className="font-mono text-caption tracking-caption uppercase text-mute">
                 {k}
               </div>
@@ -349,7 +325,7 @@ export function Selection() {
               <span className="italic text-brass">купить.</span>
             </h2>
             <p className="mt-8 font-sans text-[18px] leading-[1.65] text-sand max-w-[46ch]">
-              Отбор в два этапа. Он защищает качество стола — и твоё, и всех
+              Отбор в два этапа. Он защищает качество круга — и твоё, и всех
               остальных.
             </p>
             <p className="mt-8 font-mono text-caption tracking-caption uppercase text-brass">Группа 4 — старт {BOARD_START_LABEL}.</p>
@@ -359,7 +335,6 @@ export function Selection() {
               <CTAButton href={WA_APPLY} external place="selection">
                 Пройти отбор в WhatsApp
               </CTAButton>
-              <p className="mt-3 max-w-[46ch] font-sans text-[12px] leading-relaxed text-mute">Личный разговор с Арсланом, 30 минут. Без презентаций. По итогу вы оба решаете, ваш это стол или нет.</p>
             </div>
           </div>
           <div className="lg:col-span-6 lg:col-start-7 flex flex-col gap-6">
@@ -409,7 +384,7 @@ export function Facilitator() {
             <p className="font-sans text-[18px] md:text-[20px] leading-[1.65] text-sand max-w-[52ch]">
               Предприниматель с опытом с 2009 года: запуск и развитие бизнесов,
               партнёрские структуры, новые концепции. Держатель процесса Совета —
-              отвечает не за советы, а за то, чтобы за столом была честная,
+              отвечает не за советы, а за то, чтобы в кругу была честная,
               глубокая и безопасная работа.
             </p>
             <p className="mt-6 font-sans text-[17px] leading-[1.65] text-mute max-w-[52ch]">
@@ -437,7 +412,7 @@ export function FinalCTA() {
       />
       <div className={`${WRAP} relative text-center`}>
         <h2 className="font-serif text-[44px] md:text-[88px] leading-[0.95] tracking-[-0.02em] max-w-[16ch] mx-auto">
-          Стол собирается <span className="italic text-brass">под уровень.</span>
+          Круг собирается <span className="italic text-brass">под уровень.</span>
         </h2>
         <p className="mt-8 font-sans text-[18px] md:text-[20px] leading-[1.6] text-sand max-w-[46ch] mx-auto">
           Если бизнес не первый год, а решения стоят дорого — начните с разговора. Если вы ищете знакомства и среду, это не тот формат.
@@ -447,7 +422,6 @@ export function FinalCTA() {
             Пройти отбор
           </CTAButton>
         </div>
-        <p className="mt-3 font-sans text-[12px] leading-relaxed text-mute">Личный разговор с Арсланом, 30 минут. Без презентаций. По итогу вы оба решаете, ваш это стол или нет.</p>
         {BOARD_FORM_ENABLED && <p className="mt-8 font-sans text-[15px] text-sand">Не пишете в мессенджеры — <a href="#apply-form" className="text-brass underline underline-offset-4">оставьте контакт, напишу сам</a>.</p>}
         <div className="mt-8 font-mono text-caption tracking-caption uppercase text-mute">
           Закрытый формат · NDA · Астана

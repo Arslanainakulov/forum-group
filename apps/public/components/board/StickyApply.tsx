@@ -20,6 +20,5 @@ export function StickyApply() {
   }, []);
   return visible ? <div className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-ink/95 px-4 py-2 text-center backdrop-blur md:hidden">
     <CTAButton href="#apply" place="sticky">Пройти отбор</CTAButton>
-    <p className="mt-1 font-sans text-[10px] leading-tight text-mute">Личный разговор с Арсланом, 30 минут. Без презентаций. По итогу вы оба решаете, ваш это стол или нет.</p>
   </div> : null;
 }
