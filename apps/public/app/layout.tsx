@@ -5,8 +5,10 @@ import "./globals.css";
 
 const FB_PIXEL_ID = "1096633809702555";
 const YM_ID = 111393520;
+const GA4_ID = process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID;
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://www.forumgroups.kz"),
   title: "Совет Директоров — Private Advisory Board",
   description:
     "Закрытый совет директоров для зрелых предпринимателей. 5–12 равных. Раз в месяц. Конфиденциально.",
@@ -16,6 +18,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ru" className={fontVariables}>
       <head>
+        {GA4_ID && <>
+          <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA4_ID}`} strategy="afterInteractive" />
+          <Script id="ga4" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}window.gtag=gtag;gtag('js',new Date());gtag('config','${GA4_ID}');`}</Script>
+        </>}
         {/* Meta Pixel */}
         <Script id="fb-pixel" strategy="afterInteractive">
           {`!function(f,b,e,v,n,t,s)

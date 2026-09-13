@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useCallback, useEffect, useRef } from "react";
 import { SectionLabel } from "../SectionLabel";
+import { TrackedInstagramLink } from "./TrackedInstagramLink";
 
 type BoardMember = {
   name: string;
@@ -107,7 +108,7 @@ export function BoardMembers() {
       <div className="mx-auto max-w-[1240px] px-6 md:px-12">
         <div className="flex items-end justify-between gap-8">
           <div className="max-w-4xl">
-            <SectionLabel index="23" name="предпринимателя" />
+            <SectionLabel index="03" name="Члены Совета" />
             <h2 className="mt-10 font-serif text-[44px] md:text-[80px] leading-[0.95] tracking-[-0.01em]">
               Члены <span className="italic text-brass">Совета Директоров.</span>
             </h2>
@@ -164,6 +165,7 @@ export function BoardMembers() {
           <button type="button" onClick={() => move(-1)} aria-label="Предыдущие участники" className="h-12 flex-1 border border-line text-xl text-paper">←</button>
           <button type="button" onClick={() => move(1)} aria-label="Следующие участники" className="h-12 flex-1 border border-line text-xl text-paper">→</button>
         </div>
+        <p className="mt-5 font-sans text-[13px] leading-relaxed text-mute">Что участники разбирают за столом и к каким решениям приходят — в аккаунте Совета: <TrackedInstagramLink place="members" className="text-brass underline underline-offset-4">@private_advisory_board</TrackedInstagramLink></p>
       </div>
     </section>
   );

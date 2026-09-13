@@ -3,20 +3,15 @@ import { BoardHeader } from "../components/board/BoardHeader";
 import { BoardFooter } from "../components/board/BoardFooter";
 import { BoardFAQ } from "../components/board/BoardFAQ";
 import { BoardMembers } from "../components/board/BoardMembers";
+import { BoardAnalytics } from "../components/board/BoardAnalytics";
+import { StickyApply } from "../components/board/StickyApply";
 import {
   BoardHero,
   Problem,
-  Dimension,
   Competencies,
-  Composition,
-  Decisions,
-  BeyondBusiness,
   Mechanics,
-  ExperienceNotAdvice,
   Methods,
-  WhatsNotHere,
   Principles,
-  PersistentComposition,
   Format,
   Selection,
   Facilitator,
@@ -43,22 +38,17 @@ export const metadata: Metadata = {
 export default function HomePage() {
   return (
     <div className="min-h-screen bg-ink text-paper">
+      <BoardAnalytics />
       <BoardHeader />
-      <main>
+      <StickyApply />
+      <main className="pb-24 md:pb-0">
         <BoardHero />
         <Problem />
-        <Dimension />
         <Competencies />
-        <Composition />
         <BoardMembers />
-        <Decisions />
-        <BeyondBusiness />
         <Mechanics />
-        <ExperienceNotAdvice />
-        <Methods />
-        <WhatsNotHere />
         <Principles />
-        <PersistentComposition />
+        <Methods />
         <Format />
         <Selection />
         <Facilitator />
