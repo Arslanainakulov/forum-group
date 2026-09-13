@@ -1,0 +1,3 @@
+full_name,email,phone,group_number,role,access_status,payment_status
+"Test Import Erik","erik.testimport@example.test","+77010000099",3,participant,active,pending
+"Test Import Fiona","fiona.testimport@example.test","+77010000098",3,participant,active,paid

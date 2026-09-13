@@ -12,3 +12,7 @@ build
 .vercel
 source-materials
 .pnpm-store
+.env*
+*.tsbuildinfo
+
+!**/.env.example

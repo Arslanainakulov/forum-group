@@ -1,0 +1,69 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  html, body {
+    background-color: #14110D;
+    color: #EDE3CA;
+  }
+}
+
+@keyframes step-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.step-enter {
+  animation: step-enter 260ms ease-out;
+}
+
+/* Direction-aware variants for the anonymous feedback quiz (app/(public)/feedback) — same
+   fade+260ms as .step-enter, but slides in from the direction of travel so moving through
+   22 questions reads as a continuous strip rather than 22 unrelated fades. */
+@keyframes step-enter-fwd {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes step-enter-back {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.step-enter-fwd {
+  animation: step-enter-fwd 260ms ease-out;
+}
+
+.step-enter-back {
+  animation: step-enter-back 260ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step-enter,
+  .step-enter-fwd,
+  .step-enter-back {
+    animation: none;
+  }
+}
