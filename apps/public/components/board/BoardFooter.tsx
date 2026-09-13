@@ -1,5 +1,6 @@
 import { LogoMark } from "../LogoMark";
 import { WA_APPLY } from "./constants";
+import { TrackedInstagramLink } from "./TrackedInstagramLink";
 
 export function BoardFooter() {
   return (
@@ -31,14 +32,8 @@ export function BoardFooter() {
           >
             WhatsApp — заявка
           </a>
-          <a
-            href="https://instagram.com/arslanainakulov"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:text-paper transition-colors"
-          >
-            Instagram
-          </a>
+          <TrackedInstagramLink place="footer" className="hover:text-paper transition-colors">Instagram Совета</TrackedInstagramLink>
+          <a href="https://instagram.com/arslanainakulov" target="_blank" rel="noopener noreferrer" className="hover:text-paper transition-colors">Instagram Арслана</a>
           <a href="/sreda" className="hover:text-paper transition-colors">
             СРЕДА — второй формат
           </a>
@@ -46,8 +41,6 @@ export function BoardFooter() {
 
         <div className="md:text-right font-mono text-caption tracking-caption uppercase text-mute">
           Закрытый формат · NDA
-          <br />
-          Ограниченное число мест
         </div>
       </div>
     </footer>
