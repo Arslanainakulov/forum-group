@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { SectionLabel } from "../SectionLabel";
+import { trackBoardEvent } from "./analytics";
 
 const QA = [
   {
@@ -14,11 +14,7 @@ const QA = [
   },
   {
     q: "Что если участники окажутся слабее меня?",
-    a: "Состав собирается под уровень и совместимость — это второй этап отбора. Задача не в том, чтобы кто-то был «сильнее», а в том, чтобы за столом были разные сильные компетенции и реальный предпринимательский опыт.",
-  },
-  {
-    q: "Не превратится ли это в раздачу советов?",
-    a: "Нет. Формат построен на опыте, а не на указаниях: «у меня была похожая ситуация», «я вижу здесь противоречие». Совет расширяет картину — решение и ответственность остаются за тобой.",
+    a: "Состав собирается под уровень и совместимость. Мы не обещаем эксперта по каждой функции в каждой группе. В кругу — разный предпринимательский опыт и сильные стороны, которые дополняют друг друга.",
   },
   {
     q: "Что если я не хочу раскрывать цифры?",
@@ -26,15 +22,11 @@ const QA = [
   },
   {
     q: "Как обеспечивается конфиденциальность?",
-    a: "NDA и жёсткое правило: всё, что прозвучало за столом, остаётся за столом. Без этого честная работа невозможна, поэтому это первое условие участия.",
+    a: "NDA и жёсткое правило: всё, что прозвучало в кругу, остаётся в кругу. Без этого честная работа невозможна, поэтому это первое условие участия.",
   },
   {
-    q: "Почему группа работает одним составом?",
-    a: "Ценность создаётся накопительно. К концу цикла участники знают контекст твоего бизнеса, историю решений и повторяющиеся паттерны — поэтому двенадцатая встреча принципиально глубже первой.",
-  },
-  {
-    q: "Как проходит отбор?",
-    a: "Два этапа. Первый — личный разговор с Арсланом: уровень, запрос, ценности, готовность работать открыто. Второй — совместимость с конкретным составом. Место за столом нельзя просто купить.",
+    q: "Сколько стоит участие?",
+    a: "Участие платное, стоимость обсуждается на личном разговоре. Место нельзя купить: оплата — после отбора, не вместо него.",
   },
 ];
 
@@ -42,23 +34,24 @@ export function BoardFAQ() {
   const [open, setOpen] = useState<number | null>(0);
 
   return (
-    <section id="faq" className="py-28 md:py-40 border-t border-line/50">
+    <section id="faq" className="py-20 md:py-28 border-t border-line/50">
       <div className="mx-auto max-w-[1240px] px-6 md:px-12">
         <div className="max-w-2xl">
-          <SectionLabel index="16" name="Сомнения" />
+          <div className="font-mono text-caption tracking-caption uppercase text-brass">Сомнения</div>
           <h2 className="mt-10 font-serif text-[44px] md:text-[80px] leading-[0.95] tracking-[-0.01em]">
             Честные <span className="italic text-brass">вопросы.</span>
           </h2>
         </div>
 
-        <div className="mt-16 max-w-3xl">
+        <div className="mt-12 max-w-3xl">
           {QA.map((item, i) => {
             const isOpen = open === i;
             return (
               <div key={item.q} className="border-t border-line first:border-t-0">
                 <button
-                  onClick={() => setOpen(isOpen ? null : i)}
-                  className="w-full flex items-start justify-between gap-8 py-8 text-left group"
+                  onClick={() => { setOpen(isOpen ? null : i); if (!isOpen) trackBoardEvent("faq_open", { question: item.q }); }}
+                  aria-expanded={isOpen}
+                  className="w-full flex items-start justify-between gap-8 py-5 md:py-7 text-left group"
                 >
                   <span
                     className={`font-serif text-[22px] md:text-[26px] leading-snug transition-colors ${
@@ -76,7 +69,7 @@ export function BoardFAQ() {
                   </span>
                 </button>
                 {isOpen && (
-                  <p className="font-sans text-[16px] leading-[1.7] text-sand pb-10 max-w-[62ch]">
+                  <p className="font-sans text-[16px] leading-[1.7] text-sand pb-6 max-w-[62ch]">
                     {item.a}
                   </p>
                 )}

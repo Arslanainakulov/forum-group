@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useCallback, useEffect, useRef } from "react";
 import { SectionLabel } from "../SectionLabel";
+import { TrackedInstagramLink } from "./TrackedInstagramLink";
 
 type BoardMember = {
   name: string;
@@ -11,12 +12,14 @@ type BoardMember = {
   company?: string;
   instagram: string;
   image: string;
+  crop?: string;
+  zoom?: number;
 };
 
 const MEMBERS: BoardMember[] = [
-  { name: "Аян Биримжан", groups: "2", niche: "Инвестор и ресторатор", company: "Drinkit Coffee · Health Project · Soultrix.ai", instagram: "@Ayan.birimzhan", image: "/board-members/ayan-birimzhan.webp" },
-  { name: "Джамбул Байсаренов", groups: "1 · 3", niche: "Сеть караоке-баров", company: "Janymsoul", instagram: "Instagram не указан", image: "/board-members/jambyl-baisarenov.webp" },
-  { name: "Талгат Сатыбалдин", groups: "1 · 4", niche: "Серийный предприниматель", instagram: "@talgat_satybaldin", image: "/board-members/talgat-satybaldin.webp" },
+  { name: "Аян Биримжан", groups: "2", niche: "Инвестор и ресторатор", company: "Drinkit Coffee · Health Project · Soultrix.ai", instagram: "@Ayan.birimzhan", image: "/board-members/ayan-birimzhan.webp", crop: "50% 18%", zoom: 1 },
+  { name: "Джамбул Байсаренов", groups: "1 · 3", niche: "Сеть караоке-баров", company: "Janymsoul", instagram: "Instagram не указан", image: "/board-members/jambyl-baisarenov.webp", zoom: 1.2 },
+  { name: "Талгат Сатыбалдин", groups: "1 · 4", niche: "Серийный предприниматель", instagram: "@talgat_satybaldin", image: "/board-members/talgat-satybaldin.webp", zoom: 1.3 },
   { name: "Мирас Байжигит", groups: "2", niche: "IT-проект по отслеживанию лошадей · Forbes 30 Under 30", company: "IGPS", instagram: "@miras.baizhigit", image: "/board-members/miras-baizhigit.webp" },
   { name: "Евгений Долдырин", groups: "3", niche: "Проектирование жилых и общественных зданий", company: "Monarch", instagram: "@doldyr_in", image: "/board-members/evgeniy-doldyrin.webp" },
   { name: "Аманбек Бекбауов", groups: "3", niche: "Образовательный центр", company: "Senim", instagram: "@amanbekbekbauov", image: "/board-members/amanbek-bekbauov.webp" },
@@ -39,11 +42,24 @@ const MEMBERS: BoardMember[] = [
   { name: "Алексей Дьяков", groups: "2", niche: "Автомаркет", company: "Kingservise", instagram: "@king_01kz", image: "/board-members/alexey-dyakov.webp" },
 ];
 
+const SLIDES = [MEMBERS[MEMBERS.length - 1], ...MEMBERS, MEMBERS[0]];
+
 export function BoardMembers() {
   const section = useRef<HTMLElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const isVisible = useRef(false);
   const pausedUntil = useRef(0);
+  const activeIndex = useRef(1);
+
+  const centerCard = useCallback((index: number, behavior: ScrollBehavior = "smooth") => {
+    const node = track.current;
+    const card = node?.children.item(index) as HTMLElement | null;
+    if (!node || !card) return;
+    node.scrollTo({
+      left: card.offsetLeft - (node.clientWidth - card.offsetWidth) / 2,
+      behavior,
+    });
+  }, []);
 
   const move = useCallback((direction: -1 | 1, manual = true) => {
     const node = track.current;
@@ -51,20 +67,39 @@ export function BoardMembers() {
 
     if (manual) pausedUntil.current = Date.now() + 9000;
 
-    const firstCard = node.firstElementChild as HTMLElement | null;
-    const gap = Number.parseFloat(window.getComputedStyle(node).columnGap) || 0;
-    const step = (firstCard?.offsetWidth ?? node.clientWidth * 0.82) + gap;
-    const atEnd = node.scrollLeft + node.clientWidth >= node.scrollWidth - step * 0.45;
+    const target = Math.max(0, Math.min(SLIDES.length - 1, activeIndex.current + direction));
+    activeIndex.current = target;
+    centerCard(target);
+  }, [centerCard]);
 
-    if (direction === 1 && atEnd) {
-      node.scrollTo({ left: 0, behavior: "smooth" });
-      return;
-    }
-
-    const currentCard = Math.round(node.scrollLeft / step);
-    const targetCard = Math.max(0, currentCard + direction);
-    node.scrollTo({ left: targetCard * step, behavior: "smooth" });
-  }, []);
+  useEffect(() => {
+    const node = track.current;
+    if (!node) return;
+    const sync = () => {
+      const center = node.scrollLeft + node.clientWidth / 2;
+      const cards = Array.from(node.children) as HTMLElement[];
+      const nearest = cards.reduce((best, card, index) =>
+        Math.abs(card.offsetLeft + card.offsetWidth / 2 - center) <
+        Math.abs(cards[best].offsetLeft + cards[best].offsetWidth / 2 - center) ? index : best, 0);
+      if (nearest === 0) {
+        activeIndex.current = MEMBERS.length;
+        centerCard(MEMBERS.length, "instant");
+      } else if (nearest === SLIDES.length - 1) {
+        activeIndex.current = 1;
+        centerCard(1, "instant");
+      } else {
+        activeIndex.current = nearest;
+      }
+    };
+    const resize = () => centerCard(activeIndex.current, "instant");
+    node.addEventListener("scrollend", sync);
+    window.addEventListener("resize", resize);
+    centerCard(1, "instant");
+    return () => {
+      node.removeEventListener("scrollend", sync);
+      window.removeEventListener("resize", resize);
+    };
+  }, [centerCard]);
 
   useEffect(() => {
     const node = section.current;
@@ -103,17 +138,17 @@ export function BoardMembers() {
   };
 
   return (
-    <section ref={section} id="members" className="border-t border-line/50 py-28 md:py-40 overflow-hidden">
+    <section ref={section} id="members" className="border-t border-line/50 py-20 md:py-28 overflow-hidden">
       <div className="mx-auto max-w-[1240px] px-6 md:px-12">
         <div className="flex items-end justify-between gap-8">
           <div className="max-w-4xl">
-            <SectionLabel index="23" name="предпринимателя" />
-            <h2 className="mt-10 font-serif text-[44px] md:text-[80px] leading-[0.95] tracking-[-0.01em]">
+            <SectionLabel index="03" name="Члены Совета" />
+            <h2 className="mt-8 font-serif text-[44px] md:text-[80px] leading-[0.95] tracking-[-0.01em]">
               Члены <span className="italic text-brass">Совета Директоров.</span>
             </h2>
-            <p className="mt-8 max-w-[58ch] font-sans text-[17px] leading-[1.65] text-sand md:text-[19px]">
-              Предприниматели из разных отраслей, которые приносят за стол свой
-              практический опыт, сильные вопросы и ответственность за решения.
+            <p className="mt-6 max-w-[58ch] font-sans text-[17px] leading-[1.65] text-sand md:text-[19px]">
+              Предприниматели из разных отраслей. В кругу — их опыт,
+              сильные вопросы и ответственность за решения.
             </p>
           </div>
 
@@ -137,12 +172,12 @@ export function BoardMembers() {
           onPointerDown={() => {
             pausedUntil.current = Date.now() + 9000;
           }}
-          className="board-members-scroll mt-16 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-6 md:gap-6"
+          className="board-members-scroll relative mt-10 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-6 md:gap-5"
         >
-          {MEMBERS.map((member) => (
-            <article key={member.name} className="group w-[82vw] max-w-[330px] shrink-0 snap-start sm:w-[44vw] lg:w-[calc((100%-72px)/4)] lg:max-w-none">
-              <div className="relative aspect-[4/5] overflow-hidden bg-charcoal">
-                <Image src={member.image} alt={member.name} fill sizes="(max-width: 640px) 82vw, (max-width: 1024px) 44vw, 280px" className="object-cover transition duration-700 group-hover:scale-[1.025]" />
+          {SLIDES.map((member, index) => (
+            <article key={`${member.name}-${index}`} aria-hidden={index === 0 || index === SLIDES.length - 1} className="group w-[58vw] max-w-[280px] shrink-0 snap-center sm:w-[36vw] sm:max-w-[300px] lg:w-[240px]">
+              <div className="relative aspect-square overflow-hidden bg-charcoal">
+                <Image src={member.image} alt={member.name} fill sizes="(max-width: 640px) 58vw, (max-width: 1024px) 36vw, 240px" className="object-cover" style={{ objectPosition: member.crop ?? "center top", transform: `scale(${member.zoom ?? 1.12})`, transformOrigin: "center top" }} />
                 <div className="absolute inset-0 bg-gradient-to-t from-ink/55 via-transparent to-transparent" />
                 <div className="absolute right-4 top-4 border border-paper/20 bg-ink/75 px-3 py-2 font-mono text-[10px] uppercase tracking-[0.18em] text-paper backdrop-blur">
                   {member.groups.includes("·") ? "Группы" : "Группа"} {member.groups}
@@ -164,6 +199,7 @@ export function BoardMembers() {
           <button type="button" onClick={() => move(-1)} aria-label="Предыдущие участники" className="h-12 flex-1 border border-line text-xl text-paper">←</button>
           <button type="button" onClick={() => move(1)} aria-label="Следующие участники" className="h-12 flex-1 border border-line text-xl text-paper">→</button>
         </div>
+        <p className="mt-5 font-sans text-[13px] leading-relaxed text-mute">Цели и процесс их достижения остаются конфиденциальными. Публичную информацию о Совете можно посмотреть в Instagram: <TrackedInstagramLink place="members" className="text-brass underline underline-offset-4">@private_advisory_board</TrackedInstagramLink></p>
       </div>
     </section>
   );
