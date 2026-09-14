@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { eq, inArray } from "drizzle-orm";
 import { db } from "../../server/db/client";
-import { groups, cycles, meetings, cycleEnrollments, groupMemberships, profiles, formAssignments, formVersions, formTemplates } from "../../server/db/schema";
+import { groups, cycles, meetings, cycleEnrollments, groupMemberships, profiles, formAssignments, formVersions, formTemplates, organizations } from "../../server/db/schema";
 import { createSession, destroySession } from "../../server/auth/session";
 import { SESSION_COOKIE_NAME } from "../../server/auth/cookies";
 import { actorByEmail } from "../helpers/fixtures";
@@ -89,6 +89,20 @@ describe("admin group management (create group / create cycle / add participant)
 
     const after = await db.select().from(groups).where(eq(groups.number, TEST_GROUP_NUMBER + 1));
     expect(after).toHaveLength(0);
+  });
+
+  it("creates in the selected admin organization and rejects an unrelated organization", async () => {
+    mockToken = adminToken;
+    const [ownOrg] = await db.select({ id: organizations.id }).from(organizations).limit(1);
+    const result = await createGroupAction(TEST_GROUP_NUMBER + 3, "Selected organization group", ownOrg.id);
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error("expected group creation");
+    createdGroupIds.push(result.groupId);
+    const [created] = await db.select().from(groups).where(eq(groups.id, result.groupId));
+    expect(created.organizationId).toBe(ownOrg.id);
+
+    const denied = await createGroupAction(TEST_GROUP_NUMBER + 4, "Wrong organization", "00000000-0000-0000-0000-000000000001");
+    expect(denied).toEqual({ ok: false, error: "forbidden" });
   });
 
   it("creates a cycle with 12 weekly meetings; a second active cycle for the same group is refused", async () => {

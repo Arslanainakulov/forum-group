@@ -1,6 +1,7 @@
 import { developmentDelivery, telegramConfiguration, telegramDelivery } from "./provider";
 import { and, desc, eq, max, sql } from "drizzle-orm";
 import { fillParticipantTemplate } from "./template-pdf";
+import { PDFDocument } from "pdf-lib";
 import { db } from "../db/client";
 import {
   contracts,
@@ -48,6 +49,10 @@ function splitPayments(amount: string) {
   return { amount: format(total), firstPayment: format(first), secondPayment: format(second), thirdPayment: format(third) };
 }
 
+function normalizeAmount(value: string) {
+  return value.replace(/[\s\u00a0\u202f]/g, "").replace(",", ".");
+}
+
 export async function uploadContractTemplate(
   actor: Actor,
   organizationId: string,
@@ -59,6 +64,13 @@ export async function uploadContractTemplate(
   if (!Object.hasOwn(CONTRACT_TYPE_LABELS, type)) throw new ContractError("Неизвестный вид договора");
   if (!pdf.subarray(0, 5).equals(Buffer.from("%PDF-")) || pdf.length > 5 * 1024 * 1024)
     throw new ContractError("Нужен PDF размером до 5 МБ");
+  try {
+    const document = await PDFDocument.load(pdf);
+    if (document.getPageCount() !== 10) throw new ContractError("Шаблон договора должен содержать 10 страниц");
+  } catch (error) {
+    if (error instanceof ContractError) throw error;
+    throw new ContractError("Не удалось прочитать PDF-шаблон. Загрузите корректный PDF-документ");
+  }
   return db.transaction(async (tx) => {
     // Version allocation must stay serial when two admins (or parallel test
     // workers) upload the same contract type at the same time.
@@ -106,7 +118,7 @@ export async function createContract(actor: Actor, organizationId: string, conte
       .where(eq(contracts.groupId, group.id));
     const sequenceNumber = (value ?? 0) + 1;
     const number = `${group.number}-${sequenceNumber}`;
-    const payments = splitPayments(content.amount.trim());
+    const payments = splitPayments(normalizeAmount(content.amount));
     const pdf = await fillParticipantTemplate(Buffer.from(template.pdf, "base64"), {
       number,
       clientName: content.clientName.trim(),

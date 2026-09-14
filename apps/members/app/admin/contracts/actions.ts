@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { requireAuthenticated } from "../../../server/auth/current-actor";
 import { createContract, sendContract, uploadContractTemplate } from "../../../server/contracts/service";
 import type { ContractType } from "../../../server/contracts/core";
+import { ContractError } from "../../../server/contracts/core";
 export async function createAction(form: FormData) {
   try {
     const actor = await requireAuthenticated();
@@ -18,7 +19,9 @@ export async function createAction(form: FormData) {
     });
     revalidatePath("/admin/contracts");
     return { ok: true };
-  } catch {
+  } catch (error) {
+    if (error instanceof ContractError) return { error: error.message };
+    console.error("[contracts] createAction:", error instanceof Error ? error.message : "unknown error");
     return { error: "Не удалось создать договор. Проверьте поля и наличие шаблона для этого вида договора." };
   }
 }
@@ -36,7 +39,9 @@ export async function uploadTemplateAction(form: FormData) {
     );
     revalidatePath("/admin/contracts");
     return { ok: true, version: result.version };
-  } catch {
+  } catch (error) {
+    if (error instanceof ContractError) return { error: error.message };
+    console.error("[contracts] uploadTemplateAction:", error instanceof Error ? error.message : "unknown error");
     return { error: "Не удалось загрузить шаблон. Нужен PDF до 5 МБ и права администратора." };
   }
 }

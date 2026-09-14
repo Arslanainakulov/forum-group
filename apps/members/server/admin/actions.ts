@@ -471,11 +471,12 @@ export async function updateGoalAsAdminAction(
   }
 }
 
-/** Re-derives the actor's own admin organization — never trusts an organizationId supplied by
- * the client, since there's no groupId yet to derive it from at group-creation time. */
-async function resolveActorAdminOrg(actor: Actor): Promise<{ organizationId: string }> {
+/** Resolve the selected organization against the actor's active admin memberships. */
+async function resolveActorAdminOrg(actor: Actor, selectedOrganizationId?: string): Promise<{ organizationId: string }> {
   const roles = await getActorRoles(actor);
-  const org = roles.adminOrganizations[0];
+  const org = selectedOrganizationId
+    ? roles.adminOrganizations.find((item) => item.organizationId === selectedOrganizationId)
+    : roles.adminOrganizations[0];
   if (!org) throw new ForbiddenError("Not an admin of any organization");
   await requireAdminOrg(actor, org.organizationId);
   return org;
@@ -486,7 +487,7 @@ export type CreateGroupResult = { ok: true; groupId: string } | { ok: false; err
 /** Minimal admin self-service: create a new group in the actor's own organization. Does not
  * create a cycle — that's a separate, deliberate action (createCycleAction) because it commits
  * to a real meeting schedule. */
-export async function createGroupAction(number: number, name: string): Promise<CreateGroupResult> {
+export async function createGroupAction(number: number, name: string, organizationId?: string): Promise<CreateGroupResult> {
   let actor;
   try {
     actor = await requireAuthenticated();
@@ -499,7 +500,7 @@ export async function createGroupAction(number: number, name: string): Promise<C
   if (!trimmedName) return { ok: false, error: "invalid_name" };
 
   try {
-    const org = await resolveActorAdminOrg(actor);
+    const org = await resolveActorAdminOrg(actor, organizationId);
     const [existing] = await db
       .select({ id: groups.id })
       .from(groups)

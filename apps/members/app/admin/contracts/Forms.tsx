@@ -1,9 +1,11 @@
 "use client";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { createAction, sendAction, uploadTemplateAction } from "./actions";
 type GroupOption = { id: string; number: number; name: string; status: string };
 type TemplateOption = { type: string; version: number; name: string };
 export function CreateForm({ organizationId, group }: { organizationId: string; group: GroupOption }) {
+  const router = useRouter();
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   return (
@@ -14,6 +16,7 @@ export function CreateForm({ organizationId, group }: { organizationId: string; 
         try {
           const r = await createAction(form);
           setMessage(r.error ?? "Черновик создан");
+          if (r.ok) router.refresh();
         } finally {
           setBusy(false);
         }
@@ -50,12 +53,13 @@ export function CreateForm({ organizationId, group }: { organizationId: string; 
             name={name}
             required={name !== "email" && name !== "address"}
             type={name === "email" ? "email" : "text"}
-            inputMode={name === "iin" ? "numeric" : undefined}
+            inputMode={name === "iin" ? "numeric" : name === "amount" ? "decimal" : undefined}
             pattern={name === "iin" ? "[0-9]{12}" : undefined}
             maxLength={name === "iin" ? 12 : name === "clientName" ? 300 : 200}
           />
         </label>
       ))}
+      <p className="text-xs text-sand">Сумму можно указать с пробелами и запятой, например 1 000 000,50.</p>
       <button disabled={busy} className="border border-brass p-3">
         {busy ? "Сохранение…" : "Создать черновик"}
       </button>
@@ -64,6 +68,7 @@ export function CreateForm({ organizationId, group }: { organizationId: string; 
   );
 }
 export function TemplateForm({ organizationId, templates }: { organizationId: string; templates: TemplateOption[] }) {
+  const router = useRouter();
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   return (
@@ -92,6 +97,7 @@ export function TemplateForm({ organizationId, templates }: { organizationId: st
           try {
             const result = await uploadTemplateAction(form);
             setMessage(result.error ?? `Шаблон загружен, версия ${result.version}`);
+            if (result.ok) router.refresh();
           } finally {
             setBusy(false);
           }

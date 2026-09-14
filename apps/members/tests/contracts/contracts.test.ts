@@ -100,7 +100,7 @@ describe("contracts MVP", () => {
       phone: content.phone,
       email: content.email,
       address: content.address,
-      amount: "1000000",
+      amount: "1 000 000,00",
       groupId: group.id,
     };
     const firstId = await createContract(actor, org.id, input);
