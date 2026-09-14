@@ -33,12 +33,15 @@ import {
   effectiveStatus,
   snapshot,
   validateContent,
+  normalizeContractPhone,
+  normalizeContractAmount,
+  formatContractAmount,
   type ContractInput,
   type Content,
 } from "./core";
 
 function splitPayments(amount: string) {
-  if (!/^\d{1,10}(\.\d{1,2})?$/.test(amount)) throw new ContractError("Укажите корректную сумму");
+  if (!/^\d{1,15}(\.\d{1,2})?$/.test(amount)) throw new ContractError("Укажите корректную сумму");
   const [whole, fraction = ""] = amount.split(".");
   const total = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
   const first = (total * 50n) / 100n;
@@ -47,10 +50,6 @@ function splitPayments(amount: string) {
   const format = (value: bigint) =>
     value % 100n === 0n ? String(value / 100n) : `${value / 100n}.${String(value % 100n).padStart(2, "0")}`;
   return { amount: format(total), firstPayment: format(first), secondPayment: format(second), thirdPayment: format(third) };
-}
-
-function normalizeAmount(value: string) {
-  return value.replace(/[\s\u00a0\u202f]/g, "").replace(",", ".");
 }
 
 export async function uploadContractTemplate(
@@ -118,19 +117,24 @@ export async function createContract(actor: Actor, organizationId: string, conte
       .where(eq(contracts.groupId, group.id));
     const sequenceNumber = (value ?? 0) + 1;
     const number = `${group.number}-${sequenceNumber}`;
-    const payments = splitPayments(normalizeAmount(content.amount));
+    const phone = normalizeContractPhone(content.phone);
+    const payments = splitPayments(normalizeContractAmount(content.amount));
     const pdf = await fillParticipantTemplate(Buffer.from(template.pdf, "base64"), {
       number,
       clientName: content.clientName.trim(),
       iin: content.iin.replace(/\s/g, ""),
-      phone: content.phone.replace(/[\s()-]/g, ""),
+      phone,
       email: content.email.trim(),
       address: content.address.trim(),
-      ...payments,
+      amount: formatContractAmount(payments.amount),
+      firstPayment: formatContractAmount(payments.firstPayment),
+      secondPayment: formatContractAmount(payments.secondPayment),
+      thirdPayment: formatContractAmount(payments.thirdPayment),
     });
     const clean = validateContent({
       ...content,
       ...payments,
+      phone,
       title: CONTRACT_TYPE_LABELS[content.type],
       number,
       text: "",

@@ -8,7 +8,7 @@ export const CONTRACT_TYPE_LABELS = {
 } as const;
 export type ContractType = keyof typeof CONTRACT_TYPE_LABELS;
 export const CONTRACT_STATUS_LABELS: Record<string, string> = {
-  draft: "Черновик",
+  draft: "Создан, готов к отправке",
   sent: "Отправлен",
   viewed: "Просмотрен",
   otp_sent: "Код отправлен",
@@ -16,7 +16,7 @@ export const CONTRACT_STATUS_LABELS: Record<string, string> = {
   expired: "Истёк",
 };
 export const CONTRACT_EVENT_LABELS: Record<string, string> = {
-  draft_created: "Черновик создан",
+  draft_created: "Договор создан",
   sent: "Версия зафиксирована и отправлена",
   viewed: "Договор открыт участником",
   otp_sent: "Код подтверждения отправлен",
@@ -84,6 +84,37 @@ export type ContractInput = {
   amount: string;
   groupId: string;
 };
+
+export function normalizeContractPhone(raw: string) {
+  const input = raw.trim();
+  if (!/^[+\d\s()\-]+$/.test(input)) throw new ContractError("Укажите корректный номер телефона");
+  const digits = input.replace(/\D/g, "");
+  if (/^\d{10}$/.test(digits)) return `+7${digits}`;
+  if (/^7\d{10}$/.test(digits)) return `+${digits}`;
+  if (/^8\d{10}$/.test(digits)) return `+7${digits.slice(1)}`;
+  throw new ContractError("Укажите телефон из 10 цифр или номер с 7, +7 либо 8");
+}
+
+export function normalizeContractAmount(raw: string) {
+  const input = raw.trim().replace(/[\s\u00a0\u202f]/g, "");
+  if (!/^[\d.,]+$/.test(input)) throw new ContractError("Укажите сумму цифрами");
+  const lastSeparator = Math.max(input.lastIndexOf("."), input.lastIndexOf(","));
+  const trailingDigits = lastSeparator < 0 ? 0 : input.length - lastSeparator - 1;
+  const decimal = lastSeparator >= 0 && trailingDigits >= 1 && trailingDigits <= 2;
+  const whole = (decimal ? input.slice(0, lastSeparator) : input).replace(/[.,]/g, "");
+  const fraction = decimal ? input.slice(lastSeparator + 1) : "";
+  if (!/^\d{1,15}$/.test(whole) || (decimal && !/^\d{1,2}$/.test(fraction)))
+    throw new ContractError("Укажите корректную сумму");
+  const normalized = `${BigInt(whole)}${fraction ? `.${fraction}` : ""}`;
+  if (BigInt(whole) === 0n && (!fraction || Number(fraction) === 0)) throw new ContractError("Сумма должна быть больше нуля");
+  return normalized;
+}
+
+export function formatContractAmount(amount: string) {
+  const [whole, fraction] = amount.split(".");
+  const spaced = whole.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  return fraction ? `${spaced},${fraction}` : spaced;
+}
 export function validateContent(input: Content): Content {
   const value = {
     ...input,
@@ -116,7 +147,7 @@ export function validateContent(input: Content): Content {
   if (value.email && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.email) || value.email.length > 254))
     throw new ContractError("Укажите корректный e-mail");
   if (value.address.length > 500) throw new ContractError("Адрес слишком длинный");
-  if (!/^\d{1,10}(\.\d{1,2})?$/.test(value.amount))
+  if (!/^\d{1,15}(\.\d{1,2})?$/.test(value.amount))
     throw new ContractError("Укажите сумму в тенге, максимум два знака после точки");
   if (Boolean(value.text) === Boolean(value.pdf)) throw new ContractError("Укажите текст ИЛИ PDF");
   if (value.text.length > 200000) throw new ContractError("Текст слишком большой");
