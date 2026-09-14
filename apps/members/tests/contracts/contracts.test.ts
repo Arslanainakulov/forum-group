@@ -16,7 +16,7 @@ import {
 } from "../../server/db/schema";
 import { actorByEmail } from "../helpers/fixtures";
 import { createContract, sendContract, publicContract, uploadContractTemplate } from "../../server/contracts/service";
-import { CONSENT, newToken, sha256, snapshot, validateContent, type Content } from "../../server/contracts/core";
+import { CONSENT, formatContractAmount, newToken, normalizeContractAmount, normalizeContractPhone, sha256, snapshot, validateContent, type Content } from "../../server/contracts/core";
 const content: Content = {
   type: "participant",
   title: "Участие",
@@ -73,6 +73,15 @@ function loggedCode() {
   return line.match(/code=(\d{6})/)![1];
 }
 describe("contracts MVP", () => {
+  it("accepts common Kazakhstan phone formats and formats amounts for the PDF", () => {
+    for (const phone of ["7019796928", "77019796928", "+7 (701) 979-69-28", "87019796928"])
+      expect(normalizeContractPhone(phone)).toBe("+77019796928");
+    expect(() => normalizeContractPhone("70197")).toThrow();
+    for (const amount of ["1500000", "1 500 000", "1,500,000", "1.500.000"])
+      expect(normalizeContractAmount(amount)).toBe("1500000");
+    expect(normalizeContractAmount("1 500 000,50")).toBe("1500000.50");
+    expect(formatContractAmount("1500000.50")).toBe("1 500 000,50");
+  });
   it("validates content and hashes exact UTF-8/PDF bytes", () => {
     expect(snapshot(content).documentHash).toBe(sha256(Buffer.from(content.text)));
     expect(() => validateContent({ ...content, phone: "123" })).toThrow();
@@ -97,7 +106,7 @@ describe("contracts MVP", () => {
       type: "participant" as const,
       clientName: content.clientName,
       iin: content.iin,
-      phone: content.phone,
+      phone: "7012345678",
       email: content.email,
       address: content.address,
       amount: "1 000 000,00",
@@ -111,6 +120,7 @@ describe("contracts MVP", () => {
     expect(first.content.number).toBe(`${group.number}-${first.sequenceNumber}`);
     expect(first.content).toMatchObject({
       amount: "1000000",
+      phone: "+77012345678",
       firstPayment: "500000",
       secondPayment: "250000",
       thirdPayment: "250000",

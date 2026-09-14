@@ -9,12 +9,13 @@ import {
   CONTRACT_STATUS_LABELS,
   CONTRACT_TYPE_LABELS,
   effectiveStatus,
+  formatContractAmount,
 } from "../../../server/contracts/core";
 import { AccountBar } from "../../_components/AccountBar";
 import { CreateForm, SendButton, TemplateForm } from "./Forms";
 import { CreateGroupForm } from "../CreateGroupForm";
 export const dynamic = "force-dynamic";
-export default async function Page({ searchParams }: { searchParams: { org?: string; group?: string } }) {
+export default async function Page({ searchParams }: { searchParams: { org?: string; group?: string; created?: string } }) {
   const actor = await getCurrentActor();
   if (!actor) redirect("/login");
   const roles = await getActorRoles(actor);
@@ -42,6 +43,7 @@ export default async function Page({ searchParams }: { searchParams: { org?: str
   );
   const selectedGroup = groupRows.find((group) => group.id === searchParams.group) ?? groupRows[0];
   const ids = rows.map((r) => r.id);
+  const createdContract = rows.find((row) => row.id === searchParams.created && row.groupId === selectedGroup?.id);
   const events = ids.length
     ? await db
         .select()
@@ -76,6 +78,11 @@ export default async function Page({ searchParams }: { searchParams: { org?: str
         ))}
       </nav>
       <CreateGroupForm organizationId={org.organizationId} />
+      {createdContract && (
+        <p role="status" className="rounded-xl border border-brass px-4 py-3 text-brass">
+          Договор №{createdContract.content.number} создан и находится в списке ниже. Проверьте его и получите ссылку для подписания.
+        </p>
+      )}
       {!selectedGroup ? <p>Сначала создайте группу.</p> : <CreateForm organizationId={org.organizationId} group={selectedGroup} />}
       {selectedGroup && <h2 className="text-2xl">Договоры группы №{selectedGroup.number}</h2>}
       {rows.filter((row) => row.groupId === selectedGroup?.id).length === 0 && <p>В этой группе пока нет договоров.</p>}
@@ -86,7 +93,7 @@ export default async function Page({ searchParams }: { searchParams: { org?: str
           </h2>
           <p>{CONTRACT_TYPE_LABELS[r.content.type] ?? "Договор"}</p>
           <p>
-            {r.content.clientName} · ИИН/БИН {r.content.iin} · {r.content.phone} · {r.content.amount} ₸
+            {r.content.clientName} · ИИН/БИН {r.content.iin} · {r.content.phone} · {formatContractAmount(r.content.amount)} ₸
           </p>
           <p>Группа №{r.content.groupNumber} — {r.content.groupName}</p>
           <p>

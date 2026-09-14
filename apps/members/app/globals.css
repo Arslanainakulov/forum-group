@@ -2,6 +2,14 @@
 @tailwind components;
 @tailwind utilities;
 
+.contract-field:-webkit-autofill,
+.contract-field:-webkit-autofill:hover,
+.contract-field:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #14110D inset;
+  -webkit-text-fill-color: #EDE3CA;
+  caret-color: #EDE3CA;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;

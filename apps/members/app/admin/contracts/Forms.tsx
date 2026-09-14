@@ -1,24 +1,42 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createAction, sendAction, uploadTemplateAction } from "./actions";
 type GroupOption = { id: string; number: number; name: string; status: string };
 type TemplateOption = { type: string; version: number; name: string };
 export function CreateForm({ organizationId, group }: { organizationId: string; group: GroupOption }) {
-  const router = useRouter();
+  const inFlight = useRef(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   return (
     <form
       className="grid gap-3 border border-line rounded-xl p-5"
+      noValidate
       action={async (form) => {
+        if (inFlight.current) return;
+        inFlight.current = true;
         setBusy(true);
+        setMessage("");
+        let navigating = false;
         try {
           const r = await createAction(form);
-          setMessage(r.error ?? "Черновик создан");
-          if (r.ok) router.refresh();
+          if (r.ok && r.id) {
+            const url = new URL(window.location.href);
+            url.searchParams.set("org", organizationId);
+            url.searchParams.set("group", group.id);
+            url.searchParams.set("created", r.id);
+            navigating = true;
+            window.location.assign(url.toString());
+            return;
+          }
+          setMessage(r.error ?? "Не удалось создать договор. Попробуйте ещё раз.");
+        } catch {
+          setMessage("Не удалось связаться с сервером. Проверьте подключение и попробуйте ещё раз.");
         } finally {
-          setBusy(false);
+          if (!navigating) {
+            inFlight.current = false;
+            setBusy(false);
+          }
         }
       }}
     >
@@ -40,7 +58,7 @@ export function CreateForm({ organizationId, group }: { organizationId: string; 
         [
           ["clientName", "ФИО / название клиента"],
           ["iin", "ИИН / БИН (12 цифр)"],
-          ["phone", "Телефон (+77012345678)"],
+          ["phone", "Телефон"],
           ["email", "E-mail"],
           ["address", "Адрес"],
           ["amount", "Сумма, ₸"],
@@ -49,21 +67,21 @@ export function CreateForm({ organizationId, group }: { organizationId: string; 
         <label key={name}>
           {label}
           <input
-            className="block w-full bg-ink border border-line p-2"
+            className="contract-field block w-full bg-ink border border-line p-2"
             name={name}
             required={name !== "email" && name !== "address"}
-            type={name === "email" ? "email" : "text"}
-            inputMode={name === "iin" ? "numeric" : name === "amount" ? "decimal" : undefined}
-            pattern={name === "iin" ? "[0-9]{12}" : undefined}
+            type={name === "phone" ? "tel" : "text"}
+            autoComplete={name === "clientName" ? "name" : name === "phone" ? "tel" : name === "email" ? "email" : name === "address" ? "street-address" : "off"}
+            inputMode={name === "iin" ? "numeric" : name === "amount" ? "decimal" : name === "phone" ? "tel" : undefined}
             maxLength={name === "iin" ? 12 : name === "clientName" ? 300 : 200}
           />
         </label>
       ))}
-      <p className="text-xs text-sand">Сумму можно указать с пробелами и запятой, например 1 000 000,50.</p>
+      <p className="text-xs text-sand">Номер телефона можно указать как 701…, +7701… или 8701…. Сумму вводите как удобно — например 1500000.</p>
       <button disabled={busy} className="border border-brass p-3">
-        {busy ? "Сохранение…" : "Создать черновик"}
+        {busy ? "Создаём договор…" : "Создать договор"}
       </button>
-      <p role="status">{message}</p>
+      <p role="status" aria-live="polite">{message}</p>
     </form>
   );
 }

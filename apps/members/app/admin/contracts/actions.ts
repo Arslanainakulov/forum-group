@@ -7,7 +7,7 @@ import { ContractError } from "../../../server/contracts/core";
 export async function createAction(form: FormData) {
   try {
     const actor = await requireAuthenticated();
-    await createContract(actor, String(form.get("organizationId")), {
+    const id = await createContract(actor, String(form.get("organizationId")), {
       type: String(form.get("type") ?? "participant") as ContractType,
       clientName: String(form.get("clientName") ?? ""),
       iin: String(form.get("iin") ?? ""),
@@ -18,7 +18,7 @@ export async function createAction(form: FormData) {
       groupId: String(form.get("groupId") ?? ""),
     });
     revalidatePath("/admin/contracts");
-    return { ok: true };
+    return { ok: true, id };
   } catch (error) {
     if (error instanceof ContractError) return { error: error.message };
     console.error("[contracts] createAction:", error instanceof Error ? error.message : "unknown error");
