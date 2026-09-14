@@ -1,5 +1,5 @@
 import { LogoMark } from "../LogoMark";
-import { WA_APPLY } from "./constants";
+import { CABINET_URL, WA_APPLY } from "./constants";
 import { TrackedInstagramLink } from "./TrackedInstagramLink";
 
 export function BoardFooter() {
@@ -24,6 +24,9 @@ export function BoardFooter() {
         </div>
 
         <div className="flex flex-col gap-3 font-mono text-caption tracking-caption uppercase text-mute">
+          <a href={CABINET_URL} target="_blank" rel="noopener noreferrer" className="hover:text-paper transition-colors">
+            Личный кабинет
+          </a>
           <a
             href={WA_APPLY}
             target="_blank"
