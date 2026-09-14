@@ -111,7 +111,7 @@ export default async function AdminPage({ searchParams }: { searchParams: { org?
           </a>
         </p>
         <a href="/admin/contracts" className="underline">Договоры</a>
-        <CreateGroupForm />
+        <CreateGroupForm organizationId={org.organizationId} />
       </div>
     </main>
   );

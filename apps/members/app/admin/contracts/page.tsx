@@ -12,6 +12,7 @@ import {
 } from "../../../server/contracts/core";
 import { AccountBar } from "../../_components/AccountBar";
 import { CreateForm, SendButton, TemplateForm } from "./Forms";
+import { CreateGroupForm } from "../CreateGroupForm";
 export const dynamic = "force-dynamic";
 export default async function Page({ searchParams }: { searchParams: { org?: string; group?: string } }) {
   const actor = await getCurrentActor();
@@ -74,6 +75,7 @@ export default async function Page({ searchParams }: { searchParams: { org?: str
           </a>
         ))}
       </nav>
+      <CreateGroupForm organizationId={org.organizationId} />
       {!selectedGroup ? <p>Сначала создайте группу.</p> : <CreateForm organizationId={org.organizationId} group={selectedGroup} />}
       {selectedGroup && <h2 className="text-2xl">Договоры группы №{selectedGroup.number}</h2>}
       {rows.filter((row) => row.groupId === selectedGroup?.id).length === 0 && <p>В этой группе пока нет договоров.</p>}

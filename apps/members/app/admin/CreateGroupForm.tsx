@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { createGroupAction, type CreateGroupResult } from "../../server/admin/actions";
 import { inputClassCompact } from "../_components/ui/Input";
 import { Button } from "../_components/ui/Button";
@@ -13,7 +14,8 @@ const ERROR_LABELS: Record<string, string> = {
   server_error: "Не удалось создать, попробуйте ещё раз.",
 };
 
-export function CreateGroupForm() {
+export function CreateGroupForm({ organizationId }: { organizationId: string }) {
+  const router = useRouter();
   const [result, setResult] = useState<CreateGroupResult | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -26,8 +28,9 @@ export function CreateGroupForm() {
           const number = Number(formData.get("number"));
           const name = String(formData.get("name") ?? "");
           startTransition(async () => {
-            const res = await createGroupAction(number, name);
+            const res = await createGroupAction(number, name, organizationId);
             setResult(res);
+            if (res.ok) router.refresh();
           });
         }}
       >
@@ -38,7 +41,7 @@ export function CreateGroupForm() {
         </Button>
       </form>
       {result && !result.ok && <p className="text-xs text-[#e0a08f] mt-2 step-enter">{ERROR_LABELS[result.error] ?? result.error}</p>}
-      {result?.ok && <p className="text-xs text-brass mt-2 step-enter">Группа создана — обновите страницу.</p>}
+      {result?.ok && <p className="text-xs text-brass mt-2 step-enter">Группа создана.</p>}
     </section>
   );
 }
