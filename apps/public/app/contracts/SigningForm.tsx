@@ -189,7 +189,7 @@ export function SigningForm({ token }: { token: string }) {
                     />
                   </label>
                   <button className="border border-brass p-3" disabled={!consent || busy}>
-                    Подтвердить договор
+                    Подписать договор
                   </button>
                 </form>
               )}
