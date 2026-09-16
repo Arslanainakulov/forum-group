@@ -88,9 +88,7 @@ export default async function Page({ searchParams }: { searchParams: { org?: str
       {rows.filter((row) => row.groupId === selectedGroup?.id).length === 0 && <p>В этой группе пока нет договоров.</p>}
       {rows.filter((row) => row.groupId === selectedGroup?.id).map((r) => (
         <article key={r.id} className="border border-line p-5 rounded-xl space-y-2">
-          <h2>
-            {r.content.number} · {r.content.title}
-          </h2>
+          <h2><a className="underline" href={`/admin/contracts/${r.id}?org=${org.organizationId}`}>{r.content.number} · {r.content.title}</a></h2>
           <p>{CONTRACT_TYPE_LABELS[r.content.type] ?? "Договор"}</p>
           <p>
             {r.content.clientName} · ИИН/БИН {r.content.iin} · {r.content.phone} · {formatContractAmount(r.content.amount)} ₸

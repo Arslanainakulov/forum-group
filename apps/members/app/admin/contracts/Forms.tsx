@@ -6,40 +6,59 @@ type GroupOption = { id: string; number: number; name: string; status: string };
 type TemplateOption = { type: string; version: number; name: string };
 export function CreateForm({ organizationId, group }: { organizationId: string; group: GroupOption }) {
   const inFlight = useRef(false);
+  const creationKey = useRef("");
   const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [phase, setPhase] = useState<"idle" | "creating" | "created">("idle");
+  const busy = phase !== "idle";
   return (
-    <form
-      className="grid gap-3 border border-line rounded-xl p-5"
-      noValidate
-      action={async (form) => {
-        if (inFlight.current) return;
-        inFlight.current = true;
-        setBusy(true);
-        setMessage("");
-        let navigating = false;
-        try {
-          const r = await createAction(form);
-          if (r.ok && r.id) {
-            const url = new URL(window.location.href);
-            url.searchParams.set("org", organizationId);
-            url.searchParams.set("group", group.id);
-            url.searchParams.set("created", r.id);
-            navigating = true;
-            window.location.assign(url.toString());
-            return;
+    <>
+      {busy && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-ink/90 p-6" role="status" aria-live="assertive">
+          <div className="w-full max-w-sm rounded-2xl border border-brass bg-ink p-7 text-center shadow-2xl">
+            {phase === "creating" ? (
+              <span className="mx-auto mb-5 block h-12 w-12 animate-spin rounded-full border-4 border-line border-t-brass" aria-hidden="true" />
+            ) : (
+              <span className="mx-auto mb-5 grid h-12 w-12 place-items-center rounded-full bg-brass text-2xl text-ink" aria-hidden="true">✓</span>
+            )}
+            <h2 className="text-2xl">{phase === "creating" ? "Создаём договор…" : "Договор создан"}</h2>
+            <p className="mt-3 text-sm text-sand">
+              {phase === "creating"
+                ? "Формируем PDF. Не закрывайте страницу и не нажимайте кнопку повторно."
+                : "Открываем страницу созданного договора…"}
+            </p>
+          </div>
+        </div>
+      )}
+      <form
+        className="grid gap-3 border border-line rounded-xl p-5"
+        noValidate
+        aria-busy={busy}
+        onSubmit={async (event) => {
+          event.preventDefault();
+          const formElement = event.currentTarget;
+          if (inFlight.current) return;
+          inFlight.current = true;
+          setPhase("creating");
+          setMessage("");
+          try {
+            if (!creationKey.current) creationKey.current = crypto.randomUUID();
+            const form = new FormData(formElement);
+            form.set("creationKey", creationKey.current);
+            const r = await createAction(form);
+            if (r.ok && r.id) {
+              setPhase("created");
+              const target = `/admin/contracts/${r.id}?org=${encodeURIComponent(organizationId)}&created=1`;
+              window.setTimeout(() => window.location.assign(target), 450);
+              return;
+            }
+            setMessage(r.error ?? "Не удалось создать договор. Попробуйте ещё раз.");
+          } catch {
+            setMessage("Не удалось связаться с сервером. Проверьте подключение и попробуйте ещё раз.");
           }
-          setMessage(r.error ?? "Не удалось создать договор. Попробуйте ещё раз.");
-        } catch {
-          setMessage("Не удалось связаться с сервером. Проверьте подключение и попробуйте ещё раз.");
-        } finally {
-          if (!navigating) {
-            inFlight.current = false;
-            setBusy(false);
-          }
-        }
-      }}
-    >
+          inFlight.current = false;
+          setPhase("idle");
+        }}
+      >
       <h2 className="text-xl">Новый договор</h2>
       <input type="hidden" name="organizationId" value={organizationId} />
       <input type="hidden" name="groupId" value={group.id} />
@@ -78,11 +97,12 @@ export function CreateForm({ organizationId, group }: { organizationId: string; 
         </label>
       ))}
       <p className="text-xs text-sand">Номер телефона можно указать как 701…, +7701… или 8701…. Сумму вводите как удобно — например 1500000.</p>
-      <button disabled={busy} className="border border-brass p-3">
+      <button disabled={busy} className="border border-brass p-3 disabled:cursor-wait disabled:opacity-60">
         {busy ? "Создаём договор…" : "Создать договор"}
       </button>
-      <p role="status" aria-live="polite">{message}</p>
-    </form>
+      {message && <p role="alert" className="rounded-lg border border-red-500/60 p-3 text-red-300">{message}</p>}
+      </form>
+    </>
   );
 }
 export function TemplateForm({ organizationId, templates }: { organizationId: string; templates: TemplateOption[] }) {
@@ -142,7 +162,7 @@ export function TemplateForm({ organizationId, templates }: { organizationId: st
     </details>
   );
 }
-export function SendButton({ id, status }: { id: string; status: string }) {
+export function SendButton({ id, status, prominent = false }: { id: string; status: string; prominent?: boolean }) {
   const [link, setLink] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -150,7 +170,8 @@ export function SendButton({ id, status }: { id: string; status: string }) {
   return (
     <div>
       <button
-        className="underline"
+        type="button"
+        className={prominent ? "w-full rounded-xl border border-brass px-5 py-4 text-brass disabled:opacity-60" : "underline"}
         disabled={busy || !!link}
         onClick={async () => {
           setBusy(true);
@@ -163,15 +184,20 @@ export function SendButton({ id, status }: { id: string; status: string }) {
           }
         }}
       >
-        Зафиксировать договор и получить ссылку
+        {busy ? "Фиксируем версию и создаём ссылку…" : "Зафиксировать договор и получить ссылку"}
       </button>
       {link && (
-        <p className="break-all">
-          Сохраните ссылку:{" "}
-          <a href={link} target="_blank" rel="noreferrer">
-            {link}
-          </a>
-        </p>
+        <div className="mt-4 rounded-xl border border-brass p-4">
+          <p className="font-medium text-brass">Ссылка готова</p>
+          <a className="mt-2 block break-all underline" href={link} target="_blank" rel="noreferrer">{link}</a>
+          <button
+            type="button"
+            className="mt-3 border border-line px-4 py-2"
+            onClick={() => void navigator.clipboard.writeText(new URL(link, window.location.origin).toString())}
+          >
+            Скопировать ссылку
+          </button>
+        </div>
       )}
       <p role="status">{error}</p>
     </div>

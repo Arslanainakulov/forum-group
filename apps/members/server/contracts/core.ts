@@ -53,6 +53,7 @@ export function effectiveStatus(status: string, expires: Date | null) {
   return status !== "signed" && expires && expires.getTime() <= Date.now() ? "expired" : status;
 }
 export type Content = {
+  creationKey?: string;
   type: ContractType;
   title: string;
   number: string;
@@ -75,6 +76,7 @@ export type Content = {
   templateHash: string;
 };
 export type ContractInput = {
+  creationKey?: string;
   type: ContractType;
   clientName: string;
   iin: string;

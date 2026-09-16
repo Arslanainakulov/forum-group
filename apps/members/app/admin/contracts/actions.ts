@@ -8,6 +8,7 @@ export async function createAction(form: FormData) {
   try {
     const actor = await requireAuthenticated();
     const id = await createContract(actor, String(form.get("organizationId")), {
+      creationKey: String(form.get("creationKey") ?? ""),
       type: String(form.get("type") ?? "participant") as ContractType,
       clientName: String(form.get("clientName") ?? ""),
       iin: String(form.get("iin") ?? ""),

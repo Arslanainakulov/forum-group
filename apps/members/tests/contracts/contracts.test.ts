@@ -127,6 +127,23 @@ describe("contracts MVP", () => {
       groupId: group.id,
     });
   });
+  it("returns the existing contract when the same form submission is repeated", async () => {
+    const { actor, group } = await fixture();
+    const input = {
+      type: "participant" as const,
+      clientName: "Повторное нажатие",
+      iin: "900101300001",
+      phone: "87012345678",
+      email: "retry@example.test",
+      address: "г. Астана",
+      amount: "1500000",
+      groupId: group.id,
+      creationKey: "11111111-1111-4111-8111-111111111111",
+    };
+    const firstId = await createContract(actor, group.organizationId, input);
+    const repeatedId = await createContract(actor, group.organizationId, input);
+    expect(repeatedId).toBe(firstId);
+  });
   it("enforces org isolation for create and send", async () => {
     const { actor, id } = await fixture();
     const [other] = await db.insert(organizations).values({ name: "Contracts isolated org" }).returning();

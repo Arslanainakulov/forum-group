@@ -104,6 +104,22 @@ export async function createContract(actor: Actor, organizationId: string, conte
       .for("update")
       .limit(1);
     if (!group) throw new ContractError("Выбранная группа не найдена");
+    if (content.creationKey) {
+      if (!/^[a-f0-9-]{36}$/i.test(content.creationKey)) throw new ContractError("Повторите создание договора");
+      const [existing] = await tx
+        .select({ id: contracts.id })
+        .from(contracts)
+        .where(
+          and(
+            eq(contracts.organizationId, organizationId),
+            eq(contracts.createdBy, actor.profileId),
+            eq(contracts.groupId, group.id),
+            sql`${contracts.content}->>'creationKey' = ${content.creationKey}`,
+          ),
+        )
+        .limit(1);
+      if (existing) return existing.id;
+    }
     const [template] = await tx
       .select()
       .from(contractTemplates)
