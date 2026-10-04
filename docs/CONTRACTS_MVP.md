@@ -203,8 +203,9 @@ production-инфраструктуры или обязательной runtime-
 В production настроены `CONTRACTS_OTP_SECRET`, `CONTRACTS_PUBLIC_ORIGIN`,
 `MEMBERS_APP_ORIGIN`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`,
 `TELEGRAM_WEBHOOK_SECRET`; у сайта настроен `CONTRACTS_BACKEND_ORIGIN`.
-Telegram API подтвердил установку webhook
-`https://app.forumgroups.kz/api/telegram/contracts` и отсутствие ожидающих обновлений.
+Адрес webhook для нового домена:
+`https://app.theboard.kz/api/telegram/contracts`. При смене домена проверьте
+актуальный адрес webhook и отсутствие ожидающих обновлений через Telegram API.
 
 Перед миграциями создана и проверена резервная копия PostgreSQL:
 `/private/tmp/forum-group-members-before-contracts-2026-09-13.dump` (custom format,
