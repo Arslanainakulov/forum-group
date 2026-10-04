@@ -421,7 +421,7 @@ export async function publicContract(
     return { status: result.status };
   }
   if ("accessToken" in result) {
-    const origin = process.env.MEMBERS_APP_ORIGIN ?? (process.env.NODE_ENV === "development" ? "http://localhost:3001" : null);
+    const origin = process.env.MEMBERS_APP_ORIGIN ?? (process.env.NODE_ENV === "development" ? "http://localhost:3001" : "https://app.theboard.kz");
     return {
       status: result.status,
       cabinetUrl: origin
