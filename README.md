@@ -2,7 +2,7 @@
 
 Монорепо для проекта **FORUM GROUP** (концепция «Орбита», Астана 2026).
 
-- `apps/public` — публичный лендинг (`forumgroups.kz`)
+- `apps/public` — публичный лендинг (`theboard.kz`)
 - `apps/members` — закрытый портал участников (`app.theboard.kz`)
 - `packages/brand` — токены, шрифты, лого, Tailwind preset
 
