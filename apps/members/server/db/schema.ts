@@ -381,6 +381,31 @@ export const sessions = pgTable("sessions", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 });
 
+// Short-lived, one-use Telegram verification challenges for self-service password recovery.
+// Raw binding/reset tokens and the phone number are never stored in this table.
+export const passwordResetRequests = pgTable(
+  "password_reset_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    profileId: uuid("profile_id").references(() => profiles.id),
+    phoneHash: text("phone_hash").notNull(),
+    bindingTokenHash: text("binding_token_hash").notNull().unique(),
+    resetTokenHash: text("reset_token_hash").unique(),
+    telegramUserId: text("telegram_user_id"),
+    chatId: text("chat_id"),
+    attempts: integer("attempts").notNull().default(0),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    verifiedAt: timestamp("verified_at", { withTimezone: true }),
+    consumedAt: timestamp("consumed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    phoneCreatedIndex: index("password_reset_phone_created_idx").on(t.phoneHash, t.createdAt),
+    telegramIndex: index("password_reset_telegram_idx").on(t.chatId, t.telegramUserId),
+  }),
+);
+
 // ---------------------------------------------------------------------------
 // Payments & documents (P0: operational status only — no payment processing,
 // no file upload; documents are admin-approved links)
