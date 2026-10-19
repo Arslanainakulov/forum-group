@@ -85,5 +85,6 @@ describe("shared login/import phone normalization", () => {
     expect(normalizeLoginPhone("+7 (701) 123-45-67")).toBe("+77011234567");
     expect(normalizeLoginPhone("77011234567")).toBe("+77011234567");
     expect(normalizeLoginPhone("8 701 123 45 67")).toBe("+77011234567");
+    expect(normalizeLoginPhone("701 123 45 67")).toBe("+77011234567");
   });
 });

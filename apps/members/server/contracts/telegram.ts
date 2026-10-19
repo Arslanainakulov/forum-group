@@ -1,6 +1,5 @@
 import { and, desc, eq, gt } from "drizzle-orm";
 import { normalizePhone } from "../auth/phone";
-import { handlePasswordResetContact, startTelegramPasswordReset } from "../auth/password-reset";
 import { db } from "../db/client";
 import { contractEvents, contracts, contractTelegramBindings } from "../db/schema";
 import { ContractError, effectiveStatus, newToken, sha256, type Content } from "./core";
@@ -81,12 +80,6 @@ export async function handleTelegramUpdate(update: TelegramUpdate) {
   const telegramUserId = message?.from?.id == null ? "" : String(message.from.id);
   if (!message || !chatId || !telegramUserId) return;
 
-  const passwordResetStart = message.text?.match(/^\/start(?:@\w+)?\s+pw_([A-Za-z0-9_-]{32})$/);
-  if (passwordResetStart) {
-    await startTelegramPasswordReset(passwordResetStart[1], chatId, telegramUserId);
-    return;
-  }
-
   const start = message.text?.match(/^\/start(?:@\w+)?\s+([a-f0-9]{64})$/i);
   if (start) {
     const [binding] = await db
@@ -121,7 +114,7 @@ export async function handleTelegramUpdate(update: TelegramUpdate) {
   if (message.text === "/start" || message.text === "/help") {
     await telegramSendMessage(
       chatId,
-      "Откройте персональную ссылку Telegram на странице договора или восстановления пароля.",
+      "Откройте персональную ссылку Telegram на странице договора.",
     );
     return;
   }
@@ -131,8 +124,6 @@ export async function handleTelegramUpdate(update: TelegramUpdate) {
     await telegramSendMessage(chatId, "Отправьте свой номер кнопкой «Поделиться номером телефона».");
     return;
   }
-
-  if (await handlePasswordResetContact(chatId, telegramUserId, message.contact.phone_number)) return;
 
   const [binding] = await db
     .select({
