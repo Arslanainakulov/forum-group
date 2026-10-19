@@ -8,7 +8,7 @@ export default function ForgotPasswordPage() {
       <div className="relative w-full max-w-[420px] step-enter">
         <div className="mb-12 flex items-center gap-3"><LogoMark size={34} /><span className="font-mono text-[11px] uppercase tracking-[0.28em] text-paper">The Board</span></div>
         <h1 className="font-serif text-h2">Восстановление пароля</h1>
-        <p className="mb-8 mt-3 text-sm leading-relaxed text-mute">Введите номер, который привязан к личному кабинету.</p>
+        <p className="mb-8 mt-3 text-sm leading-relaxed text-mute">Введите номер, который привязан к личному кабинету. Код придёт в Telegram.</p>
         <ForgotPasswordForm />
       </div>
     </main>

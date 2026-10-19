@@ -381,8 +381,8 @@ export const sessions = pgTable("sessions", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 });
 
-// Short-lived, one-use Telegram verification challenges for self-service password recovery.
-// Raw binding/reset tokens and the phone number are never stored in this table.
+// Short-lived, one-use Telegram Gateway challenges for self-service password recovery.
+// Raw flow/reset tokens, verification codes and the phone number are never stored in this table.
 export const passwordResetRequests = pgTable(
   "password_reset_requests",
   {
@@ -390,6 +390,7 @@ export const passwordResetRequests = pgTable(
     profileId: uuid("profile_id").references(() => profiles.id),
     phoneHash: text("phone_hash").notNull(),
     bindingTokenHash: text("binding_token_hash").notNull().unique(),
+    gatewayRequestId: text("gateway_request_id").unique("password_reset_gateway_request_unique"),
     resetTokenHash: text("reset_token_hash").unique(),
     telegramUserId: text("telegram_user_id"),
     chatId: text("chat_id"),
