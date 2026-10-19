@@ -11,6 +11,7 @@ import { useTransition } from "react";
 import { loginAction } from "../../../server/auth/actions";
 import { inputClassOnPage, Label } from "../../_components/ui/Input";
 import { Button } from "../../_components/ui/Button";
+import Link from "next/link";
 
 export function LoginForm({ initialPhone, hasError }: { initialPhone: string; hasError: boolean }) {
   const [pending, startTransition] = useTransition();
@@ -38,7 +39,12 @@ export function LoginForm({ initialPhone, hasError }: { initialPhone: string; ha
         className={`${inputClassOnPage} mb-5`}
       />
 
-      <Label htmlFor="password">Пароль</Label>
+      <div className="flex items-center justify-between gap-4">
+        <Label htmlFor="password">Пароль</Label>
+        <Link href="/forgot-password" className="mb-2 text-sm text-gold underline-offset-4 hover:underline focus-visible:underline">
+          Забыли пароль?
+        </Link>
+      </div>
       <input id="password" name="password" type="password" required placeholder="Пароль" className={`${inputClassOnPage} mb-8`} />
 
       <Button type="submit" size="md" className="w-full" disabled={pending}>

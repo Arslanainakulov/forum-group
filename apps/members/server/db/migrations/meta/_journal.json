@@ -99,6 +99,13 @@
       "when": 1789185600000,
       "tag": "0013_contract_telegram",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1791856800000,
+      "tag": "0014_password_reset_telegram",
+      "breakpoints": true
     }
   ]
 }
