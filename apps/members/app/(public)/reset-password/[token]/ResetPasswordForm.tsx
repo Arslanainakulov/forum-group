@@ -12,9 +12,9 @@ export function ResetPasswordForm({ token, error }: { token: string; error?: str
     <form action={(formData) => startTransition(() => completePasswordResetAction(token, formData))}>
       {message && <p className="mb-4 text-sm text-bordeaux">{message}</p>}
       <Label htmlFor="newPassword">Новый пароль</Label>
-      <input id="newPassword" name="newPassword" type="password" autoComplete="new-password" minLength={8} required className={`${inputClassOnPage} mb-5`} />
+      <input id="newPassword" name="newPassword" type="password" autoComplete="new-password" enterKeyHint="next" minLength={8} required autoFocus className={`${inputClassOnPage} mb-5`} />
       <Label htmlFor="confirmPassword">Повторите пароль</Label>
-      <input id="confirmPassword" name="confirmPassword" type="password" autoComplete="new-password" minLength={8} required className={`${inputClassOnPage} mb-7`} />
+      <input id="confirmPassword" name="confirmPassword" type="password" autoComplete="new-password" enterKeyHint="go" minLength={8} required className={`${inputClassOnPage} mb-7`} />
       <Button type="submit" size="md" className="w-full" disabled={pending}>{pending ? "Сохраняем…" : "Сохранить и войти"}</Button>
     </form>
   );

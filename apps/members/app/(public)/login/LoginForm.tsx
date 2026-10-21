@@ -32,6 +32,8 @@ export function LoginForm({ initialPhone, hasError }: { initialPhone: string; ha
         name="phone"
         type="tel"
         inputMode="tel"
+        autoComplete="tel"
+        enterKeyHint="next"
         required
         autoFocus
         defaultValue={initialPhone}
@@ -45,7 +47,7 @@ export function LoginForm({ initialPhone, hasError }: { initialPhone: string; ha
           Забыли пароль?
         </Link>
       </div>
-      <input id="password" name="password" type="password" required placeholder="Пароль" className={`${inputClassOnPage} mb-8`} />
+      <input id="password" name="password" type="password" autoComplete="current-password" enterKeyHint="go" required placeholder="Пароль" className={`${inputClassOnPage} mb-8`} />
 
       <Button type="submit" size="md" className="w-full" disabled={pending}>
         {pending ? "Входим…" : "Войти"} {!pending && <span aria-hidden>→</span>}
