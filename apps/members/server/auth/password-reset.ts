@@ -1,14 +1,14 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import { db } from "../db/client";
 import { passwordResetRequests, profiles, sessions } from "../db/schema";
+import { telegramConfiguration, telegramSendMessage } from "../contracts/provider";
 import { normalizePhone } from "./phone";
 import { hashPassword } from "./password";
-import { sendPasswordResetCode, TelegramGatewayError, telegramGatewayConfigured, verifyPasswordResetCode } from "./telegram-gateway";
 
 const RESET_TTL_MS = 10 * 60 * 1000;
 const MAX_REQUESTS_PER_HOUR = 5;
-const MAX_CODE_ATTEMPTS = 5;
+const MAX_CONTACT_ATTEMPTS = 5;
 
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
 const token = () => randomBytes(24).toString("base64url");
@@ -17,7 +17,8 @@ export class PasswordResetError extends Error {}
 
 export async function requestPasswordReset(rawPhone: string) {
   const phone = normalizePhone(rawPhone);
-  if (!telegramGatewayConfigured()) throw new PasswordResetError("Восстановление через Telegram временно недоступно");
+  const configuration = telegramConfiguration();
+  if (!configuration) throw new PasswordResetError("Восстановление через Telegram временно недоступно");
   if (!phone) throw new PasswordResetError("Введите корректный номер телефона");
 
   const phoneHash = digest(phone);
@@ -34,92 +35,82 @@ export async function requestPasswordReset(rawPhone: string) {
     .from(profiles)
     .where(and(eq(profiles.phone, phone), eq(profiles.accessStatus, "active")))
     .limit(1);
-  const flowToken = token();
-  const [request] = await db.insert(passwordResetRequests).values({
+  const bindingToken = token();
+  await db.insert(passwordResetRequests).values({
     profileId: profile?.id ?? null,
     phoneHash,
-    bindingTokenHash: digest(flowToken),
+    bindingTokenHash: digest(bindingToken),
     expiresAt: new Date(Date.now() + RESET_TTL_MS),
-  }).returning({ id: passwordResetRequests.id });
+  });
+  return { botUrl: `https://t.me/${configuration.username}?start=pw_${bindingToken}` };
+}
 
-  // Keep the response identical for registered and unknown numbers. This avoids
-  // turning password recovery into an account-discovery endpoint and avoids a
-  // paid Gateway request for numbers that do not belong to an active account.
-  if (profile) {
-    try {
-      const gatewayRequestId = await sendPasswordResetCode(phone);
-      await db.update(passwordResetRequests).set({ gatewayRequestId, updatedAt: new Date() }).where(eq(passwordResetRequests.id, request.id));
-    } catch (error) {
-      await db.update(passwordResetRequests).set({ consumedAt: new Date(), updatedAt: new Date() }).where(eq(passwordResetRequests.id, request.id));
-      if (error instanceof TelegramGatewayError) throw new PasswordResetError(error.message);
-      throw error;
-    }
+export async function startTelegramPasswordReset(rawBindingToken: string, chatId: string, telegramUserId: string) {
+  const [request] = await db
+    .select({ id: passwordResetRequests.id })
+    .from(passwordResetRequests)
+    .where(and(
+      eq(passwordResetRequests.bindingTokenHash, digest(rawBindingToken)),
+      gt(passwordResetRequests.expiresAt, new Date()),
+      isNull(passwordResetRequests.consumedAt),
+    ))
+    .limit(1);
+  if (!request) {
+    await telegramSendMessage(chatId, "Ссылка восстановления недействительна или истекла. Запросите новую на странице входа.");
+    return;
   }
-
-  return { flowToken, maskedPhone: maskPhone(phone) };
+  await db.update(passwordResetRequests).set({ chatId, telegramUserId, updatedAt: new Date() }).where(eq(passwordResetRequests.id, request.id));
+  await telegramSendMessage(chatId, "Остался один шаг: подтвердите номер телефона аккаунта.", {
+    keyboard: [[{ text: "Подтвердить номер", request_contact: true }]],
+    resize_keyboard: true,
+    one_time_keyboard: true,
+  });
 }
 
-function maskPhone(phone: string) {
-  return `${phone.slice(0, 4)} ••• •• ${phone.slice(-2)}`;
-}
-
-export async function confirmPasswordResetCode(rawFlowToken: string, rawCode: string) {
-  const code = rawCode.replace(/\D/g, "");
-  if (!/^[0-9]{4}$/.test(code)) throw new PasswordResetError("Введите четырёхзначный код");
-  if (!/^[A-Za-z0-9_-]{32}$/.test(rawFlowToken)) throw new PasswordResetError("Запрос недействителен или истёк");
-
+/** Returns true when the contact belonged to an active password-reset flow. */
+export async function handlePasswordResetContact(chatId: string, telegramUserId: string, rawPhone: string) {
   const [request] = await db
     .select({
       id: passwordResetRequests.id,
       profileId: passwordResetRequests.profileId,
-      gatewayRequestId: passwordResetRequests.gatewayRequestId,
+      phoneHash: passwordResetRequests.phoneHash,
       attempts: passwordResetRequests.attempts,
     })
     .from(passwordResetRequests)
     .where(and(
-      eq(passwordResetRequests.bindingTokenHash, digest(rawFlowToken)),
+      eq(passwordResetRequests.chatId, chatId),
+      eq(passwordResetRequests.telegramUserId, telegramUserId),
       gt(passwordResetRequests.expiresAt, new Date()),
       isNull(passwordResetRequests.consumedAt),
       isNull(passwordResetRequests.verifiedAt),
     ))
+    .orderBy(desc(passwordResetRequests.updatedAt))
     .limit(1);
+  if (!request) return false;
 
-  if (!request || request.attempts >= MAX_CODE_ATTEMPTS)
-    throw new PasswordResetError("Код недействителен или истёк. Запросите новый");
-
-  if (!request.profileId || !request.gatewayRequestId) {
+  const phone = normalizePhone(rawPhone);
+  if (!phone || digest(phone) !== request.phoneHash || request.attempts >= MAX_CONTACT_ATTEMPTS) {
     await db.update(passwordResetRequests).set({ attempts: request.attempts + 1, updatedAt: new Date() }).where(eq(passwordResetRequests.id, request.id));
-    throw new PasswordResetError("Неверный код");
+    await telegramSendMessage(chatId, "Этот номер не совпадает с номером аккаунта. Запросите новую ссылку или обратитесь к администратору.", { remove_keyboard: true });
+    return true;
   }
 
-  let status: string | null;
-  try {
-    status = await verifyPasswordResetCode(request.gatewayRequestId, code);
-  } catch (error) {
-    if (error instanceof TelegramGatewayError) throw new PasswordResetError(error.message);
-    throw error;
-  }
-
-  if (status !== "code_valid") {
-    const attempts = request.attempts + 1;
-    await db.update(passwordResetRequests).set({
-      attempts,
-      consumedAt: status === "expired" || status === "code_max_attempts_exceeded" || attempts >= MAX_CODE_ATTEMPTS ? new Date() : null,
-      updatedAt: new Date(),
-    }).where(eq(passwordResetRequests.id, request.id));
-    if (status === "expired" || status === "code_max_attempts_exceeded" || attempts >= MAX_CODE_ATTEMPTS)
-      throw new PasswordResetError("Код недействителен или истёк. Запросите новый");
-    throw new PasswordResetError("Неверный код");
+  // Unknown and registered numbers produce the same web response, so the form
+  // cannot be used to discover which phone numbers have an account.
+  if (!request.profileId) {
+    await db.update(passwordResetRequests).set({ verifiedAt: new Date(), consumedAt: new Date(), updatedAt: new Date() }).where(eq(passwordResetRequests.id, request.id));
+    await telegramSendMessage(chatId, "Не удалось продолжить восстановление. Проверьте номер на странице входа или обратитесь к администратору.", { remove_keyboard: true });
+    return true;
   }
 
   const resetToken = token();
-  const verified = await db.update(passwordResetRequests).set({
-    resetTokenHash: digest(resetToken),
-    verifiedAt: new Date(),
-    updatedAt: new Date(),
-  }).where(and(eq(passwordResetRequests.id, request.id), isNull(passwordResetRequests.verifiedAt))).returning({ id: passwordResetRequests.id });
-  if (!verified.length) throw new PasswordResetError("Код уже использован");
-  return { resetToken };
+  await db.update(passwordResetRequests).set({ resetTokenHash: digest(resetToken), verifiedAt: new Date(), updatedAt: new Date() }).where(eq(passwordResetRequests.id, request.id));
+  const origin = (process.env.MEMBERS_APP_ORIGIN?.trim() || "https://app.theboard.kz").replace(/\/$/, "");
+  const resetUrl = `${origin}/reset-password/${resetToken}`;
+  await telegramSendMessage(chatId, "Номер подтверждён. Нажмите кнопку, чтобы установить новый пароль.", {
+    inline_keyboard: [[{ text: "Установить новый пароль", url: resetUrl }]],
+  });
+  return true;
 }
 
 export async function getPasswordResetStatus(rawResetToken: string) {
