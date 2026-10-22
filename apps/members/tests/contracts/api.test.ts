@@ -165,4 +165,17 @@ describe("contracts HTTP boundary", () => {
     });
     expect((await webhook({}, "wrong-secret")).status).toBe(403);
   });
+
+  it("accepts a webhook secret derived from the bot token", async () => {
+    vi.stubEnv("TELEGRAM_BOT_TOKEN", "123456:test-token");
+    vi.stubEnv("TELEGRAM_WEBHOOK_SECRET", "different-configured-secret");
+    const { createHash } = await import("node:crypto");
+    const derived = createHash("sha256").update("telegram-webhook:123456:test-token").digest("hex");
+    const response = await POST_TELEGRAM(new NextRequest("http://localhost:3001/api/telegram/contracts", {
+      method: "POST",
+      headers: { "x-telegram-bot-api-secret-token": derived },
+      body: "{}",
+    }));
+    expect(response.status).toBe(200);
+  });
 });
