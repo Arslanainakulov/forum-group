@@ -1,0 +1,273 @@
+/* БЕСЕДА — фирменный стиль. Один файл: шрифты, токены, базовая типографика, блоки.
+   Подключается первым: <link rel="stylesheet" href="brand.css">
+   Пути к шрифтам — относительные, папку fonts/ держать рядом с этим файлом. */
+
+/* ---------- Шрифты ---------- */
+
+@font-face {
+  font-family: 'Bitter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('fonts/bitter-cyrillic-400-normal.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Bitter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('fonts/bitter-latin-400-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2122, U+2212, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Bitter';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('fonts/bitter-cyrillic-400-italic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Bitter';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('fonts/bitter-latin-400-italic.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2122, U+2212, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Bitter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('fonts/bitter-cyrillic-600-normal.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Bitter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('fonts/bitter-latin-600-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2122, U+2212, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Bitter';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('fonts/bitter-cyrillic-800-normal.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Bitter';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('fonts/bitter-latin-800-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2122, U+2212, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Onest';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('fonts/onest-cyrillic-400-normal.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Onest';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('fonts/onest-latin-400-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2122, U+2212, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Onest';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('fonts/onest-cyrillic-500-normal.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Onest';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('fonts/onest-latin-500-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2122, U+2212, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Onest';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('fonts/onest-cyrillic-700-normal.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Onest';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('fonts/onest-latin-700-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2122, U+2212, U+FEFF, U+FFFD;
+}
+
+/* ---------- Токены ---------- */
+
+:root {
+  /* Цвет. Больше трёх цветов в макете не бывает: песок, кипарис, глина. */
+  --bes-sand: #F0EDE4;         /* основной фон */
+  --bes-sand-2: #D5DFD9;       /* кипарис 14 % — плашки, развороты */
+  --bes-cypress: #004741;      /* текст, фирменный тёмный фон */
+  --bes-cypress-2: #06685E;    /* ссылки, второй уровень, знак */
+  --bes-ink: #002E2A;          /* текст на светлом, когда нужен максимум */
+  --bes-clay: #C9603C;         /* акцент: заливка, точка, метка */
+  --bes-clay-deep: #A64B2E;    /* акцент в тексте и в почте */
+  --bes-muted: #42504B;        /* второстепенный текст */
+  --bes-rule: #D6D2C6;         /* линейки и рамки на песке */
+  --bes-on-dark: #AFC7C2;      /* второстепенный текст на кипарисе */
+
+  /* Шрифты */
+  --bes-display: 'Bitter', Georgia, 'Times New Roman', serif;
+  --bes-text: 'Onest', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Типографическая шкала */
+  --bes-h1: 54px;
+  --bes-h2: 34px;
+  --bes-h3: 23px;
+  --bes-body: 17px;
+  --bes-small: 13px;
+  --bes-caps: 11px;
+
+  --bes-leading-text: 1.85;    /* воздух — часть смысла */
+  --bes-leading-head: 1.22;
+  --bes-measure: 70ch;         /* длина строки: не больше 70–75 знаков */
+
+  /* Шаг сетки */
+  --bes-unit: 8px;
+  --bes-gap: 24px;
+  --bes-section: 96px;
+
+  /* Логотип: охранное поле = 2 модуля = 0.16 высоты знака */
+  --bes-logo-clear: 0.16;
+}
+
+/* ---------- База ---------- */
+
+body.bes {
+  margin: 0;
+  background: var(--bes-sand);
+  color: var(--bes-ink);
+  font-family: var(--bes-text);
+  font-size: var(--bes-body);
+  line-height: var(--bes-leading-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+.bes h1, .bes h2, .bes h3 {
+  font-family: var(--bes-display);
+  font-weight: 800;
+  line-height: var(--bes-leading-head);
+  letter-spacing: -0.02em;
+  color: var(--bes-cypress);
+  margin: 0;
+  text-wrap: balance;
+}
+.bes h1 { font-size: var(--bes-h1); }
+.bes h2 { font-size: var(--bes-h2); }
+.bes h3 { font-size: var(--bes-h3); }
+
+.bes p { margin: 0 0 1.1em; max-width: var(--bes-measure); text-align: left; }
+.bes p:last-child { margin-bottom: 0; }
+.bes strong { font-weight: 600; }   /* не больше одного-двух слов в абзаце */
+.bes a { color: var(--bes-clay-deep); text-underline-offset: 3px; }
+.bes a:hover { color: var(--bes-cypress); }
+
+/* Строка-смысл и цитаты */
+.bes-epigraph {
+  font-family: var(--bes-display);
+  font-style: italic;
+  font-size: var(--bes-h3);
+  line-height: 1.5;
+  color: var(--bes-cypress-2);
+  max-width: 24ch;
+  margin: 0;
+}
+
+/* Надпись капсом — только короткая */
+.bes-caps {
+  font-size: var(--bes-caps);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--bes-muted);
+}
+
+/* ---------- Логотип ---------- */
+
+.bes-logo { display: inline-flex; align-items: baseline; }
+.bes-logo__word {
+  font-family: var(--bes-display);
+  font-weight: 800;
+  letter-spacing: 0.17em;   /* компактная версия — 0.10em */
+  color: var(--bes-cypress);
+  line-height: 1;
+}
+.bes-logo__dot {
+  width: 0.24em; height: 0.24em;   /* em считается от размера надписи */
+  background: var(--bes-clay);
+  margin-left: -0.05em;
+  flex: none;
+}
+.bes-logo--invert .bes-logo__word { color: var(--bes-sand); }
+.bes-logo--mono .bes-logo__word,
+.bes-logo--mono .bes-logo__dot { color: var(--bes-ink); background: var(--bes-ink); }
+
+/* ---------- Блоки ---------- */
+
+.bes-dark { background: var(--bes-cypress); color: var(--bes-sand); }
+.bes-dark h1, .bes-dark h2, .bes-dark h3 { color: var(--bes-sand); }
+.bes-dark p { color: var(--bes-on-dark); }
+.bes-dark a { color: var(--bes-clay); }
+
+.bes-rule { height: 1px; background: var(--bes-rule); border: 0; margin: 0; }
+.bes-accent-rule { height: 6px; width: 120px; background: var(--bes-clay); }
+
+.bes-tag {           /* плашка-метка: одна на макет.
+                        Фон — тёмная глина: песок на ней даёт 4,8:1, на светлой глине было бы 3,4:1. */
+  display: inline-block;
+  background: var(--bes-clay-deep);
+  color: var(--bes-sand);
+  padding: 13px 20px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.bes-tag--quiet { background: transparent; color: var(--bes-clay-deep); padding-left: 0; }
+
+.bes-mark { display: block; }   /* знак из двух дуг, см. logo/ */
+
+.bes-pattern {
+  background-image: url('logo/pattern-tile.svg');
+  background-repeat: repeat;
+  background-size: 118px 118px;
+}
+
+/* ---------- Печать ---------- */
+
+@media print {
+  @page { size: A4; margin: 18mm 20mm; }
+  body.bes { background: #fff; font-size: 11pt; line-height: 1.7; }
+  .bes h1 { font-size: 28pt; }
+  .bes h2 { font-size: 18pt; }
+  .bes h3 { font-size: 13pt; }
+  .bes-no-print { display: none !important; }
+  .bes-page-break { break-before: page; }
+  .bes-dark { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
