@@ -40,17 +40,23 @@ const pageStyles = `
   }
   .nav-write::before { display: none; }
   .nav-write.is-visible { opacity: 1; pointer-events: auto; }
-  @media (max-width: 768px) { .nav-write { display: none; } }
+  @media (max-width: 768px) { .nav-write.cta-whatsapp { display: none; } }
 
-  .hero { min-height: 78vh; display: flex; flex-direction: column; justify-content: center; padding-block: 88px 112px; }
+  .hero { position: relative; overflow: hidden; min-height: 78vh; display: flex; flex-direction: column; justify-content: center; padding-block: 88px 112px; }
+  .hero > .wrap { position: relative; z-index: 1; }
+  .hero-chairs { position: absolute; top: 50%; right: -8%; transform: translateY(-50%); width: min(60vw, 620px); height: auto; color: var(--bes-cypress); opacity: 0.1; pointer-events: none; z-index: 0; }
   .hero h1 { font-size: clamp(34px, 5.4vw, 60px); max-width: 16ch; }
   .hero .bes-lead-quote { display: block; margin-top: 18px; font-family: var(--bes-display); font-style: italic; font-weight: 600; font-size: clamp(18px, 2.2vw, 21px); color: var(--bes-cypress-2); }
   .hero p.lead { font-size: clamp(17px, 2vw, 21px); margin-top: 28px; max-width: 48ch; color: var(--bes-muted); }
   .hero .bes-accent-rule { margin: 36px 0 32px; }
   .hero-anchor { margin-top: 44px; font-size: var(--bes-small); color: var(--bes-cypress); opacity: 0.65; max-width: 48ch; }
+  @media (max-width: 900px) { .hero-chairs { opacity: 0.08; width: 85vw; right: -22%; } }
+  @media (max-width: 640px) { .hero-chairs { display: none; } }
 
   .band { background: var(--bes-cypress); color: var(--bes-sand); padding: 96px 0; }
   .band .bes-epigraph { color: var(--bes-clay); font-size: clamp(24px, 3.4vw, 38px); max-width: 20ch; }
+  .band .bes-epigraph--quote { font-style: italic; font-weight: 500; font-size: clamp(19px, 2.3vw, 27px); max-width: 58ch; line-height: 1.5; }
+  .band .cite { display: block; margin-top: 24px; font-family: var(--bes-text); font-size: var(--bes-small); letter-spacing: 0.08em; text-transform: uppercase; color: var(--bes-sand); opacity: 0.6; }
 
   .cols { display: flex; flex-wrap: wrap; gap: 48px; }
   .cols > .col-head { flex: 1 1 260px; }
@@ -60,7 +66,8 @@ const pageStyles = `
   .sec.bg-alt { background: var(--bes-sand-3); }
   .sec .kicker { margin-bottom: 14px; }
 
-  .facts-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; margin-top: 48px; }
+  .facts-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 48px; }
+  .fact { padding: 28px 24px; border: 1px solid var(--bes-rule); border-radius: 4px; }
   .fact b { display: block; font-family: var(--bes-display); font-weight: 800; font-size: 46px; color: var(--bes-cypress); line-height: 1; }
   .fact span { display: block; margin-top: 10px; font-size: var(--bes-small); color: var(--bes-ink); }
 
@@ -83,11 +90,17 @@ const pageStyles = `
   .refs-strip { background: var(--bes-sand-2); padding: 88px 0; }
   .refs-strip .kicker { margin-bottom: 14px; }
   .refs-strip h2 { margin-bottom: 40px; }
-  .refs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 28px; }
-  .refs-grid figure { margin: 0; }
-  .refs-grid img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; border-radius: 3px; filter: grayscale(1) contrast(1.08); transition: filter .35s ease; }
-  .refs-grid figure:hover img { filter: grayscale(0); }
-  .refs-grid figcaption { margin-top: 12px; font-size: var(--bes-small); color: var(--bes-cypress); opacity: .65; }
+  .refs-list { margin: 0; padding: 0; list-style: none; max-width: var(--bes-measure); }
+  .refs-list li { display: flex; gap: 32px; padding: 32px 0; border-top: 1px solid var(--bes-rule); align-items: flex-start; }
+  .refs-list li:last-child { border-bottom: 1px solid var(--bes-rule); }
+  .refs-list img { width: 200px; flex: none; aspect-ratio: 16/9; object-fit: cover; display: block; border-radius: 3px; filter: grayscale(1) contrast(1.08); transition: filter .35s ease; }
+  .refs-list li:hover img { filter: grayscale(0); }
+  .refs-list .item-title { display: block; font-family: var(--bes-display); font-weight: 700; color: var(--bes-cypress); margin-bottom: 10px; font-size: 18px; }
+  .refs-list p { margin: 0; }
+  @media (max-width: 640px) {
+    .refs-list li { flex-direction: column; gap: 16px; }
+    .refs-list img { width: 100%; }
+  }
 
   .quotes { margin: 40px 0 0; display: flex; flex-direction: column; gap: 36px; max-width: var(--bes-measure); }
   .quotes q { display: block; font-family: var(--bes-display); font-style: italic; font-weight: 600; font-size: clamp(19px, 2.2vw, 23px); color: var(--bes-cypress); margin-bottom: 8px; quotes: none; }
