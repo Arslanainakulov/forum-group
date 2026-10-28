@@ -1,489 +1,506 @@
-  <div class="nav-sticky">
-    <div class="wrap">
-      <nav class="nav">
-        <a href="#top" style="text-decoration: none" class="bes-logo">
-          <span class="bes-logo__word" style="font-size: 19px">БЕСЕДА</span><span class="bes-logo__dot"></span>
-        </a>
-        <span style="display: flex; align-items: center; gap: 24px">
-          <a class="nav-write cta-whatsapp" href="#" target="_blank" rel="noopener">Написать</a>
-          <a class="bes-tag bes-tag--quiet" href="#vhod">Вход только через разговор</a>
-        </span>
-      </nav>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>БЕСЕДА — закрытый круг на год. Астана, 2026</title>
+<meta name="description" content="Закрытый круг на год для 10–12 человек. Раз в месяц, два дня, одна комната. Говорить с другим, чтобы услышать себя.">
+<meta property="og:title" content="БЕСЕДА — закрытый круг на год">
+<meta property="og:description" content="Говорить с другим. Услышать себя. Астана, 2026.">
+<link rel="icon" href="logo/beseda-znak-temnyy.svg">
+<meta name="theme-color" content="#004741">
+<link rel="stylesheet" href="brand.css">
+<style>
+  *{box-sizing:border-box}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 32px}
+  img{display:block;max-width:100%}
+
+  /* ---- nav ---- */
+  .nav{position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:28px 32px;max-width:1120px;margin:0 auto}
+  .nav img{height:30px;width:auto}
+  .nav .bes-tag--quiet{font-size:11px}
+
+  /* ---- hero ---- */
+  .hero{position:relative;overflow:hidden;background:var(--bes-cypress);color:var(--bes-sand);margin-top:-86px;padding-top:86px}
+  .hero-bg{position:absolute;inset:0;z-index:0}
+  .hero-bg img{width:100%;height:100%;object-fit:cover;opacity:.34}
+  .hero-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,71,65,.55) 0%,rgba(0,71,65,.88) 68%,var(--bes-cypress) 100%)}
+  .hero-in{position:relative;z-index:1;padding:96px 0 72px}
+  .hero-in .bes-caps{color:var(--bes-on-dark)}
+  .hero h1{color:var(--bes-sand);font-size:64px;max-width:16ch;margin:22px 0 26px}
+  .hero p.lede{color:var(--bes-on-dark);font-size:19px;max-width:46ch}
+  .hero-cta{margin-top:36px;display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+  .btn{display:inline-block;background:var(--bes-clay);color:var(--bes-cypress);padding:16px 28px;font-weight:700;font-size:14px;letter-spacing:.04em;text-decoration:none}
+  .btn:hover{background:var(--bes-sand)}
+  .hero-meta{color:var(--bes-on-dark);font-size:14px}
+  .stats{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid rgba(175,199,194,.25);margin-top:64px}
+  .stat{padding:26px 0 6px;border-right:1px solid rgba(175,199,194,.25)}
+  .stat:last-child{border-right:0}
+  .stat b{display:block;font-family:var(--bes-display);font-size:38px;color:var(--bes-sand);line-height:1}
+  .stat span{color:var(--bes-on-dark);font-size:13px}
+
+  /* ---- epigraph band ---- */
+  .band-epi{background:var(--bes-sand-2);padding:64px 0;text-align:center}
+  .band-epi .bes-epigraph{margin:0 auto;max-width:28ch}
+
+  /* ---- films ---- */
+  .sec{padding:var(--bes-section) 0}
+  .sec-head{max-width:58ch;margin-bottom:48px}
+  .films{display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
+  .film-card{position:relative;aspect-ratio:3/4;overflow:hidden;background:var(--bes-ink)}
+  .film-card img{width:100%;height:100%;object-fit:cover;filter:grayscale(.15) contrast(1.05)}
+  .film-card span{position:absolute;left:0;right:0;bottom:0;padding:14px;color:#fff;font-size:12px;line-height:1.4;background:linear-gradient(180deg,transparent,rgba(0,20,18,.88) 62%)}
+  .film-card b{display:block;font-family:var(--bes-display);font-size:13px;margin-bottom:3px}
+
+  /* ---- punchy dark ---- */
+  .punchy{background:var(--bes-ink);color:var(--bes-sand);padding:88px 0;text-align:center}
+  .punchy .lines{font-family:var(--bes-display);font-weight:800;font-size:44px;line-height:1.18}
+  .punchy .lines em{color:var(--bes-clay);font-style:normal}
+  .punchy p{color:var(--bes-on-dark);margin:26px auto 0;max-width:46ch;text-align:center}
+
+  /* ---- 2x2 grid ---- */
+  .grid4{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+  .vibe-card{position:relative;min-height:280px;display:flex;align-items:flex-end;overflow:hidden}
+  .vibe-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+  .vibe-card::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,46,42,.05),rgba(0,46,42,.86));z-index:0}
+  .vibe-card.clay::after{background:linear-gradient(180deg,rgba(166,75,46,.15),rgba(166,75,46,.9))}
+  .vibe-card b{position:relative;z-index:1;color:#fff;font-family:var(--bes-display);font-size:21px;font-weight:800;padding:28px;line-height:1.3}
+  .vibe-num{position:relative;z-index:1;color:var(--bes-clay);font-size:13px;font-weight:700;padding:28px 28px 0}
+  .vibe-card.clay .vibe-num{color:var(--bes-sand)}
+
+  /* ---- quote cards ---- */
+  .cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--bes-gap)}
+  .qcard{border-top:3px solid var(--bes-clay);padding-top:20px}
+  .qcard q{display:block;font-family:var(--bes-display);font-style:italic;font-size:22px;color:var(--bes-cypress);margin:0 0 14px;line-height:1.35}
+  .qcard p{color:var(--bes-muted);font-size:15px}
+
+  /* ---- weekend ---- */
+  .weekend{display:grid;grid-template-columns:1.1fr 1fr;gap:56px;align-items:start}
+  .day{padding-left:22px;border-left:3px solid var(--bes-rule)}
+  .day.sun{border-color:var(--bes-clay)}
+  .day .bes-caps{display:block;margin-bottom:8px}
+  .day ul{margin:14px 0 0;padding:0;list-style:none}
+  .day li{position:relative;padding-left:18px;margin-bottom:10px;color:var(--bes-muted);font-size:15px}
+  .day li::before{content:"";position:absolute;left:0;top:9px;width:6px;height:6px;background:var(--bes-clay);border-radius:50%}
+  .weekend-img{position:relative;border-radius:2px;overflow:hidden}
+  .weekend-img img{width:100%;height:100%;object-fit:cover}
+  .observe{margin-top:28px;background:var(--bes-sand-2);padding:22px 26px;font-family:var(--bes-display);font-style:italic;color:var(--bes-cypress-2);font-size:16px}
+
+  /* ---- pull quote ---- */
+  .pull-quote{padding:56px 0;border-top:1px solid var(--bes-rule);border-bottom:1px solid var(--bes-rule)}
+  .pull-quote .wrap{max-width:700px}
+  .pull-quote p{font-family:var(--bes-display);font-style:italic;font-size:23px;line-height:1.5;color:var(--bes-cypress-2);margin:0 0 14px}
+  .pull-quote cite{display:block;font-style:normal}
+
+  /* ---- work grid ---- */
+  .band-work{background:var(--bes-sand-2)}
+  .work-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--bes-gap)}
+  .work-card{background:#fff;border:1px solid var(--bes-rule);padding:26px 22px}
+  .work-card b{display:block;font-family:var(--bes-display);font-size:16px;color:var(--bes-cypress);margin-bottom:10px;line-height:1.3}
+  .work-card p{color:var(--bes-muted);font-size:14px;margin:0}
+
+  /* ---- talk table ---- */
+  .talk{width:100%;border-collapse:collapse;font-size:14px}
+  .talk th{text-align:left;padding:10px 18px 14px 0;color:var(--bes-muted);font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;border-bottom:1px solid var(--bes-rule)}
+  .talk td{padding:16px 18px 16px 0;border-bottom:1px solid var(--bes-rule);vertical-align:top}
+  .talk td.principle{font-weight:600;color:var(--bes-cypress);width:22%}
+  .talk td.yes{color:var(--bes-ink)}
+  .talk td.yes::before{content:"✓ ";color:var(--bes-cypress-2);font-weight:700}
+  .talk td.no{color:var(--bes-muted)}
+  .talk td.no::before{content:"✕ ";color:var(--bes-clay-deep);font-weight:700}
+
+  /* ---- three rules ---- */
+  .rules3{background:var(--bes-cypress);color:var(--bes-sand);padding:var(--bes-section) 0}
+  .rules3-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:48px}
+  .rules3 .rnum{font-family:var(--bes-display);font-size:13px;color:var(--bes-clay);letter-spacing:.1em}
+  .rules3 h3{color:var(--bes-sand);margin-top:14px;font-size:21px}
+
+  /* ---- values ---- */
+  .values-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:28px 40px}
+  .value{border-bottom:1px solid var(--bes-rule);padding-bottom:22px}
+  .value h3{font-size:17px;margin-bottom:12px}
+  .value .row{display:flex;gap:10px;font-size:14px;margin-bottom:6px}
+  .value .row b{flex:none;width:76px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-weight:700}
+  .value .row.ok b{color:var(--bes-cypress-2)}
+  .value .row.bad b{color:var(--bes-clay-deep)}
+  .value .row span{color:var(--bes-muted)}
+
+  /* ---- filter2 ---- */
+  .filter2{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+  .filter-col{padding:48px 44px}
+  .filter-col.light{background:var(--bes-sand-2)}
+  .filter-col.dark{background:var(--bes-ink);color:var(--bes-sand)}
+  .filter-col.dark h2{color:var(--bes-sand)}
+  .filter-col ul{margin:20px 0 0;padding:0;list-style:none}
+  .filter-col li{position:relative;padding-left:22px;margin-bottom:12px;font-size:15px}
+  .filter-col.light li{color:var(--bes-ink)}
+  .filter-col.dark li{color:var(--bes-on-dark)}
+  .filter-col li::before{content:"—";position:absolute;left:0;color:var(--bes-clay)}
+  .callout-clay{margin-top:26px;background:var(--bes-clay-deep);color:var(--bes-sand);padding:18px 20px;font-size:14px;line-height:1.6}
+
+  /* ---- leader ---- */
+  .leader{display:grid;grid-template-columns:260px 1fr;gap:48px;align-items:start}
+  .leader-img{position:relative;aspect-ratio:3/4;overflow:hidden}
+  .leader-img img{width:100%;height:100%;object-fit:cover}
+  .leader-does{margin:24px 0 0;padding:0;list-style:none}
+  .leader-does li{padding:12px 0;border-top:1px solid var(--bes-rule);font-size:15px;color:var(--bes-ink)}
+  .leader-does b{color:var(--bes-cypress);font-weight:600}
+
+  /* ---- format ---- */
+  .format-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;background:var(--bes-rule);margin-bottom:40px}
+  .format-item{background:#fff;padding:24px 20px}
+  .format-item b{display:block;font-family:var(--bes-display);font-size:15px;color:var(--bes-cypress);margin-bottom:6px}
+  .format-item span{font-size:13px;color:var(--bes-muted)}
+  .schedule-strip{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:56px}
+  .chip{border:1px solid var(--bes-rule);padding:8px 14px;font-size:12px;color:var(--bes-muted);white-space:nowrap}
+  .chip.first{background:var(--bes-clay);color:#fff;border-color:var(--bes-clay);font-weight:700}
+  .chip.is-past{opacity:.45}
+  .money{display:grid;grid-template-columns:200px 1fr;gap:40px;align-items:start;padding:40px 0;border-top:1px solid var(--bes-rule);border-bottom:1px solid var(--bes-rule);margin-bottom:56px}
+  .money b{font-family:var(--bes-display);font-size:44px;color:var(--bes-cypress);display:block;line-height:1}
+  .money span{color:var(--bes-muted);font-size:13px}
+  .money ul{margin:0;padding:0;list-style:none;font-size:14px;color:var(--bes-muted)}
+  .money li{margin-bottom:8px;padding-left:16px;position:relative}
+  .money li::before{content:"·";position:absolute;left:0;color:var(--bes-clay)}
+  .entry3{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--bes-gap);margin-bottom:40px}
+  .entry-card{border:1px solid var(--bes-rule);padding:24px}
+  .entry-card b{display:block;color:var(--bes-cypress);font-family:var(--bes-display);font-size:16px;margin-bottom:10px}
+  .entry-card p{font-size:14px;color:var(--bes-muted);margin:0}
+  .cta-final{text-align:center;padding:72px 0;background:var(--bes-sand-2)}
+  .cta-final h2{max-width:20ch;margin:0 auto 24px}
+
+  /* ---- footer ---- */
+  .foot{padding:56px 0 48px}
+  .foot-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px}
+  .foot img{height:26px;width:auto}
+  .foot a{color:var(--bes-on-dark)}
+  .foot .bes-caps{color:var(--bes-on-dark)}
+
+  /* ---- reveal ---- */
+  .reveal{opacity:0;transform:translateY(16px);transition:opacity .6s ease,transform .6s ease}
+  .reveal.is-visible{opacity:1;transform:none}
+
+  @media (max-width:860px){
+    .hero h1{font-size:44px}
+    .stats{grid-template-columns:1fr}
+    .stat{border-right:0;border-bottom:1px solid rgba(175,199,194,.25)}
+    .films{grid-template-columns:repeat(3,1fr)}
+    .grid4{grid-template-columns:1fr}
+    .cards3,.work-grid,.rules3-grid,.values-grid,.entry3,.format-grid{grid-template-columns:1fr}
+    .weekend{grid-template-columns:1fr}
+    .weekend-img{order:-1;aspect-ratio:16/9}
+    .filter2{grid-template-columns:1fr}
+    .leader{grid-template-columns:1fr}
+    .leader-img{max-width:220px}
+    .money{grid-template-columns:1fr;gap:16px}
+    .talk{font-size:13px}
+    .talk th:nth-child(3),.talk td:nth-child(3){display:none}
+  }
+  @media (max-width:600px){
+    .wrap{padding:0 20px}
+    .nav{padding:20px}
+    .hero h1{font-size:34px}
+    .punchy .lines{font-size:30px}
+    .films{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body class="bes">
+
+<nav class="nav">
+  <img src="logo/final-logo.svg" alt="БЕСЕДА" style="filter:brightness(0) invert(1)">
+  <a class="bes-tag bes-tag--quiet" href="#entry" style="color:var(--bes-clay)">Вход только через разговор →</a>
+</nav>
+
+<header class="hero">
+  <div class="hero-bg"><img src="Beseda-all-images/14-people-circle.jpg" alt=""></div>
+  <div class="wrap hero-in">
+    <span class="bes-caps">Закрытый круг на год · Астана, 2026</span>
+    <h1>Говорить с другим.<br>Услышать себя.</h1>
+    <p class="lede">Десять-двенадцать человек встречаются раз в месяц, чтобы увидеть себя в глазах других — не в теории, а в разговоре, который происходит прямо здесь, в комнате.</p>
+    <div class="hero-cta">
+      <a class="btn cta-whatsapp" href="#">Поговорить о входе</a>
+      <span class="hero-meta">Первый модуль — 7–8 ноября 2026</span>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>10–12</b><span>человек в круге</span></div>
+      <div class="stat"><b>12</b><span>модулей за год</span></div>
+      <div class="stat"><b>1</b><span>комната весь год</span></div>
     </div>
   </div>
+</header>
 
-  <!-- Имя и обещание -->
-  <header class="hero" id="top">
-    <svg class="hero-chairs" viewBox="0 0 600 600" aria-hidden="true" focusable="false">
-      <defs>
-        <g id="bes-chair">
-          <rect x="-9" y="-9" width="18" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2"></rect>
-          <line x1="-9" y1="-9" x2="9" y2="-9" stroke="currentColor" stroke-width="4" stroke-linecap="round"></line>
-        </g>
-      </defs>
-      <circle cx="300" cy="300" r="220" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2 10" opacity="0.6"></circle>
-      <use href="#bes-chair" xlink:href="#bes-chair" transform="translate(520,300) rotate(90)"></use>
-      <use href="#bes-chair" xlink:href="#bes-chair" transform="translate(490.5,410) rotate(120)"></use>
-      <use href="#bes-chair" xlink:href="#bes-chair" transform="translate(410,490.5) rotate(150)"></use>
-      <use href="#bes-chair" xlink:href="#bes-chair" transform="translate(300,520) rotate(180)"></use>
-      <use href="#bes-chair" xlink:href="#bes-chair" transform="translate(190,490.5) rotate(210)"></use>
-      <use href="#bes-chair" xlink:href="#bes-chair" transform="translate(109.5,410) rotate(240)"></use>
-      <use href="#bes-chair" xlink:href="#bes-chair" transform="translate(80,300) rotate(270)"></use>
-      <use href="#bes-chair" xlink:href="#bes-chair" transform="translate(109.5,190) rotate(300)"></use>
-      <use href="#bes-chair" xlink:href="#bes-chair" transform="translate(190,109.5) rotate(330)"></use>
-      <use href="#bes-chair" xlink:href="#bes-chair" transform="translate(300,80) rotate(0)"></use>
-      <use href="#bes-chair" xlink:href="#bes-chair" transform="translate(410,109.5) rotate(30)"></use>
-      <use href="#bes-chair" xlink:href="#bes-chair" transform="translate(490.5,190) rotate(60)"></use>
-    </svg>
-    <div class="wrap">
-      <h1>Говорить с другим. Услышать себя.</h1>
-      <span class="bes-lead-quote">«Я живу функцией, а не собой.»</span>
-      <div class="bes-accent-rule"></div>
-      <p class="lead">Закрытый круг из десяти-двенадцати человек, который собирается раз в месяц на два полных дня и работает с тем, что происходит с его участниками сейчас.</p>
-      <p style="margin-top: 36px"><a class="bes-tag cta-whatsapp" href="#" target="_blank" rel="noopener">Написать Арслану</a></p>
-      <p class="hero-anchor">Астана. Год, двенадцать модулей. Первый — 7–8 ноября 2026.</p>
+<div class="band-epi">
+  <p class="bes-epigraph">Чем выше уровень разговора, тем выше уровень жизни.</p>
+</div>
+
+<section class="sec reveal">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="bes-caps">01 · Узнаваемый круг</span>
+      <h2>Такой разговор уже показывали десятки раз</h2>
     </div>
-  </header>
+  </div>
+  <div class="films">
+    <div class="film-card"><img src="images/references/twelve.jpg" alt="Двенадцать"><span><b>«Двенадцать»</b>Один зал, и ничего не решить, не говоря друг с другом.</span></div>
+    <div class="film-card"><img src="images/references/angry-men.jpg" alt="12 разгневанных мужчин"><span><b>12 Angry Men</b>Голос каждого меняет решение всех остальных.</span></div>
+    <div class="film-card"><img src="images/references/fight-club.jpg" alt="Бойцовский клуб"><span><b>Fight Club</b>Круг, где снимают маски, которые носят снаружи.</span></div>
+    <div class="film-card"><img src="images/references/friends.jpg" alt="Друзья"><span><b>Friends</b>Диван, на котором говорят не о пустяках.</span></div>
+    <div class="film-card"><img src="images/references/oceans-eleven.jpg" alt="Одиннадцать друзей Оушена"><span><b>Ocean's Eleven</b>Команда держится не на плане, а на доверии друг к другу.</span></div>
+  </div>
+</section>
 
-  <!-- Строка-смысл -->
-  <section class="band">
-    <div class="wrap">
-      <p class="bes-epigraph bes-epigraph--quote">«Аутентичное слушание — это слушание другого человека, при котором вы откладываете в сторону собственные позиции, взгляды, мнения, объяснения, рационализации, оправдания, суждения, значимые для вас истории и всё, за что вы держитесь и что может помешать вам по-настоящему его услышать.»</p>
-      <span class="cite">— Вернер Эрхард</span>
+<div class="punchy reveal">
+  <div class="wrap">
+    <p class="lines">Не обучение.<br>Не тренинг.<br><em>Не разбор задач.</em></p>
+    <p>Здесь нет темы, которую проходят, и нет человека, который знает правильный ответ за других.</p>
+  </div>
+</div>
+
+<section class="sec reveal">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="bes-caps">02 · Почему круг, а не разговор один на один</span>
+      <h2>Человек не видит себя сам — он видит свою версию себя</h2>
+      <p>Один собеседник с этой версией легко согласится. Круг из десяти — не согласится весь: на тебя одновременно откликается десяток разных людей, и их отклики не совпадают с тем, что ты о себе думаешь.</p>
     </div>
-  </section>
+  </div>
+  <div class="grid4">
+    <div class="vibe-card"><img src="Beseda-all-images/02-couple-sand.jpg" alt=""><span class="vibe-num">01</span><b>Ты видишь себя в чужих глазах</b></div>
+    <div class="vibe-card"><img src="Beseda-all-images/13-koi.jpg" alt=""><span class="vibe-num">02</span><b>Твой сценарий повторяется прямо здесь</b></div>
+    <div class="vibe-card"><img src="Beseda-all-images/16-bay.jpg" alt=""><span class="vibe-num">03</span><b>Разногласие не заканчивается разрывом</b></div>
+    <div class="vibe-card clay"><img src="Beseda-all-images/27-hands.jpg" alt=""><span class="vibe-num">04</span><b>Ты узнаёшь себя в другом</b></div>
+  </div>
+</section>
 
-  <!-- Что это -->
-  <section class="wrap sec reveal">
-    <div class="cols">
-      <div class="col-head">
-        <p class="bes-caps kicker">Что это</p>
-        <h2>Что это</h2>
-      </div>
-      <div class="col-body">
-        <p>Закрытый круг из десяти-двенадцати человек, который собирается раз в месяц на два полных дня и работает с тем, что происходит с его участниками сейчас — с их способами быть с собой и с другими людьми.</p>
-        <p>Год, двенадцать модулей, одна и та же комната. Костяк складывается на первых модулях и дальше идёт вместе: люди входят в один состав и проживают весь путь отношений друг с другом — от первой встречи до того, что сложится между ними за год. Состав при этом не заморожен: если место освобождается, в круг может войти новый человек.</p>
-        <p><strong>Это не обучение, не тренинг и не разбор задач.</strong> Здесь нет темы, которую проходят, и нет человека, который знает за других.</p>
-      </div>
+<section class="sec reveal">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="bes-caps">03 · С чем сюда приходят</span>
+      <h2>Три фразы, которые слышны чаще остальных</h2>
     </div>
-    <div class="facts-row">
-      <div class="fact"><b>10–12</b><span>человек в круге</span></div>
-      <div class="fact"><b>12</b><span>модулей за год</span></div>
-      <div class="fact"><b>2</b><span>полных дня каждый месяц</span></div>
+    <div class="cards3">
+      <div class="qcard"><q>«Я живу функцией, а не собой»</q><p>Роль выполняется исправно, а что чувствует человек внутри роли — непонятно даже ему самому.</p></div>
+      <div class="qcard"><q>«Одно и то же повторяется»</q><p>Разные люди, разные обстоятельства — а результат раз за разом один и тот же.</p></div>
+      <div class="qcard"><q>«Я не чувствую, чего хочу»</q><p>Решения принимаются головой, потому что контакт с собственным желанием давно потерян.</p></div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <!-- Почему круг -->
-  <section class="wrap sec bg-alt reveal">
-    <div class="cols">
-      <div class="col-head">
-        <p class="bes-caps kicker">Почему именно круг</p>
-        <h2>Почему круг, а не разговор один на один</h2>
-      </div>
-      <div class="col-body">
-        <p>Человек не видит себя сам. Он видит свою версию себя — ту, которую носит годами и считает собой.</p>
-        <p>В круге эта версия перестаёт работать. Не потому, что её кто-то разоблачает, а потому что на тебя одновременно откликается десяток разных людей — и их отклики не совпадают с тем, что ты о себе думаешь.</p>
-      </div>
+<section class="sec reveal">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="bes-caps">04 · Как проходят два дня</span>
+      <h2>Внутрь, затем наружу</h2>
     </div>
-
-    <ul class="numbered">
-      <li>
-        <b>01</b>
-        <div>
-          <span class="item-title">Ты видишь себя в чужих глазах.</span>
-          <p>Каждый в круге реагирует на тебя по-своему. То, что совпало у большинства, — это уже не чьё-то мнение, а то, что ты делаешь.</p>
-        </div>
-      </li>
-      <li>
-        <b>02</b>
-        <div>
-          <span class="item-title">Твой сценарий повторяется прямо здесь.</span>
-          <p>То, как человек выстраивает отношения в жизни, он воспроизводит и в круге — за первые же модули. Не надо вспоминать и пересказывать, как оно бывает: оно происходит в комнате, и его можно рассмотреть, пока оно живое.</p>
-        </div>
-      </li>
-      <li>
-        <b>03</b>
-        <div>
-          <span class="item-title">Разногласие не заканчивается разрывом.</span>
-          <p>В круге можно злиться, не соглашаться, говорить неприятное — и остаться в отношениях. Для многих это и оказывается главным новым опытом за год.</p>
-        </div>
-      </li>
-      <li>
-        <b>04</b>
-        <div>
-          <span class="item-title">Ты узнаёшь себя в другом.</span>
-          <p>Часто человека сдвигает не собственная работа, а чужая — когда в истории другого он внезапно слышит свою.</p>
-        </div>
-      </li>
-    </ul>
-  </section>
-
-  <!-- Строка-смысл -->
-  <section class="band">
-    <div class="wrap">
-      <p class="bes-epigraph bes-epigraph--quote">«Все человеческие проблемы — следствие неправильного употребления и понимания слов. Граница нашего мира определяется границами нашего языка.»</p>
-      <span class="cite">— Людвиг Витгенштейн</span>
-    </div>
-  </section>
-
-  <!-- Культурные ориентиры: круг узнаваем -->
-  <section class="refs-strip">
-    <div class="wrap">
-      <p class="bes-caps kicker">Культурные ориентиры</p>
-      <h2>Такой круг узнаваем</h2>
-      <ul class="refs-list">
-        <li>
-          <img src="/beseda/images/references/twelve.jpg" alt="спектакль «Двенадцать» по мотивам «12 разгневанных мужчин»" loading="lazy">
-          <div>
-            <span class="item-title">Спектакль «Двенадцать» (по мотивам «12 разгневанных мужчин»)</span>
-            <p>Двенадцать незнакомцев заперты в одной комнате и не могут разойтись, пока не выскажется каждый — а не только самый громкий. Один голос меняет мнение остальных не аргументом, а тем, что осмеливается сказать то, что видел и чувствовал на самом деле. Здесь нет сценария примирения — есть только давление честного слова, которое невозможно пропустить мимо ушей. Круг Беседы устроен похоже: он не расходится, пока правда не будет произнесена вслух.</p>
-          </div>
-        </li>
-        <li>
-          <img src="/beseda/images/references/oceans-eleven.jpg" alt="к/ф «11 друзей Оушена»" loading="lazy">
-          <div>
-            <span class="item-title">«11 друзей Оушена»</span>
-            <p>Одиннадцать разных людей с разными привычками и амбициями встают в один ряд ради общей цели и доверяют друг другу то, что в одиночку не решить. У каждого своя роль и своя правда, но план держится только потому, что никто не действует за спиной у остальных. Это история не про подвиг одиночки, а про силу, которая появляется, когда группа действует заодно. В Беседе то же самое: результат рождается не в одиночной работе, а в согласованности круга, который друг другу доверяет.</p>
-          </div>
-        </li>
-        <li>
-          <img src="/beseda/images/references/angry-men.jpg" alt="к/ф «12 разгневанных мужчин»" loading="lazy">
-          <div>
-            <span class="item-title">«12 разгневанных мужчин»</span>
-            <p>Двенадцать присяжных садятся за один стол, заранее уверенные в вердикте, — и постепенно, вопрос за вопросом, меняют решение, потому что один человек не побоялся усомниться вслух. Разговор здесь единственный инструмент: не улики, а то, как люди слушают друг друга и пересматривают свои первые выводы. Духота и теснота комнаты не оставляют места вежливым недомолвкам — приходится говорить то, что думаешь. Беседа работает на том же принципе: честный разговор в кругу способен изменить решение, которое казалось окончательным.</p>
-          </div>
-        </li>
-        <li>
-          <img src="/beseda/images/references/fight-club.jpg" alt="к/ф «Бойцовский клуб»" loading="lazy">
-          <div>
-            <span class="item-title">«Бойцовский клуб»</span>
-            <p>Группа поддержки собирается в кругу стульев, чтобы снять маски, которые люди носят всю остальную жизнь, и назвать вещи своими именами. Здесь не притворяются сильными — здесь позволяют себе быть настоящими перед теми, кто не отвернётся. Именно в этом кругу герой впервые по-настоящему плачет — не потому что слаб, а потому что его наконец услышали. Беседа устроена так же: круг — это место, где можно снять функцию и побыть собой.</p>
-          </div>
-        </li>
-        <li>
-          <img src="/beseda/images/references/friends.jpg" alt="сериал «Друзья»" loading="lazy">
-          <div>
-            <span class="item-title">Сериал «Друзья»</span>
-            <p>Шестеро друзей годами собираются в одной гостиной — не по расписанию важных поводов, а просто потому, что друг другу нужны. Там обсуждают всё, от смешного до по-настоящему тяжёлого, и в комнате почти всегда находится тот, кто точно знает, что сказать. Это круг, который держится не общим делом, а доверием, проверенным временем. Беседа создаёт похожее пространство — только для взрослых разговоров, на которые обычно не хватает времени и смелости.</p>
-          </div>
-        </li>
-      </ul>
-    </div>
-  </section>
-
-  <!-- С чем сюда приходят -->
-  <section class="wrap sec reveal">
-    <div class="cols">
-      <div class="col-head">
-        <p class="bes-caps kicker">Узнавание</p>
-        <h2>С чем сюда приходят</h2>
-      </div>
-      <div class="col-body">
-        <div class="quotes">
-          <div>
-            <q>«Я живу функцией, а не собой.»</q>
-            <p>Всё время в роли — сильный, собранный, тот, на кого опираются. Справляешься. А себя внутри этой конструкции почти не находишь.</p>
-          </div>
-          <div>
-            <q>«Одно и то же повторяется.»</q>
-            <p>Другие люди, другое дело, другой город — финал один и тот же. Догадываешься, что дело не только в людях, но своей части не видишь.</p>
-          </div>
-          <div>
-            <q>«Я не чувствую, чего хочу.»</q>
-            <p>Снаружи всё есть, внутри ровно или пусто. Желания давно заменены обязанностями, и непонятно, где своё, а где чужое.</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Как проходят два дня -->
-  <section class="wrap sec bg-alt reveal">
-    <div class="cols">
-      <div class="col-head">
-        <p class="bes-caps kicker">Формат встречи</p>
-        <h2>Как проходят два дня</h2>
-      </div>
-      <div class="col-body">
-        <p>Основа модуля — два круга, в которых говорят все: шеринг в начале первого дня и шеринг в конце второго. Первый круг показывает, с чем человек пришёл, последний — с чем уходит. Разница между этими двумя кругами и есть работа модуля.</p>
-        <p>Первый день — внутрь. Второй — наружу.</p>
-
-        <div class="days">
-          <div>
-            <h3>Суббота</h3>
-            <p>Шеринг: каждый говорит, с чем пришёл и что с ним сейчас. Затем группа называет, кто хочет работать и с чем, — фокус дня появляется здесь, а не в расписании. Дальше работа в кругу: один человек и все, кто с ним.</p>
-          </div>
-          <div>
-            <h3>Воскресенье</h3>
-            <p>С чем проснулся, что осталось после вчера. Затем тема, которая вызрела у группы. После обеда — то, что происходит между людьми прямо в комнате: напряжения, симпатии, раздражение, избегание. И закрывающий шеринг: что я про себя увидел и где узнаю это в своей жизни.</p>
-          </div>
-        </div>
-
-        <p>Начало и конец — в одно и то же время, всегда. Каркас дня не меняется от модуля к модулю. Меняется то, что в него приносят люди.</p>
-
-        <p class="observation">Между модулями — одно наблюдение. Не задание и не обязательство: человек сам формулирует, за чем будет наблюдать в себе до следующей встречи. «Замечу», а не «сделаю».</p>
-
-        <div class="year-start">
-          <h3>С чего начинается год</h3>
-          <p style="margin-top: 16px">Первый модуль — про то, с чем ты пришёл. Не про цели и не про запрос в красивых формулировках, а про то, что подняло человека и привело его именно в эту комнату.</p>
-          <p>Следующие несколько модулей — про то, как люди в круге встречаются: кто ты для меня, что я в тебе замечаю, чего я от тебя жду, что меня в тебе задевает.</p>
-          <p>Дальше тема каждого модуля появляется из того, что вызрело у группы, а не из плана на год.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- На чём держится работа -->
-  <section class="wrap sec reveal">
-    <div class="cols">
-      <div class="col-head">
-        <p class="bes-caps kicker">Правила</p>
-        <h2>На чём держится работа</h2>
-      </div>
-      <div class="col-body">
-        <ul class="numbered">
-          <li>
-            <b>01</b>
-            <div>
-              <span class="item-title">Работаем с тем, что есть сейчас.</span>
-              <p>Основной материал — не рассказ о прошлом, а то, что происходит в комнате: как человек говорит, что с ним делается, как на него отвечают другие.</p>
-            </div>
-          </li>
-          <li>
-            <b>02</b>
-            <div>
-              <span class="item-title">Говорят от себя.</span>
-              <p>«Мне тревожно, когда ты так говоришь» вместо «ты агрессивный».</p>
-            </div>
-          </li>
-          <li>
-            <b>03</b>
-            <div>
-              <span class="item-title">Опыт вместо совета.</span>
-              <p>Человек делится тем, что было у него, и не предписывает другому, как жить.</p>
-            </div>
-          </li>
-          <li>
-            <b>04</b>
-            <div>
-              <span class="item-title">Обратная связь — по запросу.</span>
-              <p>«Хочешь обратную связь?» — а не сказать, не спросив.</p>
-            </div>
-          </li>
-          <li>
-            <b>05</b>
-            <div>
-              <span class="item-title">Без объяснений за другого.</span>
-              <p>Говорят о том, что происходит со мной, а не о том, почему другой такой, каким кажется.</p>
-            </div>
-          </li>
-          <li>
-            <b>06</b>
-            <div>
-              <span class="item-title">Отказ возможен и не объясняется.</span>
-              <p>Можно не участвовать, не отвечать, не выходить в круг — без объяснений и без последствий. Молчать весь модуль — тоже участие.</p>
-            </div>
-          </li>
-          <li>
-            <b>07</b>
-            <div>
-              <span class="item-title">Всё остаётся в круге.</span>
-              <p>Всё, что сказано в круге, остаётся в круге. Бессрочно, в том числе после выхода из группы.</p>
-            </div>
-          </li>
-          <li>
-            <b>08</b>
-            <div>
-              <span class="item-title">Никто не уходит в открытом состоянии.</span>
-              <p>Ни одна работа не обрывается на звонке. Это жёсткое правило ведущего.</p>
-            </div>
-          </li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
-  <!-- Строка-смысл -->
-  <section class="band">
-    <div class="wrap">
-      <p class="bes-epigraph">Никто не уходит в открытом состоянии.</p>
-    </div>
-  </section>
-
-  <!-- Ценности -->
-  <section class="wrap sec bg-alt reveal">
-    <div class="cols">
-      <div class="col-head">
-        <p class="bes-caps kicker">Ценности</p>
-        <h2>Ценности — по тому, что видно</h2>
-      </div>
-      <div class="col-body">
-        <p>У каждой ценности есть то, как она выглядит в комнате, и то, как выглядит её нарушение.</p>
-        <ul class="values-list">
-          <li>
-            <b>Свобода выбора</b>
-            <p>«Я не хочу сейчас работать» — и работа идёт дальше без него, к этому не возвращаются.</p>
-            <p class="violation">Нарушение: «Ну давай, попробуй», «ты же за этим пришёл».</p>
-          </li>
-          <li>
-            <b>Уважение</b>
-            <p>С ведущим можно не согласиться вслух, при всех, и остаться в группе на тех же правах.</p>
-            <p class="violation">Нарушение: несогласие встречается объяснением, почему человек не прав.</p>
-          </li>
-          <li>
-            <b>Ответственность</b>
-            <p>Человек делает то, о чём сам договорился. Не потому что проверят.</p>
-            <p class="violation">Нарушение: договорённости держатся, пока есть контроль.</p>
-          </li>
-          <li>
-            <b>Честность</b>
-            <p>«Мне скучно», «меня раздражает то, что сейчас происходит» — в круге, а не после.</p>
-            <p class="violation">Нарушение: всё хорошо, все молодцы, спасибо за встречу.</p>
-          </li>
-          <li>
-            <b>Равенство</b>
-            <p>У человека с большим делом ровно столько же места в круге, сколько у остальных.</p>
-            <p class="violation">Нарушение: кто-то говорит больше просто потому, что его слушают внимательнее.</p>
-          </li>
-          <li>
-            <b>Конфиденциальность</b>
-            <p>О своём опыте человек рассказывает снаружи, не называя чужих историй. Даже близким.</p>
-            <p class="violation">Нарушение: «ну это же анонимно, я без имён».</p>
-          </li>
-          <li>
-            <b>Присутствие</b>
-            <p>Человек в комнате целиком. Если ушёл в себя — может это назвать.</p>
-            <p class="violation">Нарушение: физически тут, внимание — в рабочем чате.</p>
-          </li>
-        </ul>
-        <p class="observation">Связи между участниками не запрещены. Условие одно: если между двумя возникло что-то значимое — деньги, совместный проект, близкие отношения, конфликт — это называется в круге. Без подробностей, но называется.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- Строка-смысл -->
-  <section class="band">
-    <div class="wrap">
-      <p class="bes-epigraph">Ценность, которая не видна в поведении, — это лозунг.</p>
-    </div>
-  </section>
-
-  <!-- Строка-смысл -->
-  <section class="band">
-    <div class="wrap">
-      <p class="bes-epigraph bes-epigraph--quote">«Уровень достаточности — это та мера действий и вопросов, которая даёт ровно то, что нужно, в чистом виде, без лишних историй и чужих навязанных смыслов.»</p>
-    </div>
-  </section>
-
-  <!-- Что может измениться / когда не время -->
-  <section class="wrap sec bg-alt reveal">
-    <p class="bes-caps kicker">Честно о результате</p>
-    <div class="filter">
+    <div class="weekend">
       <div>
-        <h3 style="font-size: var(--bes-h3); margin-bottom: 16px">Что может измениться</h3>
-        <p>Это возможное, а не обещанное. Ни один круг не может обещать изменение человека.</p>
-        <ul>
-          <li>Состояния начинают замечаться раньше — не через неделю после срыва, а в момент, когда поднимается напряжение.</li>
-          <li>Появляется словарь для того, что раньше было просто «нормально» или «хреново».</li>
-          <li>Становится виден собственный повторяющийся способ — в отношениях, в конфликтах, в том, как человек просит и как отказывает.</li>
-          <li>Появляется опыт быть увиденным без необходимости держать роль. Этот опыт переносится за пределы круга.</li>
+        <div class="day">
+          <span class="bes-caps">Субботa — внутрь</span>
+          <ul>
+            <li>Каждый называет, с чем пришёл именно сейчас</li>
+            <li>Группа работает с тем, что всплывает в комнате, а не с историей из прошлого</li>
+            <li>Фасилитатор держит время и останавливает разрушительное</li>
+          </ul>
+        </div>
+        <div class="day sun" style="margin-top:28px">
+          <span class="bes-caps">Воскресенье — наружу</span>
+          <ul>
+            <li>Обратная связь от круга — по запросу, не вперемешку с советами</li>
+            <li>Проверка: что из субботней работы отзывается, а что было случайным</li>
+            <li>Договорённость на месяц — одно наблюдение, не действие</li>
+            <li>Прощание в круге перед тем, как разойтись</li>
+          </ul>
+        </div>
+        <div class="observe">«Замечу», а не «сделаю» — между модулями не решают, а наблюдают.</div>
+      </div>
+      <div class="weekend-img"><img src="Beseda-all-images/07-conversation.jpg" alt=""></div>
+    </div>
+  </div>
+</section>
+
+<div class="pull-quote reveal">
+  <div class="wrap">
+    <p>«Аутентичное слушание — это слушание другого человека, при котором вы откладываете в сторону собственные позиции, взгляды, мнения, объяснения, рационализации, оправдания, суждения, значимые для вас истории и всё, за что вы держитесь и что может помешать вам по-настоящему его услышать.»</p>
+    <cite class="bes-caps">— Вернер Эрхард</cite>
+  </div>
+</div>
+
+<section class="sec band-work reveal">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="bes-caps">05 · На чём держится работа</span>
+      <h2>Четыре правила разговора в комнате</h2>
+    </div>
+    <div class="work-grid">
+      <div class="work-card"><b>Работают с тем, что есть сейчас</b><p>Не с историей десять лет назад, а с тем, что происходит между людьми в этой комнате.</p></div>
+      <div class="work-card"><b>Говорят о том, что чувствуют</b><p>Мысль защищает, оценка отдаляет, «правильно» закрывает разговор. Чувство — единственное, с чем нельзя поспорить.</p></div>
+      <div class="work-card"><b>Говорят от себя</b><p>«Я почувствовал», а не «на самом деле всё было так».</p></div>
+      <div class="work-card"><b>Опыт вместо совета</b><p>Делятся тем, что было у них — не тем, что должен сделать другой.</p></div>
+    </div>
+  </div>
+</section>
+
+<div class="pull-quote reveal">
+  <div class="wrap">
+    <p>«Все человеческие проблемы — следствие неправильного употребления и понимания слов. Граница нашего мира определяется границами нашего языка.»</p>
+    <cite class="bes-caps">— Людвиг Витгенштейн</cite>
+  </div>
+</div>
+
+<section class="sec reveal">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="bes-caps">06 · Как говорят в круге</span>
+      <h2>Форма разговора — не менее важна, чем содержание</h2>
+    </div>
+    <table class="talk">
+      <tr><th>Принцип</th><th>Так</th><th>А не так</th></tr>
+      <tr><td class="principle">От себя</td><td class="yes">«Я почувствовал одиночество, когда ты замолчал»</td><td class="no">«Ты меня игнорируешь»</td></tr>
+      <tr><td class="principle">Опытом, а не советом</td><td class="yes">«У меня так было, помогло притормозить»</td><td class="no">«Тебе надо притормозить»</td></tr>
+      <tr><td class="principle">Обратная связь по запросу</td><td class="yes">«Можно сказать, что я вижу?»</td><td class="no">Непрошеный разбор другого</td></tr>
+      <tr><td class="principle">Без объяснений за другого</td><td class="yes">«Мне показалось, что...»</td><td class="no">«Ты злишься, потому что...»</td></tr>
+    </table>
+  </div>
+</section>
+
+<div class="rules3 reveal">
+  <div class="wrap">
+    <div class="rules3-grid">
+      <div><span class="rnum">01</span><h3>Отказ возможен и не объясняется</h3></div>
+      <div><span class="rnum">02</span><h3>Всё, что сказано в круге, остаётся в круге</h3></div>
+      <div><span class="rnum">03</span><h3>Никто не уходит в открытом состоянии</h3></div>
+    </div>
+  </div>
+</div>
+
+<section class="sec reveal">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="bes-caps">07 · Ценности — по тому, что видно</span>
+      <h2>Не декларация, а то, что заметно в поведении</h2>
+    </div>
+    <div class="values-grid">
+      <div class="value"><h3>Свобода выбора</h3>
+        <div class="row ok"><b>Видно так</b><span>отказ от работы принимается без «ну давай, попробуй»</span></div>
+        <div class="row bad"><b>Нарушение</b><span>на отказ продолжают уговаривать</span></div>
+      </div>
+      <div class="value"><h3>Честность</h3>
+        <div class="row ok"><b>Видно так</b><span>«мне скучно» или «меня это раздражает» говорится в комнате</span></div>
+        <div class="row bad"><b>Нарушение</b><span>«всё хорошо, спасибо за встречу» — когда это не так</span></div>
+      </div>
+      <div class="value"><h3>Равенство</h3>
+        <div class="row ok"><b>Видно так</b><span>время говорить не зависит от статуса за пределами круга</span></div>
+        <div class="row bad"><b>Нарушение</b><span>более «важному» участнику достаётся больше внимания</span></div>
+      </div>
+      <div class="value"><h3>Присутствие</h3>
+        <div class="row ok"><b>Видно так</b><span>человек называет момент, когда выпал из разговора</span></div>
+        <div class="row bad"><b>Нарушение</b><span>физически в комнате, внимание — в рабочем чате</span></div>
+      </div>
+    </div>
+    <p style="margin-top:28px"><a href="beseda-pravila.pdf" target="_blank" rel="noopener">Полный документ — правила, ценности и основания для исключения →</a></p>
+  </div>
+</section>
+
+<div class="pull-quote reveal">
+  <div class="wrap">
+    <p>«Каждый человек получает то, что хочет. Но не каждый этому рад.»</p>
+    <cite class="bes-caps">— Клайв Стейплз Льюис</cite>
+  </div>
+</div>
+
+<div class="filter2 reveal">
+  <div class="filter-col light">
+    <h2>Что может измениться</h2>
+    <ul>
+      <li>Видно, что в себе и в отношениях с другими повторяется раз за разом</li>
+      <li>Появляется разница между мыслью о чувстве и самим чувством</li>
+      <li>Несогласие с другим перестаёт автоматически пугать</li>
+      <li>Становится слышно, чего хочется, а не что «правильно»</li>
+    </ul>
+    <div class="callout-clay">Чего здесь не обещают: решения отношений, роста дохода, исчезновения тяжёлых состояний, «трансформации».</div>
+  </div>
+  <div class="filter-col dark">
+    <h2>Когда сюда не время</h2>
+    <ul>
+      <li>Острый кризис — нужна другая, более интенсивная помощь</li>
+      <li>Активная зависимость</li>
+      <li>Приходят, чтобы «починили», оставаясь пассивным</li>
+      <li>Приходят за клиентами или связями</li>
+      <li>Нет готовности говорить честно даже в неудобные моменты</li>
+    </ul>
+  </div>
+</div>
+
+<section class="sec reveal">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="bes-caps">08 · Кто ведёт</span>
+      <h2>Арслан Айнакулов</h2>
+    </div>
+    <div class="leader">
+      <div class="leader-img"><img src="Beseda-all-images/36-wall.jpg" alt="Знак БЕСЕДА"></div>
+      <div>
+        <p>Первая ступень гештальт-подготовки, продолжает вторую, проходит регулярную супервизию.</p>
+        <ul class="leader-does">
+          <li><b>Держит время и границы</b> — начинает и заканчивает по расписанию, даже посреди незакрытой работы.</li>
+          <li><b>Распределяет внимание</b> — в круге из десяти всегда двое говорят и трое молчат; удерживать баланс — его задача.</li>
+          <li><b>Останавливает разрушительное</b> — обесценивание, совет под видом заботы, групповое давление на одного.</li>
+          <li><b>Завершает</b> — никто не уходит из работы в открытом, незавершённом состоянии.</li>
         </ul>
-        <p class="not-promised">Чего здесь не обещают: решения отношений, роста дохода, исчезновения тяжёлых состояний, «трансформации».</p>
-      </div>
-
-      <div class="not-now">
-        <h3 style="font-size: var(--bes-h3); margin-bottom: 16px">Когда сюда не время</h3>
-        <p>Круг на десять-двенадцать человек не даёт того объёма внимания, который нужен человеку в тяжёлом состоянии.</p>
-        <p>Не время, если сейчас острый кризис — свежая утрата, развод в активной фазе. Если есть зависимость в активной стадии. Если человек приходит, чтобы его починили или решили за него. Если приходит за клиентами и связями. Если не готов к тому, что о нём будут говорить честно.</p>
+        <p style="margin-top:20px;color:var(--bes-muted);font-size:14px">Группа не является психотерапией и не заменяет её. Ведущий не лечит и не спасает, не работает с участником отдельно за деньги и не обсуждает одного участника с другим.</p>
       </div>
     </div>
+  </div>
+</section>
 
-    <div class="cta-repeat">
-      <a class="bes-tag cta-whatsapp" href="#" target="_blank" rel="noopener">Написать Арслану</a>
+<section class="sec reveal" id="entry">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="bes-caps">09 · Формат, цена, вход</span>
+      <h2>Год — договорённость, а не предоплата</h2>
     </div>
-  </section>
 
-  <!-- Кто ведёт -->
-  <section class="wrap sec reveal">
-    <div class="cols">
-      <div class="col-head">
-        <p class="bes-caps kicker">Кто ведёт</p>
-        <h2>Кто ведёт</h2>
-      </div>
-      <div class="col-body leader">
-        <p>Арслан Айнакулов ведёт группы — больше 300 часов практики в кругу.</p>
-        <p>До этого — 16 лет предпринимательства и ФОРУМ-ГРУППА.</p>
-        <p>Прошёл больше 150 часов личной терапии и первую ступень гештальт-подготовки МГИ, сейчас на второй. Работу группы разбирает в супервизии каждый модуль.</p>
-        <p class="note">Группа не является психотерапией и не заменяет её.</p>
-
-        <h3 style="margin-top: 40px; font-size: var(--bes-h3)">Что делает в круге</h3>
-        <ul class="numbered" style="margin-top: 20px">
-          <li>
-            <b>01</b>
-            <div>
-              <span class="item-title">Держит время и границы.</span>
-              <p>Начинает и заканчивает вовремя, в том числе на самом интересном.</p>
-            </div>
-          </li>
-          <li>
-            <b>02</b>
-            <div>
-              <span class="item-title">Распределяет внимание.</span>
-              <p>В круге из десяти всегда есть двое говорящих и трое молчащих. Выравнивание — его работа.</p>
-            </div>
-          </li>
-          <li>
-            <b>03</b>
-            <div>
-              <span class="item-title">Останавливает разрушительное.</span>
-              <p>Обесценивание, советы под видом заботы, коллективный разбор одного человека.</p>
-            </div>
-          </li>
-          <li>
-            <b>04</b>
-            <div>
-              <span class="item-title">Возвращает к настоящему и завершает.</span>
-              <p>Никто не уходит из работы в открытом состоянии.</p>
-            </div>
-          </li>
-        </ul>
-        <p class="not-promised" style="margin-top: 20px">Чего не делает: не лечит, не спасает, не работает с участником отдельно за деньги, не обсуждает одного участника с другим.</p>
-      </div>
+    <div class="format-grid">
+      <div class="format-item"><b>Место</b><span>Астана, одна комната весь год</span></div>
+      <div class="format-item"><b>Время</b><span>раз в месяц, сб + вс, 11:00–18:00</span></div>
+      <div class="format-item"><b>Состав</b><span>10–12 человек, смешанная группа</span></div>
+      <div class="format-item"><b>Год</b><span>12 модулей, с ноября по октябрь</span></div>
     </div>
-  </section>
 
-  <!-- Формат, цена и вход -->
-  <section class="entry" id="vhod">
-    <div class="wrap">
-      <p class="bes-caps kicker">Вход</p>
-      <h2>Формат, цена и вход</h2>
+    <!-- calendar-slot -->
 
-      <ul class="rules-list" style="margin-top: 40px">
-        <li>Астана, одна и та же площадка весь год.</li>
-        <li>Раз в месяц, суббота и воскресенье, 11:00–18:00.</li>
-        <li>От десяти до двенадцати человек. Состав смешанный — по запросу, не по роду занятий.</li>
-        <li>Год — двенадцать модулей. Костяк идёт весь год; освободившееся место может занять новый человек.</li>
-        <li>120 000 ₸ за модуль. За год — 1 440 000 ₸, но платите вы только за ближайший модуль. Без депозита и без оплаты года вперёд.</li>
-        <li>Пропуск не оплачивается. Предупредили об отмене до модуля — оплата переносится на следующий; не предупредили — не возвращается.</li>
-        <li>Если модуль отменяет ведущий — оплата возвращается полностью или переносится, на ваш выбор. О пропуске говорят группе сами, минимум за 7 дней.</li>
-        <li>Первый модуль — 7–8 ноября 2026.</li>
+    <div class="money">
+      <div><b>120 000 ₸</b><span>за модуль, помодульная оплата</span></div>
+      <ul>
+        <li>Без депозита и предоплаты за год — оплата перед каждым модулем</li>
+        <li>Пропуск без предупреждения — оплата не возвращается</li>
+        <li>Отмена минимум за 7 дней — сумма переносится на следующий модуль</li>
+        <li>Если модуль отменяет ведущий — полный возврат или перенос, по выбору участника</li>
       </ul>
-
-      <!-- calendar-slot -->
-
-      <p class="lede-text">Войти можно только через личный разговор. Анкет нет. Разговор длится столько, сколько нужно, чтобы оба поняли: это сейчас подходит или нет. Я могу не взять человека — и скажу причину прямо.</p>
-
-      <p>Разговор — 40–60 минут, лично или по видео. Я спрашиваю, что происходит сейчас и зачем вам круг. Вы спрашиваете что угодно. Ответ — в тот же день.</p>
-
-      <p style="margin-top: 36px"><a class="bes-tag cta-whatsapp" href="#" target="_blank" rel="noopener">Написать Арслану</a></p>
-      <p class="cta-caption">Это не запись и не оплата. Это разговор.</p>
-      <p class="cta-caption">Или в Instagram: <a href="https://instagram.com/arslanainakulov" target="_blank" rel="noopener">@arslanainakulov</a></p>
     </div>
-  </section>
 
-  <footer class="wrap foot">
-    <div class="bes-logo">
-      <span class="bes-logo__word" style="font-size: 16px; letter-spacing: 0.1em">БЕСЕДА</span><span class="bes-logo__dot"></span>
+    <div class="entry3">
+      <div class="entry-card"><b>Сколько нужно</b><p>Один личный разговор с ведущим. Анкет и тестов нет.</p></div>
+      <div class="entry-card"><b>О чём говорят</b><p>Текущая ситуация, опыт групповой работы, ожидания и опасения от круга.</p></div>
+      <div class="entry-card"><b>Отказ возможен</b><p>Ведущий может не позвать в группу — и объяснит это прямо, в разговоре.</p></div>
     </div>
-    <span>Астана · 2026</span>
-  </footer>
+  </div>
+</section>
+
+<div class="cta-final reveal">
+  <div class="wrap">
+    <h2>Войти можно только через личный разговор</h2>
+    <a class="btn cta-whatsapp" href="#">Начать разговор</a>
+  </div>
+</div>
+
+<footer class="foot bes-dark">
+  <div class="wrap foot-row">
+    <img src="logo/final-logo.svg" alt="БЕСЕДА" style="filter:brightness(0) invert(1)">
+    <span class="bes-caps">Астана · 2026</span>
+    <a href="beseda-pravila.pdf" target="_blank" rel="noopener" style="font-size:13px">Формат, правила, ценности — документ участника</a>
+  </div>
+</footer>
+
+</body>
+</html>
